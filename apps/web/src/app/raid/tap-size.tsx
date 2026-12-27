@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { formatAmount } from "@/application/format-raid";
-import { PLAY_TOKEN } from "@/domain/play-token";
 import type { RaidControls } from "@/application/raid-session";
+import { PLAY_TOKEN } from "@/domain/play-token";
 import { LARGEST_TAP, SMALLEST_TAP, readTapAmount, tapSizes } from "@/domain/raid";
+import { RaidMark } from "../purse/raid-mark";
 
 type CustomAmountProps = { size: number; onChoose: (size: number) => void };
 
@@ -27,6 +28,7 @@ function CustomAmount({ size, onChoose }: CustomAmountProps) {
           isCustom ? "border-red" : "border-line"
         }`}
       >
+        <RaidMark size={24} />
         <input
           value={text}
           onChange={(event) => {
@@ -39,7 +41,7 @@ function CustomAmount({ size, onChoose }: CustomAmountProps) {
           aria-label="Custom amount per tap"
           aria-invalid={hasProblem}
           aria-describedby="custom-amount-range"
-          className="w-full min-w-0 bg-transparent px-1 text-base font-semibold outline-none placeholder:font-normal placeholder:text-muted"
+          className="w-full min-w-0 bg-transparent px-2.5 text-base font-semibold outline-none placeholder:font-normal placeholder:text-muted"
         />
         <button className="mr-1 h-9 shrink-0 rounded-lg bg-red px-3 text-sm font-semibold text-panel hover:bg-red/85">
           Set
@@ -94,7 +96,7 @@ export function TapSizePicker({ size, session }: TapSizePickerProps) {
         <div
           role="group"
           aria-label="Amount per tap"
-          className="absolute bottom-full left-0 mb-3 w-48 rounded-2xl border border-line bg-panel p-1.5"
+          className="absolute bottom-full left-0 mb-3 w-56 rounded-2xl border border-line bg-panel p-1.5"
         >
           <p className="px-3 pt-1.5 pb-1 text-xs text-muted">{PLAY_TOKEN} per tap</p>
           {tapSizes.map((option, index) => (
@@ -104,7 +106,10 @@ export function TapSizePicker({ size, session }: TapSizePickerProps) {
               aria-pressed={option === size}
               className="group flex h-11 w-full items-center justify-between rounded-xl px-3 font-semibold hover:bg-snow aria-pressed:bg-red aria-pressed:text-panel"
             >
-              {formatAmount(option)}
+              <span className="flex items-center gap-2.5">
+                <RaidMark size={24} isOnRed={option === size} />
+                {formatAmount(option)}
+              </span>
               <kbd className="grid size-6 place-items-center rounded-md border border-line font-sans text-xs text-muted group-aria-pressed:border-panel group-aria-pressed:text-panel max-md:hidden">
                 {index + 1}
               </kbd>
@@ -119,10 +124,7 @@ export function TapSizePicker({ size, session }: TapSizePickerProps) {
         aria-expanded={isOpen}
         className="flex h-13 min-w-20 items-center justify-center gap-2 rounded-full border border-line bg-panel px-4 font-semibold hover:border-red aria-expanded:border-red"
       >
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="size-5 text-red">
-          <ellipse cx="12" cy="6" rx="7" ry="3" />
-          <path d="M5 6v6c0 1.700 3.100 3 7 3s7-1.300 7-3V6M5 12v6c0 1.700 3.100 3 7 3s7-1.300 7-3v-6" />
-        </svg>
+        <RaidMark size={24} />
         {formatAmount(size)}
       </button>
     </div>

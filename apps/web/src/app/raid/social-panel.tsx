@@ -26,7 +26,7 @@ function BotTag() {
 function RaiderList({ raiders, session }: { raiders: Raiders; session: RaidControls }) {
   return (
     <ul className="divide-y divide-line">
-      {raiders.people.map(({ trader, avatar, name, style, hits, accuracy, isFollowing }) => (
+      {raiders.people.map(({ trader, avatar, name, isBot, style, hits, accuracy, isFollowing }) => (
         <li key={trader}>
           <button
             onClick={() => session.openRaider(trader)}
@@ -36,7 +36,7 @@ function RaiderList({ raiders, session }: { raiders: Raiders; session: RaidContr
             <span className="min-w-0 flex-1">
               <span className="flex items-center gap-1.5 text-sm font-semibold">
                 <span className="truncate">{name}</span>
-                <BotTag />
+                {isBot && <BotTag />}
               </span>
               <span className="block text-xs text-muted">
                 {isFollowing ? `Following, ${style}` : style}
@@ -132,7 +132,7 @@ function RaiderProfile({ profile, wallet, session, onBuy }: RaiderProfileProps) 
         <div className="min-w-0">
           <h3 className="flex items-center gap-1.5 text-lg font-semibold">
             <span className="truncate">{profile.name}</span>
-            {!profile.isPlayer && <BotTag />}
+            {profile.isBot && <BotTag />}
           </h3>
           <p className="text-sm text-muted">
             {profile.style}. {profile.about}.
@@ -158,13 +158,13 @@ function RaiderProfile({ profile, wallet, session, onBuy }: RaiderProfileProps) 
       ) : (
         <>
           <div className="flex gap-2 pt-1">
-            <button
+            {profile.isBot && <button
               onClick={() => (isCopying ? session.stopCopying() : session.startCopying(trader))}
               className="relative h-12 flex-1 rounded-full bg-red text-sm font-semibold text-panel hover:bg-red/85"
             >
               <SnowCap size="button" />
               {isCopying ? "Stop copying" : `Copy next ${COPY_LIMIT} taps`}
-            </button>
+            </button>}
             <button
               onClick={() => session.toggleFollow(trader)}
               aria-pressed={isFollowing}
@@ -175,10 +175,10 @@ function RaiderProfile({ profile, wallet, session, onBuy }: RaiderProfileProps) 
               </span>
             </button>
           </div>
-          <p className="text-xs text-muted">
+          {profile.isBot && <p className="text-xs text-muted">
             Each copy uses {formatRaid(LOT)}. A miss costs nothing. Past hits do not promise
             future ones.
-          </p>
+          </p>}
         </>
       )}
 

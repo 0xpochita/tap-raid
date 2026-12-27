@@ -17,6 +17,8 @@ import { palette } from "./palette";
 
 type Pen = CanvasRenderingContext2D;
 
+type Point = { x: number; y: number };
+
 export type Cell = { row: number; column: number };
 
 export type View = {
@@ -50,6 +52,8 @@ const QUIET_LINE = 0.35;
 const CAP_END = 80;
 const CAP_RATIO = 0.55;
 const SANTA_SIZE = 40;
+const CURVE_STEP = 9;
+const CURVE_RADIUS = 46;
 const HAT_REACH = 1.25;
 const ROOMY = 1000;
 const CARD_HEIGHT = 135;
@@ -88,6 +92,45 @@ export function formatTokens(tokens: number) {
 
 const sumOf = (taps: Tap[], amountOf: (tap: Tap) => number) =>
   taps.reduce((total, tap) => total + amountOf(tap), 0);
+
+function thin(points: Point[]) {
+  const kept: Point[] = [];
+  points.forEach((point, index) => {
+    const last = kept.at(-1);
+    const isFar =
+      !last ||
+      Math.abs(point.x - last.x) >= CURVE_STEP ||
+      Math.abs(point.y - last.y) >= CURVE_STEP;
+    if (isFar || index === points.length - 1) kept.push(point);
+  });
+  return kept;
+}
+
+const towards = (from: Point, to: Point) => {
+  const length = Math.hypot(to.x - from.x, to.y - from.y);
+  const share = length > 0 ? Math.min(0.5, CURVE_RADIUS / length) : 0;
+  return { x: from.x + (to.x - from.x) * share, y: from.y + (to.y - from.y) * share };
+};
+
+function traceCurve(pen: Pen, points: Point[]) {
+  const corners = thin(points);
+  const [start] = corners;
+  if (!start) return;
+  pen.moveTo(start.x, start.y);
+  corners.forEach((corner, index) => {
+    const before = corners[index - 1];
+    const after = corners[index + 1];
+    if (!before) return;
+    if (!after) {
+      pen.lineTo(corner.x, corner.y);
+      return;
+    }
+    const entry = towards(corner, before);
+    const exit = towards(corner, after);
+    pen.lineTo(entry.x, entry.y);
+    pen.quadraticCurveTo(corner.x, corner.y, exit.x, exit.y);
+  });
+}
 
 export function drawBoard(pen: Pen, view: View, session: RaidControls) {
   const { raid } = session;
@@ -284,11 +327,13 @@ export function drawBoard(pen: Pen, view: View, session: RaidControls) {
     const x = left(column) + radius * 2 + 13 + (shown.length - 1) * spacing;
     const hidden = taps.length - shown.length;
     labels.push(() => {
-      write("BOT", x, y + (hidden > 0 ? 11 : 4), {
-        size: 9, weight: 500, color: palette.muted, outline: palette.panel,
-      });
+      if (session.areBots) {
+        write("BOT", x, y + (hidden > 0 ? 11 : 4), {
+          size: 9, weight: 500, color: palette.muted, outline: palette.panel,
+        });
+      }
       if (hidden > 0) {
-        write(`+${hidden}`, x, y + 1, { size: 12, weight: 500, outline: palette.panel });
+        write(`+${hidden}`, x, y + (session.areBots ? 1 : 4), { size: 12, weight: 500, outline: palette.panel });
       }
     });
   };
@@ -306,15 +351,15 @@ export function drawBoard(pen: Pen, view: View, session: RaidControls) {
   };
 
   const drawTrail = () => {
+    const points = raid.trail
+      .map(({ time, position }) => ({ x: left(time / COLUMN_SECONDS), y: bottom(position) }))
+      .filter(({ x }) => x > -width);
     pen.strokeStyle = palette.red;
     pen.lineWidth = 2;
     pen.lineJoin = "round";
+    pen.lineCap = "round";
     pen.beginPath();
-    for (const { time, position } of raid.trail) {
-      const x = left(time / COLUMN_SECONDS);
-      if (x > -cellWidth) pen.lineTo(x, bottom(position));
-    }
-    pen.lineTo(nowX, bottom(raid.position));
+    traceCurve(pen, [...points, { x: nowX, y: bottom(raid.position) }]);
     pen.stroke();
   };
 

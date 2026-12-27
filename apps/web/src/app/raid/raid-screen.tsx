@@ -10,6 +10,7 @@ import { LOT, PLAY_TOKEN } from "@/domain/play-token";
 import { formatClock } from "../market/format";
 import { CoinLogo } from "../market/coin-logo";
 import { PoolBadge } from "../market/pool-badge";
+import { RaidMark } from "../purse/raid-mark";
 import { SnowCap } from "../snow/snow-cap";
 import { Board } from "./board";
 import { Boss } from "./boss";
@@ -23,6 +24,8 @@ import { TapSizePicker } from "./tap-size";
 const isTappable = (target: EventTarget) =>
   target instanceof Element && target.closest("button:enabled, canvas") !== null;
 
+const buyFirst = { action: `Get ${PLAY_TOKEN}`, hint: "pay with SOL or USDC" };
+
 type RaidScreenProps = {
   session: RaidControls;
   sound: RaidSound;
@@ -31,11 +34,13 @@ type RaidScreenProps = {
   onExit?: () => void;
   onBuy: () => void;
   result: ReactNode;
+  receipt?: string | null;
+  invitation?: { action: string; hint: string };
   children?: ReactNode;
 };
 
 export function RaidScreen({
-  session, sound, coin, label, onExit, onBuy, result, children,
+  session, sound, coin, label, onExit, onBuy, result, receipt, invitation = buyFirst, children,
 }: RaidScreenProps) {
   const [isMuted, setIsMuted] = useState(false);
   const snapshot = useSyncExternalStore(
@@ -151,7 +156,11 @@ export function RaidScreen({
           >
             <Avatar avatar={snapshot.avatar} size={46} ring={palette.red} hasHat />
             <span>
-              <span className="block text-sm font-semibold">{formatRaid(wallet.cash)}</span>
+              <span className="flex items-center gap-1.5 text-sm font-semibold whitespace-nowrap">
+                <RaidMark size={16} />
+                {formatAmount(wallet.cash)}
+                <span className="max-sm:hidden">{PLAY_TOKEN}</span>
+              </span>
               <span className="whitespace-nowrap text-muted">
                 {wallet.hits} hit<span className="max-sm:hidden">, {wallet.misses} miss</span>
               </span>
@@ -178,6 +187,16 @@ export function RaidScreen({
             >
               {snapshot.notice ||
                 (snapshot.hasTapped ? "" : "Tap a box. Miss = no purchase.")}
+              {snapshot.notice && receipt && (
+                <a
+                  href={receipt}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="pointer-events-auto ml-2 font-semibold text-red underline"
+                >
+                  View
+                </a>
+              )}
             </p>
             {inTraps > 0 && (
               <button
@@ -194,11 +213,11 @@ export function RaidScreen({
                 className="pointer-events-auto relative flex h-13 flex-1 items-center justify-center gap-3 rounded-full bg-red px-5 font-semibold max-sm:flex-col max-sm:gap-0 max-sm:leading-tight whitespace-nowrap text-panel hover:bg-red/85 md:w-64 md:flex-none lg:w-72"
               >
                 <SnowCap size="wide" />
-                {canPay ? `Strike ${formatRaid(size)}` : `Get ${PLAY_TOKEN}`}
+                {canPay ? `Strike ${formatRaid(size)}` : invitation.action}
                 <span className="text-xs font-medium sm:text-sm">
                   {canPay
                     ? `min ${formatTokens(snapshot.strikeMinimum)} per ${LOT}`
-                    : "pay with SOL or USDC"}
+                    : invitation.hint}
                 </span>
               </button>
             </div>

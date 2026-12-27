@@ -6,23 +6,19 @@ import { formatAmount, formatRaid } from "@/application/format-raid";
 import { PLAY_TOKEN } from "@/domain/play-token";
 import type { Currency } from "@/domain/purse";
 import { SnowCap } from "../snow/snow-cap";
+import { RaidMark } from "./raid-mark";
 
-const presets: Record<Currency, number[]> = {
-  USDC: [5, 10, 25, 50],
-  SOL: [0.01, 0.05, 0.1, 0.25],
-};
 const WRITTEN_AMOUNT = /^\d+([.,]\d{1,6})?$/;
 const QUOTE_DELAY = 200;
+
+const suggestedAmount = ({ presets }: RaidExchange, currency: Currency) =>
+  String(presets[currency]?.[1] ?? "");
 
 const formatBalance = (amount: number) =>
   amount.toLocaleString("en-US", { maximumFractionDigits: 4 });
 
 const readAmount = (text: string) =>
   WRITTEN_AMOUNT.test(text.trim()) ? Number(text.trim().replace(",", ".")) : 0;
-
-export const RaidMark = ({ size }: { size: number }) => (
-  <Image src="/raid-token.svg" alt="" width={size} height={size} unoptimized className="shrink-0" />
-);
 
 type BuyRaidProps = {
   exchange: RaidExchange;
@@ -36,7 +32,7 @@ export function BuyRaid({
   exchange, balances, onAddFunds, isAddingFunds = false, onBought,
 }: BuyRaidProps) {
   const [currency, setCurrency] = useState<Currency>(exchange.accepts[0]);
-  const [text, setText] = useState(String(presets[exchange.accepts[0]][1]));
+  const [text, setText] = useState(suggestedAmount(exchange, exchange.accepts[0]));
   const [quote, setQuote] = useState<{ key: string; received: number } | null>(null);
   const [isBuying, setIsBuying] = useState(false);
   const [message, setMessage] = useState<{ text: string; receipt: string | null } | null>(null);
@@ -102,7 +98,7 @@ export function BuyRaid({
             key={option}
             onClick={() => {
               setCurrency(option);
-              setText(String(presets[option][1]));
+              setText(suggestedAmount(exchange, option));
             }}
             aria-pressed={option === currency}
             className="flex flex-1 items-center gap-2.5 rounded-2xl border border-line p-2.5 text-left hover:border-red aria-pressed:border-red"
@@ -140,7 +136,7 @@ export function BuyRaid({
           <span className="font-semibold">{currency}</span>
         </label>
         <div className="mt-2 grid grid-cols-4 gap-2">
-          {presets[currency].map((option) => (
+          {(exchange.presets[currency] ?? []).map((option) => (
             <button
               key={option}
               onClick={() => setText(String(option))}
