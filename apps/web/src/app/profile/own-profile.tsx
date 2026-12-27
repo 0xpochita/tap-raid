@@ -6,7 +6,7 @@ import { describeRecord } from "@/application/own-record";
 import type { OwnRaid } from "@/application/own-record";
 import { addTestFunds, demoExchange, receiveInto } from "@/application/purse";
 import { PLAYER_AVATARS, playerAvatar } from "@/application/raid-session";
-import { PLAY_TOKEN } from "@/domain/play-token";
+import { PLAY_TICKER } from "@/domain/play-token";
 import { purseStore } from "@/infrastructure/browser-purse-store";
 import { recordStore } from "@/infrastructure/browser-record-store";
 import { demoRates } from "@/infrastructure/demo-rates";
@@ -110,7 +110,7 @@ function OwnRaidTokens() {
   return (
     <section className="grid gap-6 rounded-2xl border border-line bg-panel p-5 md:grid-cols-2">
       <div>
-        <h2 className="text-2xl font-normal tracking-tight">Your {PLAY_TOKEN}</h2>
+        <h2 className="text-2xl font-normal tracking-tight">Your {PLAY_TICKER}</h2>
         <p className="mt-4 flex items-center gap-3 text-5xl tracking-tight">
           <RaidMark size={52} />
           {formatAmount(purse.raid)}

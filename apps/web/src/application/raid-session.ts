@@ -2,7 +2,7 @@ import { FEE_COLUMNS, ROWS } from "../domain/curve.ts";
 import { LARGEST_TAP, Raid, SMALLEST_TAP, secondsLeft } from "../domain/raid.ts";
 import type { RaidView, Tap, TapResult } from "../domain/raid.ts";
 import { formatAmount, formatRaid } from "./format-raid.ts";
-import { LOT, PLAY_TOKEN } from "../domain/play-token.ts";
+import { LOT, PLAY_TICKER } from "../domain/play-token.ts";
 import { CROWD_SIZE, Crowd, seededRandom } from "./crowd.ts";
 import { PLAYER, raiderName } from "./raiders.ts";
 import { SocialDesk } from "./social-desk.ts";
@@ -32,7 +32,7 @@ export type BossMood =
   | "defeated";
 
 const refusals = {
-  "no-cash": `Not enough ${PLAY_TOKEN}. Pick less, sell or buy more`,
+  "no-cash": `Not enough ${PLAY_TICKER}. Pick less, sell or buy more`,
   closed: "That box is already in the past",
   "bad-amount": `Use ${SMALLEST_TAP} to ${formatRaid(LARGEST_TAP)} per tap`,
 };
@@ -224,7 +224,7 @@ export class RaidSession {
       const result = this.raid.tap(PLAYER, tap.row, tap.column);
       if (result === "no-cash") {
         this.#copying = null;
-        this.#announce(`Copying stopped: no ${PLAY_TOKEN} left`);
+        this.#announce(`Copying stopped: no ${PLAY_TICKER} left`);
         return;
       }
       if (result === "closed") continue;

@@ -7,7 +7,7 @@ import type { RaidedCoin } from "@/application/own-record";
 import { PLAYER } from "@/application/raid-session";
 import type { RaidControls } from "@/application/raid-session";
 import { ROWS } from "@/domain/curve";
-import { LOT, PLAY_TOKEN } from "@/domain/play-token";
+import { LOT, PLAY_TICKER } from "@/domain/play-token";
 import { formatClock } from "../market/format";
 import { CoinLogo } from "../market/coin-logo";
 import { PoolBadge } from "../market/pool-badge";
@@ -26,7 +26,7 @@ import { TapSizePicker } from "./tap-size";
 const isTappable = (target: EventTarget) =>
   target instanceof Element && target.closest("button:enabled, canvas") !== null;
 
-const buyFirst = { action: `Get ${PLAY_TOKEN}`, hint: "pay with SOL or USDC" };
+const buyFirst = { action: `Get ${PLAY_TICKER}`, hint: "pay with SOL or USDC" };
 
 type RaidScreenProps = {
   session: RaidControls;
@@ -161,7 +161,7 @@ export function RaidScreen({
               <span className="flex items-center gap-1.5 text-sm font-semibold whitespace-nowrap">
                 <RaidMark size={16} />
                 {formatAmount(wallet.cash)}
-                <span className="max-sm:hidden">{PLAY_TOKEN}</span>
+                <span className="max-sm:hidden">{PLAY_TICKER}</span>
               </span>
               <span className="whitespace-nowrap text-muted">
                 {wallet.hits} hit<span className="max-sm:hidden">, {wallet.misses} miss</span>

@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { ExchangeError } from "@/application/exchange";
 import type { RaidExchange } from "@/application/exchange";
 import { formatAmount, formatRaid } from "@/application/format-raid";
-import { PLAY_TOKEN } from "@/domain/play-token";
+import { PLAY_TICKER } from "@/domain/play-token";
 import type { Currency } from "@/domain/purse";
 import { SnowCap } from "../snow/snow-cap";
 import { RaidMark } from "./raid-mark";
@@ -87,7 +87,7 @@ export function BuyRaid({
       <div className="flex items-center gap-3">
         <RaidMark size={48} />
         <p className="text-sm text-pretty text-muted">
-          {PLAY_TOKEN} is the token you play with. Every tap spends it to buy the coin and hit
+          {PLAY_TICKER} is the token you play with. Every tap spends it to buy the coin and hit
           Krampus.
         </p>
       </div>
@@ -154,7 +154,7 @@ export function BuyRaid({
         <span className="flex items-center gap-1.5 text-2xl tracking-tight">
           {received === null ? "..." : formatAmount(received)}
           <RaidMark size={26} />
-          {PLAY_TOKEN}
+          {PLAY_TICKER}
         </span>
       </p>
 
@@ -175,7 +175,7 @@ export function BuyRaid({
           className="relative h-13 rounded-full bg-red font-semibold text-panel enabled:hover:bg-red/85 disabled:bg-muted"
         >
           <SnowCap size="wide" />
-          {isBuying ? "Buying..." : `Buy ${PLAY_TOKEN}`}
+          {isBuying ? "Buying..." : `Buy ${PLAY_TICKER}`}
         </button>
       )}
 

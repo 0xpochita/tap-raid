@@ -10,18 +10,18 @@ export const metadata: Metadata = { title: "How it works | Tap Raid" };
 const steps = [
   {
     picture: "/raid-token.svg",
-    title: "Get RAID",
-    text: "RAID is the token you play with. Buy it with SOL or USDC. Every raid is paid in RAID, so playing is what the token is for.",
+    title: "Get $RAID",
+    text: "$RAID is the token you play with. Buy it with SOL or USDC. Every raid is paid in $RAID, so playing is what the token is for.",
   },
   {
     picture: "/coins/gift.webp",
     title: "Tap a box",
-    text: "Rows are the price, columns are time. The number in a box is the least you get for 100 RAID there. Pick an amount, then tap the glowing box to buy now, or a later box to set a trap. Tap the same box again to add more.",
+    text: "Rows are the price, columns are time. The number in a box is the least you get for 100 $RAID there. Pick an amount, then tap the glowing box to buy now, or a later box to set a trap. Tap the same box again to add more.",
   },
   {
     picture: "/coins/snow.webp",
     title: "Hit or miss",
-    text: "If the price enters your box in time, you buy the coin. If it does not, nothing is bought and your RAID comes back. A big tap stops at the top of its row and returns the rest.",
+    text: "If the price enters your box in time, you buy the coin. If it does not, nothing is bought and your $RAID comes back. A big tap stops at the top of its row and returns the rest.",
   },
   {
     picture: "/mascots/krampus-furious.webp",
@@ -33,11 +33,11 @@ const steps = [
 const facts = [
   [
     "Why is there a fee?",
-    "The launch fee starts at 20% and melts to 1% in 3 minutes. It makes rushing in at the first second expensive. Spending 100 RAID at the start and selling at once returns about 64 RAID.",
+    "The launch fee starts at 20% and melts to 1% in 3 minutes. It makes rushing in at the first second expensive. Spending 100 $RAID at the start and selling at once returns about 64 $RAID.",
   ],
   [
-    "What is RAID for?",
-    "It pays for every tap in every raid. Selling a coin gives you RAID back. The price of RAID can fall, and we promise no return from holding it.",
+    "What is $RAID for?",
+    "It pays for every tap in every raid. Selling a coin gives you $RAID back. The price of $RAID can fall, and we promise no return from holding it.",
   ],
   [
     "Can I sell?",

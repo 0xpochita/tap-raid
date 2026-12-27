@@ -97,6 +97,7 @@ Replace it with a database adapter when raids must persist.
 - Players first buy RAID with SOL or USDC. Every tap in every raid is paid in RAID, and selling a
   coin returns RAID. RAID is the quote token of every raid pool.
 - Curves, targets, tap sizes and the price axis are in RAID. Boxes show the minimum per 100 RAID.
+- Write the token as $RAID wherever players read it. The on-chain symbol is RAID.
 - Say what RAID is for, never that it will gain value.
 
 ## Social trading

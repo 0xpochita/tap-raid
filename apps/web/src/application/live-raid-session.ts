@@ -26,7 +26,7 @@ const refusals: Record<Refusal, string> = {
   moved: "The price left that box. Nothing spent",
   late: "That column just closed. Nothing spent",
   price: "The price moved too much. Nothing spent",
-  "no-cash": "Not enough RAID for that tap",
+  "no-cash": "Not enough $RAID for that tap",
   over: "Krampus is already down",
   nothing: "Nothing to sell yet",
   failed: "Devnet did not take that. Nothing spent",

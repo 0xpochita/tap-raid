@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { formatAmount } from "@/application/format-raid";
 import type { RaidControls } from "@/application/raid-session";
-import { PLAY_TOKEN } from "@/domain/play-token";
+import { PLAY_TICKER } from "@/domain/play-token";
 import { LARGEST_TAP, SMALLEST_TAP, readTapAmount, tapSizes } from "@/domain/raid";
 import { popUp } from "../motion";
 import { RaidMark } from "../purse/raid-mark";
@@ -54,7 +54,7 @@ function CustomAmount({ size, onChoose }: CustomAmountProps) {
         role={hasProblem ? "alert" : undefined}
         className={`px-3 pt-1.5 pb-1 text-xs ${hasProblem ? "font-semibold text-red" : "text-muted"}`}
       >
-        {hasProblem ? "Use" : "From"} {SMALLEST_TAP} to {formatAmount(LARGEST_TAP)} {PLAY_TOKEN}
+        {hasProblem ? "Use" : "From"} {SMALLEST_TAP} to {formatAmount(LARGEST_TAP)} {PLAY_TICKER}
       </p>
     </form>
   );
@@ -102,7 +102,7 @@ export function TapSizePicker({ size, session }: TapSizePickerProps) {
             aria-label="Amount per tap"
             className="absolute bottom-full left-0 mb-3 origin-bottom-left w-56 rounded-2xl border border-line bg-panel p-1.5"
           >
-            <p className="px-3 pt-1.5 pb-1 text-xs text-muted">{PLAY_TOKEN} per tap</p>
+            <p className="px-3 pt-1.5 pb-1 text-xs text-muted">{PLAY_TICKER} per tap</p>
             {tapSizes.map((option, index) => (
               <button
                 key={option}

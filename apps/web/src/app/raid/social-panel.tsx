@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { formatAmount, formatRaid } from "@/application/format-raid";
 import { COPY_LIMIT } from "@/application/raid-session";
 import type { RaidControls, RaidSnapshot } from "@/application/raid-session";
-import { LOT, PLAY_TOKEN } from "@/domain/play-token";
+import { LOT, PLAY_TICKER } from "@/domain/play-token";
 import { percent } from "../market/format";
 import { popUp } from "../motion";
 import { SnowCap } from "../snow/snow-cap";
@@ -64,9 +64,9 @@ type OwnActionsProps = {
 
 function OwnActions({ profile, wallet, session, onBuy }: OwnActionsProps) {
   const money = [
-    [PLAY_TOKEN, formatAmount(wallet.cash)],
+    [PLAY_TICKER, formatAmount(wallet.cash)],
     ["Coins", formatTokens(wallet.tokens)],
-    [`Worth in ${PLAY_TOKEN}`, formatAmount(wallet.value)],
+    [`Worth in ${PLAY_TICKER}`, formatAmount(wallet.value)],
   ];
   return (
     <>
@@ -83,7 +83,7 @@ function OwnActions({ profile, wallet, session, onBuy }: OwnActionsProps) {
         className="relative h-12 rounded-full bg-red text-sm font-semibold text-panel hover:bg-red/85"
       >
         <SnowCap size="wide" />
-        Get more {PLAY_TOKEN}
+        Get more {PLAY_TICKER}
       </button>
       <div>
         <h4 className="mb-1.5 text-xs text-muted">Choose your avatar</h4>
