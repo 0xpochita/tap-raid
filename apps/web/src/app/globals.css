@@ -1,18 +1,32 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-snow: #fbfcfd;
-  --color-drift: #e8eef2;
+  --color-snow: #dce5ec;
+  --color-drift: #c8d5df;
   --color-panel: #ffffff;
-  --color-line: #d3dde4;
+  --color-line: #bccbd7;
   --color-red: #d42426;
   --color-ink: #10212f;
-  --color-muted: #5d7080;
-  --font-sans: var(--font-geist-sans);
+  --color-muted: #485a69;
+  --font-sans: "Helvetica Neue", var(--font-inter-tight), Arial, sans-serif;
+  --font-weight-semibold: 500;
+  --font-weight-bold: 500;
+  --tracking-tight: -0.05em;
 }
 
 body {
   background: var(--color-snow);
   color: var(--color-ink);
   color-scheme: light;
+  letter-spacing: -0.015em;
+}
+
+@layer base {
+  button:enabled {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
 }
