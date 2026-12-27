@@ -65,8 +65,7 @@ const CHEER_SIZE = 64;
 const HOP_HEIGHT = 16;
 const CLOSING_SECONDS = 0.8;
 const COIN_SIZE = 17;
-const GROUND_GAP = 10;
-const GROUND_STEP = 12;
+const GROUND_RISE = 8;
 const AXIS_TITLE_LINE = 13;
 const AXIS_TITLE_GAP = 26;
 const CIRCLE = Math.PI * 2;
@@ -212,9 +211,9 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
         write("Ice armour", 20, bottom(row) - 12, { size: 12, color: palette.muted });
       }
     }
-    for (let line = Math.floor(view.camera - reach); line <= view.camera + reach; line++) {
+    for (let line = lowestRow; line <= view.camera + reach; line++) {
       const y = bottom(line);
-      const isOnCurve = line >= 0 && line <= ROWS;
+      const isOnCurve = line <= ROWS;
       drawLine(lineColor(line), QUIET_LINE, [0, y, open, y]);
       drawLine(lineColor(line), isOnCurve ? 0.75 : QUIET_LINE, [open, y, boardRight, y]);
     }
@@ -223,9 +222,8 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
       const x = left(column);
       drawLine(palette.line, isPast ? QUIET_LINE : 0.75, [x, top, x, base]);
       drawLine(palette.line, QUIET_LINE, [x, 0, x, top]);
-      drawLine(palette.line, QUIET_LINE, [x, base, x, height]);
       pen.globalAlpha = isPast ? 0.5 : 1;
-      for (let line = lowestRow; line <= highestRow + 1; line++) {
+      for (let line = Math.max(1, lowestRow); line <= highestRow + 1; line++) {
         pen.fillStyle = isPast ? palette.line : palette.red;
         pen.beginPath();
         pen.arc(x, bottom(line), 2, 0, CIRCLE);
@@ -236,21 +234,27 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
   };
 
   const drawGround = () => {
-    const top = bottom(0) + GROUND_GAP;
-    if (top > height) return;
-    const drift = (x: number) =>
-      Math.sin((x - left(0)) * 0.021) * 3 + Math.sin((x - left(0)) * 0.0083) * 4;
-    pen.beginPath();
-    pen.moveTo(-GROUND_STEP, height + GROUND_GAP);
-    for (let x = -GROUND_STEP; x < width + GROUND_STEP; x += GROUND_STEP) pen.lineTo(x, top + drift(x));
-    pen.lineTo(width + GROUND_STEP, height + GROUND_GAP);
-    pen.fillStyle = palette.panel;
-    pen.fill();
-    pen.strokeStyle = palette.line;
-    pen.lineWidth = 1.5;
-    pen.stroke();
-    write("Starting price. It never goes lower", isWide ? 20 : 12, top + 34, {
-      size: isWide ? 13 : 12, color: palette.muted,
+    const top = bottom(0) - GROUND_RISE;
+    const snow = pictureAt("/snow-cap.webp");
+    if (!snow || top > height) return;
+    const scale = isWide ? 0.5 : 0.375;
+    const source = snow.naturalWidth - CAP_END * 2;
+    const tile = source * scale;
+    const depth = snow.naturalHeight * scale;
+    const origin = Math.round(left(0) * devicePixelRatio) / devicePixelRatio;
+    for (let index = Math.floor(-origin / tile); origin + index * tile < width; index++) {
+      pen.save();
+      pen.translate(origin + (index + 0.5) * tile, top);
+      if (index % 2 !== 0) pen.scale(-1, 1);
+      pen.drawImage(
+        snow,
+        CAP_END, 0, source, snow.naturalHeight,
+        -tile / 2, 0, tile, depth,
+      );
+      pen.restore();
+    }
+    write("Starting price. It never goes lower", isWide ? 20 : 12, top + depth + 14, {
+      size: 12, color: palette.muted,
     });
   };
 
@@ -501,7 +505,7 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
 
   const drawAxis = () => {
     pen.fillStyle = palette.snow;
-    pen.fillRect(boardRight, 0, AXIS_WIDTH, clamp(bottom(0) + GROUND_GAP / 2, 0, height));
+    pen.fillRect(boardRight, 0, AXIS_WIDTH, clamp(bottom(0) - GROUND_RISE, 0, height));
     const titleTop = controlsBottom + AXIS_TITLE_GAP;
     const unit = session.dollarsPerSol === null ? "cap, SOL" : "cap";
     ["Market", unit].forEach((line, index) =>

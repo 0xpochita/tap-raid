@@ -111,7 +111,7 @@ Replace it with a database adapter when raids must persist.
 - Market caps are real dollars: the pool's value in SOL times the live SOL price from
   `src/infrastructure/sol-price.ts`. Without a price they fall back to SOL. Never scale them up.
 - Row 1 starts at the price the pool opened with. A bonding curve cannot trade below it, so the board
-  draws snowy ground there. Never offer boxes that cannot be hit.
+  draws a thin line of textured snow there and leaves the space under it empty. Never offer boxes that cannot be hit.
 - A launch may include an opening buy of the first 3 rows by its creator, in the same transaction.
   It is optional and the form and How it works say who holds those coins.
 
