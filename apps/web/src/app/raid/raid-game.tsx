@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { CROWD_SIZE } from "@/application/crowd";
 import { PLAYER, RaidSession } from "@/application/raid-session";
 import type { Coin } from "@/domain/coin";
 import { ROWS } from "@/domain/curve";
@@ -36,6 +37,11 @@ export function RaidGame({ coin, onExit }: RaidGameProps) {
     session.getSnapshot,
     session.getSnapshot,
   );
+  useEffect(() => {
+    const trader = Number(/^#raider-(\d+)$/.exec(window.location.hash)?.[1]);
+    if (trader > PLAYER && trader <= CROWD_SIZE) session.showRaider(trader);
+  }, [session]);
+
   const { wallet, mood, health, fee, chain, social } = snapshot;
   const canPay = wallet.cash >= 1;
 

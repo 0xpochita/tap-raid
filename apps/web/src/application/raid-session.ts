@@ -127,6 +127,10 @@ export class RaidSession {
     else this.#show({ kind: "raider", trader, from: view });
   }
 
+  showRaider(trader: number) {
+    this.#show({ kind: "raider", trader, from: null });
+  }
+
   closeRaider() {
     this.#show(this.#view?.kind === "raider" ? this.#view.from : null);
   }

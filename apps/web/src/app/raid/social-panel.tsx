@@ -242,7 +242,7 @@ export function SocialPanel({ social, wallet, session }: SocialPanelProps) {
             Back
           </button>
         ) : (
-          <h2 className="font-semibold">{profile ? "Your profile" : raiders?.title}</h2>
+          <h2 className="font-semibold">{profile?.isPlayer ? "Your profile" : profile ? "Raider" : raiders?.title}</h2>
         )}
         <button
           onClick={() => session.closeSocial()}
