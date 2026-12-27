@@ -9,7 +9,7 @@ export function SnowCap({ size = "card" }: { size?: keyof typeof sizes }) {
   return (
     <span
       aria-hidden
-      className={`pointer-events-none absolute ${place}`}
+      className={`snow-cap pointer-events-none absolute ${place}`}
       style={{
         borderStyle: "solid",
         borderWidth: `0 ${end}px`,

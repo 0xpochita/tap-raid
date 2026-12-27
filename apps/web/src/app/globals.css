@@ -6,6 +6,7 @@
   --color-panel: #ffffff;
   --color-line: #bccbd7;
   --color-red: #d42426;
+  --color-red-deep: #b3181b;
   --color-ink: #10212f;
   --color-muted: #485a69;
   --font-sans: "Helvetica Neue", var(--font-inter-tight), Arial, sans-serif;
@@ -28,6 +29,56 @@ body {
 
   button:disabled {
     cursor: not-allowed;
+  }
+}
+
+:is(button:enabled, a):is([class*="rounded-full"], [class*="rounded-2xl"], [class*="rounded-xl"]),
+.raid-action,
+.snow-cap {
+  transition:
+    translate 0.2s cubic-bezier(0.34, 1.56, 0.64, 1),
+    scale 0.2s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+}
+
+:is(button:enabled, a):active:is([class*="rounded-full"], [class*="rounded-xl"]) {
+  scale: 0.96;
+}
+
+:is(button:enabled, a):active[class*="rounded-2xl"] {
+  scale: 0.985;
+}
+
+@media (hover: hover) {
+  :is(button:enabled, a).bg-red:hover,
+  a:hover .raid-action.bg-red {
+    background-color: var(--color-red-deep);
+  }
+
+  :is(button:enabled, a)[class*="rounded-full"]:hover:not(:active),
+  a:hover .raid-action {
+    translate: 0 -2px;
+    scale: 1.03;
+  }
+
+  :is(button:enabled, a)[class*="rounded-2xl"]:hover:not(:active) {
+    translate: 0 -2px;
+  }
+
+  :is(button:enabled, a):hover > .snow-cap,
+  a:hover .raid-action > .snow-cap {
+    translate: 0 -2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(button, a),
+  .raid-action,
+  .snow-cap {
+    translate: none !important;
+    scale: none !important;
   }
 }
 

@@ -45,7 +45,7 @@ function CustomAmount({ size, onChoose }: CustomAmountProps) {
           aria-describedby="custom-amount-range"
           className="w-full min-w-0 bg-transparent px-2.5 text-base font-semibold outline-none placeholder:font-normal placeholder:text-muted"
         />
-        <button className="mr-1 h-9 shrink-0 rounded-lg bg-red px-3 text-sm font-semibold text-panel hover:bg-red/85">
+        <button className="mr-1 h-9 shrink-0 rounded-lg bg-red px-3 text-sm font-semibold text-panel">
           Set
         </button>
       </div>

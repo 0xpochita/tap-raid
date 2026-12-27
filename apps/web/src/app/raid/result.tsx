@@ -67,7 +67,7 @@ export function Result({ snapshot, symbol, onRestart }: ResultProps) {
           </dl>
           <button
             onClick={onRestart}
-            className="relative h-13 w-full rounded-full bg-red font-semibold text-panel hover:bg-red/85"
+            className="relative h-13 w-full rounded-full bg-red font-semibold text-panel"
           >
             <SnowCap size="wide" />
             Raid again ({restartIn})

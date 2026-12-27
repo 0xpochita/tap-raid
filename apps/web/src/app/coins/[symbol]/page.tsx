@@ -43,7 +43,7 @@ async function CoinDetail({ params }: Pick<PageProps<"/coins/[symbol]">, "params
       <ReplayResult seed={coin.seed} victory={victory} />
       <Link
         href="/"
-        className="relative self-center rounded-full bg-red px-10 py-3.5 text-center font-semibold text-panel hover:bg-red/85"
+        className="relative self-center rounded-full bg-red px-10 py-3.5 text-center font-semibold text-panel"
       >
         <SnowCap size="wide" />
         Find a live raid

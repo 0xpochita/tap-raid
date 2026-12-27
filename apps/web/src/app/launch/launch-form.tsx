@@ -139,7 +139,7 @@ export function LaunchForm({ taken, pictures }: LaunchFormProps) {
         </p>
         <button
           type="submit"
-          className="relative h-13 rounded-full bg-red font-semibold text-panel hover:bg-red/85"
+          className="relative h-13 rounded-full bg-red font-semibold text-panel"
         >
           <SnowCap size="wide" />
           Preview launch

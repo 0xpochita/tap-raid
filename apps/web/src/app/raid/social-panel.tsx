@@ -80,7 +80,7 @@ function OwnActions({ profile, wallet, session, onBuy }: OwnActionsProps) {
       </dl>
       <button
         onClick={onBuy}
-        className="relative h-12 rounded-full bg-red text-sm font-semibold text-panel hover:bg-red/85"
+        className="relative h-12 rounded-full bg-red text-sm font-semibold text-panel"
       >
         <SnowCap size="wide" />
         Get more {PLAY_TICKER}
@@ -162,7 +162,7 @@ function RaiderProfile({ profile, wallet, session, onBuy }: RaiderProfileProps) 
           <div className="flex gap-2 pt-1">
             {profile.isBot && <button
               onClick={() => (isCopying ? session.stopCopying() : session.startCopying(trader))}
-              className="relative h-12 flex-1 rounded-full bg-red text-sm font-semibold text-panel hover:bg-red/85"
+              className="relative h-12 flex-1 rounded-full bg-red text-sm font-semibold text-panel"
             >
               <SnowCap size="button" />
               {isCopying ? "Stop copying" : `Copy next ${COPY_LIMIT} taps`}

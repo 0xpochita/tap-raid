@@ -28,7 +28,7 @@ function Menu({ current }: { current?: PageName }) {
       <Link
         href="/launch"
         aria-current={current === "Launch coin" ? "page" : undefined}
-        className="relative ml-1 grid h-10 place-items-center rounded-full bg-red px-3.5 text-sm md:px-4 font-semibold whitespace-nowrap text-panel hover:bg-red/85"
+        className="relative ml-1 grid h-10 place-items-center rounded-full bg-red px-3.5 text-sm md:px-4 font-semibold whitespace-nowrap text-panel"
       >
         <SnowCap size="button" />
         Launch coin

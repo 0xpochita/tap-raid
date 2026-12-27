@@ -178,7 +178,7 @@ export function RaidScreen({
             <PopUp isShown={social.copying !== null}>
               <button
                 onClick={() => session.stopCopying()}
-                className="pointer-events-auto rounded-full border border-red bg-panel px-4 py-1.5 text-sm font-semibold text-red"
+                className="pointer-events-auto rounded-full border border-red bg-panel px-4 py-1.5 text-sm font-semibold text-red hover:bg-red hover:text-panel"
               >
                 Copying {social.copying?.name}, {social.copying?.left} left. Stop
               </button>
@@ -203,7 +203,7 @@ export function RaidScreen({
             <PopUp isShown={inTraps > 0}>
               <button
                 onClick={() => session.cancelTraps()}
-                className="pointer-events-auto rounded-full border border-red bg-panel px-4 py-1.5 text-sm font-semibold text-red"
+                className="pointer-events-auto rounded-full border border-red bg-panel px-4 py-1.5 text-sm font-semibold text-red hover:bg-red hover:text-panel"
               >
                 {formatRaid(inTraps)} in traps. Take back
               </button>
@@ -212,7 +212,7 @@ export function RaidScreen({
               <TapSizePicker size={size} session={session} />
               <button
                 onClick={() => (canPay ? session.strike() : onBuy())}
-                className="pointer-events-auto relative flex h-13 flex-1 items-center justify-center gap-3 rounded-full bg-red px-5 font-semibold max-sm:flex-col max-sm:gap-0 max-sm:leading-tight whitespace-nowrap text-panel hover:bg-red/85 md:w-64 md:flex-none lg:w-72"
+                className="pointer-events-auto relative flex h-13 flex-1 items-center justify-center gap-3 rounded-full bg-red px-5 font-semibold max-sm:flex-col max-sm:gap-0 max-sm:leading-tight whitespace-nowrap text-panel md:w-64 md:flex-none lg:w-72"
               >
                 <SnowCap size="wide" />
                 {canPay ? `Strike ${formatRaid(size)}` : invitation.action}

@@ -63,7 +63,7 @@ export function ReplayResult({ seed, victory }: ReplayResultProps) {
           <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-line p-3 pt-4 sm:px-4">
             <button
               onClick={toggle}
-              className="relative flex h-11 min-w-36 items-center justify-center gap-2 rounded-full bg-red px-5 font-semibold text-panel hover:bg-red/85"
+              className="relative flex h-11 min-w-36 items-center justify-center gap-2 rounded-full bg-red px-5 font-semibold text-panel"
             >
               <SnowCap size="button" />
               <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden className="size-4">

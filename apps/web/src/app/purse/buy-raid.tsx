@@ -172,7 +172,7 @@ export function BuyRaid({
         <button
           onClick={buy}
           disabled={isBuying || received === null}
-          className="relative h-13 rounded-full bg-red font-semibold text-panel enabled:hover:bg-red/85 disabled:bg-muted"
+          className="relative h-13 rounded-full bg-red font-semibold text-panel disabled:bg-muted"
         >
           <SnowCap size="wide" />
           {isBuying ? "Buying..." : `Buy ${PLAY_TICKER}`}

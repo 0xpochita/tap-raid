@@ -94,7 +94,7 @@ export default function HowItWorksPage() {
         <MeteoraCredit />
         <Link
           href="/"
-          className="relative rounded-full bg-red px-7 py-3.5 font-semibold text-panel hover:bg-red/85"
+          className="relative rounded-full bg-red px-7 py-3.5 font-semibold text-panel"
         >
           <SnowCap size="wide" />
           Find a live raid

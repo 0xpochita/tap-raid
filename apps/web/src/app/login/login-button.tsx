@@ -14,7 +14,7 @@ export function LoginButton() {
       <button
         onClick={() => setIsOpen(true)}
         className={`h-11 shrink-0 rounded-full px-4 text-sm font-semibold whitespace-nowrap sm:px-5 ${
-          account ? "border border-line hover:border-red" : "bg-red text-panel hover:bg-red/85"
+          account ? "border border-line hover:border-red" : "bg-red text-panel"
         }`}
       >
         {account ? shortenAddress(account.address) : "Login"}

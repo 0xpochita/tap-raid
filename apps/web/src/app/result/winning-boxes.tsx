@@ -50,7 +50,7 @@ export function WinningBoxes({ victory, onPick }: WinningBoxesProps) {
           <button
             onClick={() => onPick(at)}
             aria-label={`Replay ${title} at ${formatClock(at)}`}
-            className="group relative flex h-full w-full flex-col rounded-2xl bg-red p-4 pt-6 text-left text-panel transition-transform hover:-translate-y-0.5 motion-reduce:transition-none"
+            className="group relative flex h-full w-full flex-col rounded-2xl bg-red p-4 pt-6 text-left text-panel"
           >
             <SnowCap size="wide" />
             <span className="flex h-14 w-full items-center justify-between gap-2">

@@ -15,7 +15,7 @@ const shape =
 export function RaidAction({ isOver = false }: { isOver?: boolean }) {
   if (isOver) {
     return (
-      <span className="inline-flex rounded-full bg-[url(/candy-stripe.svg)] p-[3px]">
+      <span className="raid-action inline-flex rounded-full bg-[url(/candy-stripe.svg)] p-[3px]">
         <span className={`${shape} h-9 bg-panel pr-3.5 text-ink group-hover:text-red`}>
           <MeteoraMark />
           See result
@@ -24,9 +24,7 @@ export function RaidAction({ isOver = false }: { isOver?: boolean }) {
     );
   }
   return (
-    <span
-      className={`${shape} relative h-10.5 bg-red pr-4 text-panel transition-transform group-hover:-translate-y-0.5 motion-reduce:transition-none`}
-    >
+    <span className={`${shape} raid-action relative h-10.5 bg-red pr-4 text-panel`}>
       <SnowCap size="button" />
       <MeteoraMark />
       Join raid

@@ -68,7 +68,7 @@ export function Hero({ coins }: { coins: Coin[] }) {
           </dl>
           <Link
             href="/launch"
-            className="relative rounded-full bg-panel px-7 py-3.5 text-lg font-semibold text-red transition-transform hover:-translate-y-0.5 motion-reduce:transition-none"
+            className="relative rounded-full bg-panel px-7 py-3.5 text-lg font-semibold text-red hover:bg-snow"
           >
             <SnowCap size="wide" />
             Launch coin

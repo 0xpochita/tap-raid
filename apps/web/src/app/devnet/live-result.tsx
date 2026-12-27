@@ -67,7 +67,7 @@ export function LiveResult({ state, snapshot, raiders, explore }: LiveResultProp
         </a>
         <Link
           href="/"
-          className="relative flex h-13 w-full items-center justify-center rounded-full bg-red font-semibold text-panel hover:bg-red/85"
+          className="relative flex h-13 w-full items-center justify-center rounded-full bg-red font-semibold text-panel"
         >
           <SnowCap size="wide" />
           Find another raid
