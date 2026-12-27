@@ -60,9 +60,32 @@ Replace it with a database adapter when raids must persist.
 - The theme is Christmas: snow white and Santa red, thin grey lines, flat fills and light
   falling snow. Santa marks the price and Krampus is the boss.
 - Keep it minimal. Red is the only accent; armour is a grey snow band.
-- No gradients, glows, blurs, 3D bevels, decorative icons or other background effects.
+- Festive details are flat drawings: snow caps, Santa hats, candy stripes on boss
+  health and one string of lights. Main buttons are red with a snow cap; secondary buttons
+  are white with a candy-stripe rim. Snow falls behind cards.
+- Snow is the one realistic element: soft white flakes with depth, and textured, shaded
+  snow caps from `public/snow-cap.webp`. The page is a pale winter grey so white snow shows.
+- Everything else stays flat: no gradients, glows, blurs, 3D bevels or browser-default select arrows.
+- Type is Helvetica Neue, with Inter Tight where it is missing. Set headlines large, in
+  regular weight and tightly tracked; use medium, not bold, for emphasis.
+- The home hero is a red banner with an original drawing of Santa and Krampus fighting over
+  the presents. Falling snow stays on the drawing, never behind white text.
+- Characters, coin icons and portraits are illustrated WebP files in `apps/web/public`
+  (`mascots`, `coins`, `portraits`). Do not redraw them in code. Export at twice the shown
+  size, quality 80 or lower, and keep each file under 120 KB.
+- The logo is `public/logo.svg`; `src/app/icon.svg`, `apple-icon.png` and `favicon.ico` use
+  its mark. It appears only in red on white or white on red.
+- Text must stay readable on whatever is behind it: draw it above lines and faces, outline
+  it in white on the board, and never put white text on a light surface.
 - Solid colour marks only what matters now: the player's own taps, the main button and the
   current price.
+
+## Social trading
+
+- Tapping an open box always trades. Profiles open from the raiders button or a past box.
+- Show skill, never wealth: no balances, amounts spent or profit rankings for other people.
+- Copying is opt-in, capped at five taps of $1, visible while active and stoppable in one tap.
+- Every simulated raider carries a BOT tag wherever their name appears.
 
 ## Commits and pull requests
 
