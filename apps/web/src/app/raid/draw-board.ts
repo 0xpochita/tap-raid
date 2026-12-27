@@ -1,11 +1,13 @@
-import type { RaidSession } from "@/application/raid-session";
-import { PLAYER, formatCents } from "@/application/raid-session";
+import type { RaidControls } from "@/application/raid-session";
+import { shortenAmount } from "@/application/format-raid";
+import { PLAYER } from "@/application/raid-session";
 import {
   COLUMN_SECONDS,
   ROWS,
   feeAt,
   isArmoured,
 } from "@/domain/curve";
+import { LOT } from "@/domain/play-token";
 import type { Tap } from "@/domain/raid";
 import { drawSnowfall } from "../snow/draw-snowfall";
 import { drawAvatar, pictureAt } from "./avatars";
@@ -84,13 +86,10 @@ export function formatTokens(tokens: number) {
   return `${millions.toFixed(millions < 10 ? 2 : millions < 100 ? 1 : 0)}M`;
 }
 
-const formatShortStake = (amount: number) =>
-  amount < 1 ? "<$1" : `$${Math.floor(amount)}`;
-
 const sumOf = (taps: Tap[], amountOf: (tap: Tap) => number) =>
   taps.reduce((total, tap) => total + amountOf(tap), 0);
 
-export function drawBoard(pen: Pen, view: View, session: RaidSession) {
+export function drawBoard(pen: Pen, view: View, session: RaidControls) {
   const { raid } = session;
   const { width, height } = view;
   const { isWide, cellWidth, cellHeight, nowX } = measure(view);
@@ -197,7 +196,7 @@ export function drawBoard(pen: Pen, view: View, session: RaidSession) {
         ? 0.62
         : clamp(1 - (row - raid.row) * 0.05, 0.8, 1);
     write(
-      formatTokens(bought || raid.curve.minimumTokens(row, feeAt(column))),
+      formatTokens(bought || raid.curve.minimumTokens(row, feeAt(column)) * LOT),
       left(column) + cellWidth - 9,
       bottom(row) - 11,
       { size: isWide ? 15 : 14, color, align: "right", outline: isSolid ? palette.red : palette.panel },
@@ -232,7 +231,7 @@ export function drawBoard(pen: Pen, view: View, session: RaidSession) {
     pen.fill();
     drawSnowCap(x + inset, y + inset, cellWidth - inset * 2);
     const staked = sumOf(own, (tap) => (tap.status === "hit" ? tap.spent : tap.amount));
-    const stake = isWide ? formatCents(staked) : formatShortStake(staked);
+    const stake = shortenAmount(staked);
     const stakeSize = isWide ? 19 : 16;
     pen.font = `500 ${stakeSize}px ${family}`;
     const stakeEnd = 11 + pen.measureText(stake).width;
@@ -361,7 +360,7 @@ export function drawBoard(pen: Pen, view: View, session: RaidSession) {
     for (let row = lowestRow; row <= highestRow; row++) {
       const labelY = bottom(row + 1) + 4;
       if (labelY < view.controlsHeight) continue;
-      write(`$${Math.round(raid.curve.rowTopValue(row))}`, width - 8, labelY, {
+      write(shortenAmount(raid.curve.rowTopValue(row)), width - 8, labelY, {
         size: 11, color: palette.muted, align: "right",
       });
     }
@@ -370,7 +369,7 @@ export function drawBoard(pen: Pen, view: View, session: RaidSession) {
     pen.beginPath();
     pen.roundRect(boardRight, y - 10, AXIS_WIDTH - 4, 20, 10);
     pen.fill();
-    write(`$${Math.round(raid.curve.valueAt(raid.raised))}`, boardRight + AXIS_WIDTH / 2 - 2, y + 4, {
+    write(shortenAmount(raid.curve.valueAt(raid.raised)), boardRight + AXIS_WIDTH / 2 - 2, y + 4, {
       size: 11, weight: 500, color: palette.panel, align: "center",
     });
   };

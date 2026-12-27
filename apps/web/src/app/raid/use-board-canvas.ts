@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import type { RefObject } from "react";
-import type { RaidSession } from "@/application/raid-session";
+import type { RaidControls } from "@/application/raid-session";
 import { cellAt, drawBoard, followPrice } from "./draw-board";
 import type { View } from "./draw-board";
 
@@ -9,7 +9,7 @@ const LONGEST_FRAME = 0.1;
 export function useBoardCanvas(
   canvasRef: RefObject<HTMLCanvasElement | null>,
   viewRef: RefObject<View>,
-  advance: (seconds: number, isStill: boolean) => RaidSession,
+  advance: (seconds: number, isStill: boolean) => RaidControls,
 ) {
   useEffect(() => {
     const canvas = canvasRef.current;

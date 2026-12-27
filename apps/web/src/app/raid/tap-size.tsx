@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { formatCents } from "@/application/raid-session";
-import type { RaidSession } from "@/application/raid-session";
+import { formatAmount } from "@/application/format-raid";
+import { PLAY_TOKEN } from "@/domain/play-token";
+import type { RaidControls } from "@/application/raid-session";
 import { LARGEST_TAP, SMALLEST_TAP, readTapAmount, tapSizes } from "@/domain/raid";
 
 type CustomAmountProps = { size: number; onChoose: (size: number) => void };
@@ -26,14 +27,13 @@ function CustomAmount({ size, onChoose }: CustomAmountProps) {
           isCustom ? "border-red" : "border-line"
         }`}
       >
-        <span className="font-semibold">$</span>
         <input
           value={text}
           onChange={(event) => {
             setText(event.target.value);
             setHasProblem(false);
           }}
-          inputMode="decimal"
+          inputMode="numeric"
           autoComplete="off"
           placeholder="Custom"
           aria-label="Custom amount per tap"
@@ -50,13 +50,13 @@ function CustomAmount({ size, onChoose }: CustomAmountProps) {
         role={hasProblem ? "alert" : undefined}
         className={`px-3 pt-1.5 pb-1 text-xs ${hasProblem ? "font-semibold text-red" : "text-muted"}`}
       >
-        {hasProblem ? "Use" : "From"} ${SMALLEST_TAP} to ${LARGEST_TAP}
+        {hasProblem ? "Use" : "From"} {SMALLEST_TAP} to {formatAmount(LARGEST_TAP)} {PLAY_TOKEN}
       </p>
     </form>
   );
 }
 
-type TapSizePickerProps = { size: number; session: RaidSession };
+type TapSizePickerProps = { size: number; session: RaidControls };
 
 export function TapSizePicker({ size, session }: TapSizePickerProps) {
   const [isOpen, setIsOpen] = useState(false);
@@ -96,7 +96,7 @@ export function TapSizePicker({ size, session }: TapSizePickerProps) {
           aria-label="Amount per tap"
           className="absolute bottom-full left-0 mb-3 w-48 rounded-2xl border border-line bg-panel p-1.5"
         >
-          <p className="px-3 pt-1.5 pb-1 text-xs text-muted">Amount per tap</p>
+          <p className="px-3 pt-1.5 pb-1 text-xs text-muted">{PLAY_TOKEN} per tap</p>
           {tapSizes.map((option, index) => (
             <button
               key={option}
@@ -104,7 +104,7 @@ export function TapSizePicker({ size, session }: TapSizePickerProps) {
               aria-pressed={option === size}
               className="group flex h-11 w-full items-center justify-between rounded-xl px-3 font-semibold hover:bg-snow aria-pressed:bg-red aria-pressed:text-panel"
             >
-              ${option}
+              {formatAmount(option)}
               <kbd className="grid size-6 place-items-center rounded-md border border-line font-sans text-xs text-muted group-aria-pressed:border-panel group-aria-pressed:text-panel max-md:hidden">
                 {index + 1}
               </kbd>
@@ -115,7 +115,7 @@ export function TapSizePicker({ size, session }: TapSizePickerProps) {
       )}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        aria-label={`Amount per tap, ${formatCents(size)}`}
+        aria-label={`Amount per tap, ${formatAmount(size)}`}
         aria-expanded={isOpen}
         className="flex h-13 min-w-20 items-center justify-center gap-2 rounded-full border border-line bg-panel px-4 font-semibold hover:border-red aria-expanded:border-red"
       >
@@ -123,7 +123,7 @@ export function TapSizePicker({ size, session }: TapSizePickerProps) {
           <ellipse cx="12" cy="6" rx="7" ry="3" />
           <path d="M5 6v6c0 1.700 3.100 3 7 3s7-1.300 7-3V6M5 12v6c0 1.700 3.100 3 7 3s7-1.300 7-3v-6" />
         </svg>
-        {formatCents(size)}
+        {formatAmount(size)}
       </button>
     </div>
   );

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
-import type { RaidSession } from "@/application/raid-session";
+import type { RaidControls } from "@/application/raid-session";
 import { ROWS } from "@/domain/curve";
 import { cellAt, createView } from "./draw-board";
 import type { View } from "./draw-board";
@@ -18,7 +18,7 @@ const moves: Record<string, [number, number]> = {
   ArrowLeft: [0, -1],
 };
 
-type BoardProps = { session: RaidSession; sound: RaidSound };
+type BoardProps = { session: RaidControls; sound: RaidSound };
 
 export function Board({ session, sound }: BoardProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);

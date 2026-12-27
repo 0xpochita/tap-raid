@@ -1,5 +1,7 @@
-import { COPY_LIMIT, PLAYER_CASH } from "@/application/raid-session";
-import type { RaidSession, RaidSnapshot } from "@/application/raid-session";
+import { formatAmount, formatRaid } from "@/application/format-raid";
+import { COPY_LIMIT } from "@/application/raid-session";
+import type { RaidControls, RaidSnapshot } from "@/application/raid-session";
+import { LOT, PLAY_TOKEN } from "@/domain/play-token";
 import { percent } from "../market/format";
 import { SnowCap } from "../snow/snow-cap";
 import { Avatar } from "./avatar";
@@ -21,7 +23,7 @@ function BotTag() {
   );
 }
 
-function RaiderList({ raiders, session }: { raiders: Raiders; session: RaidSession }) {
+function RaiderList({ raiders, session }: { raiders: Raiders; session: RaidControls }) {
   return (
     <ul className="divide-y divide-line">
       {raiders.people.map(({ trader, avatar, name, style, hits, accuracy, isFollowing }) => (
@@ -51,13 +53,18 @@ function RaiderList({ raiders, session }: { raiders: Raiders; session: RaidSessi
   );
 }
 
-type OwnActionsProps = { profile: Profile; wallet: Wallet; session: RaidSession };
+type OwnActionsProps = {
+  profile: Profile;
+  wallet: Wallet;
+  session: RaidControls;
+  onBuy: () => void;
+};
 
-function OwnActions({ profile, wallet, session }: OwnActionsProps) {
+function OwnActions({ profile, wallet, session, onBuy }: OwnActionsProps) {
   const money = [
-    ["Test cash", `$${wallet.cash.toFixed(2)}`],
-    ["Tokens", formatTokens(wallet.tokens)],
-    ["Worth now", `$${wallet.value.toFixed(2)}`],
+    [PLAY_TOKEN, formatAmount(wallet.cash)],
+    ["Coins", formatTokens(wallet.tokens)],
+    [`Worth in ${PLAY_TOKEN}`, formatAmount(wallet.value)],
   ];
   return (
     <>
@@ -70,11 +77,11 @@ function OwnActions({ profile, wallet, session }: OwnActionsProps) {
         ))}
       </dl>
       <button
-        onClick={() => session.topUp()}
+        onClick={onBuy}
         className="relative h-12 rounded-full bg-red text-sm font-semibold text-panel hover:bg-red/85"
       >
         <SnowCap size="wide" />
-        Add ${PLAYER_CASH} test cash
+        Get more {PLAY_TOKEN}
       </button>
       <div>
         <h4 className="mb-1.5 text-xs text-muted">Choose your avatar</h4>
@@ -101,16 +108,16 @@ function OwnActions({ profile, wallet, session }: OwnActionsProps) {
   );
 }
 
-type RaiderProfileProps = { profile: Profile; wallet: Wallet; session: RaidSession };
+type RaiderProfileProps = OwnActionsProps;
 
-function RaiderProfile({ profile, wallet, session }: RaiderProfileProps) {
+function RaiderProfile({ profile, wallet, session, onBuy }: RaiderProfileProps) {
   const { trader, isCopying, isFollowing, averagePrice, rowHits, recent, titles } = profile;
   const busiest = Math.max(1, ...rowHits);
   const stats = [
     ["Hits", profile.hits],
     ["Misses", profile.misses],
     ["Hit rate", percent(profile.accuracy)],
-    ["Avg per 1M", averagePrice === null ? "-" : `$${averagePrice.toFixed(2)}`],
+    ["Avg per 1M", averagePrice === null ? "-" : formatAmount(averagePrice)],
   ];
 
   return (
@@ -147,7 +154,7 @@ function RaiderProfile({ profile, wallet, session }: RaiderProfileProps) {
       )}
 
       {profile.isPlayer ? (
-        <OwnActions profile={profile} wallet={wallet} session={session} />
+        <OwnActions profile={profile} wallet={wallet} session={session} onBuy={onBuy} />
       ) : (
         <>
           <div className="flex gap-2 pt-1">
@@ -169,7 +176,7 @@ function RaiderProfile({ profile, wallet, session }: RaiderProfileProps) {
             </button>
           </div>
           <p className="text-xs text-muted">
-            Each copy uses $1 of your test cash. A miss costs nothing. Past hits do not promise
+            Each copy uses {formatRaid(LOT)}. A miss costs nothing. Past hits do not promise
             future ones.
           </p>
         </>
@@ -218,9 +225,14 @@ function RaiderProfile({ profile, wallet, session }: RaiderProfileProps) {
   );
 }
 
-type SocialPanelProps = { social: Social; wallet: Wallet; session: RaidSession };
+type SocialPanelProps = {
+  social: Social;
+  wallet: Wallet;
+  session: RaidControls;
+  onBuy: () => void;
+};
 
-export function SocialPanel({ social, wallet, session }: SocialPanelProps) {
+export function SocialPanel({ social, wallet, session, onBuy }: SocialPanelProps) {
   const { raiders, profile } = social;
   if (!raiders && !profile) return null;
 
@@ -255,7 +267,7 @@ export function SocialPanel({ social, wallet, session }: SocialPanelProps) {
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-2">
         {profile ? (
-          <RaiderProfile profile={profile} wallet={wallet} session={session} />
+          <RaiderProfile profile={profile} wallet={wallet} session={session} onBuy={onBuy} />
         ) : (
           raiders && <RaiderList raiders={raiders} session={session} />
         )}

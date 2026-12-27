@@ -1,5 +1,5 @@
 import { PLAYER } from "@/application/raid-session";
-import type { BossMood, RaidSession } from "@/application/raid-session";
+import type { BossMood, RaidControls } from "@/application/raid-session";
 import { COLUMN_SECONDS, ROWS, columnAt, feeAt } from "@/domain/curve";
 import type { Tap } from "@/domain/raid";
 import { pictureAt } from "./avatars";
@@ -9,7 +9,7 @@ type Pen = CanvasRenderingContext2D;
 
 export type BossScene = {
   pen: Pen;
-  session: RaidSession;
+  session: RaidControls;
   width: number;
   height: number;
   ceiling: number;

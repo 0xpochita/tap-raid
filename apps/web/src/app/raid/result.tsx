@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { formatRaid } from "@/application/format-raid";
 import type { RaidSnapshot } from "@/application/raid-session";
 import { CROWD_SIZE } from "@/application/crowd";
 import { SnowCap } from "../snow/snow-cap";
@@ -13,11 +14,11 @@ type ResultProps = { snapshot: RaidSnapshot; symbol: string; onRestart: () => vo
 export function Result({ snapshot, symbol, onRestart }: ResultProps) {
   const { wallet, bestChain, avatar, restartIn } = snapshot;
   const averagePrice =
-    wallet.tokens > 0 ? `$${((wallet.spent / wallet.tokens) * 1e6).toFixed(2)}` : "-";
+    wallet.tokens > 0 ? formatRaid((wallet.spent / wallet.tokens) * 1e6) : "-";
   const stats = [
     ["Your tokens", `${formatTokens(wallet.tokens)} ${symbol}`],
     ["Average per 1M", averagePrice],
-    ["Paper value", `$${wallet.value.toFixed(2)}`],
+    ["Paper value", formatRaid(wallet.value)],
     ["Hits / misses", `${wallet.hits} / ${wallet.misses}`],
     ["Longest chain", `x${bestChain}`],
   ];

@@ -1,7 +1,7 @@
 import { PLAYER } from "@/application/raid-session";
-import type { RaidSession } from "@/application/raid-session";
+import type { RaidControls } from "@/application/raid-session";
 import { ROWS } from "@/domain/curve";
-import type { Raid } from "@/domain/raid";
+import type { RaidView } from "@/domain/raid";
 import { STEPS_PER_BEAT, composeStep, semitone } from "./raid-music";
 import type { Hiss, Tone } from "./raid-music";
 
@@ -16,7 +16,7 @@ const CHAIN_SCALE = [7, 10, 12, 15, 17, 19, 22, 24, 27, 29, 31, 34];
 const FINALE_CHORD = [0, 7, 12, 16, 19, 24];
 
 
-const observe = (raid: Raid) => ({
+const observe = (raid: RaidView) => ({
   raid,
   ownHits: raid.wallets[PLAYER].hits,
   ownMisses: raid.wallets[PLAYER].misses,
@@ -76,7 +76,7 @@ export class RaidSound {
     this.#nextSaleAt = 0;
   }
 
-  follow({ raid }: RaidSession, isStill: boolean) {
+  follow({ raid }: RaidControls, isStill: boolean) {
     const now = observe(raid);
     const before = this.#seen?.raid === raid ? this.#seen : now;
     now.brokenRows = Math.max(now.brokenRows, before.brokenRows);
@@ -116,7 +116,7 @@ export class RaidSound {
     this.#tone({ from: 240, to: 110, seconds: 0.06, gain: 0.4 });
   }
 
-  #playMusic(raid: Raid, time: number) {
+  #playMusic(raid: RaidView, time: number) {
     if (raid.isDefeated) {
       this.#musicStep = 0;
       this.#nextStepAt = 0;
