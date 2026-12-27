@@ -66,6 +66,8 @@ const HOP_HEIGHT = 16;
 const CLOSING_SECONDS = 0.8;
 const COIN_SIZE = 17;
 const GROUND_RISE = 8;
+const KEEP_HIT_SECONDS = 0.35;
+const VANISH_SECONDS = 0.25;
 const AXIS_TITLE_LINE = 13;
 const AXIS_TITLE_GAP = 26;
 const CIRCLE = Math.PI * 2;
@@ -329,6 +331,15 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
     drawLine(palette.red, 1, [x - arm, y + arm, x + arm, y - arm]);
   };
 
+  const isGone = (tap: Tap) =>
+    tap.status === "hit" && raid.elapsed - tap.settledAt > KEEP_HIT_SECONDS + VANISH_SECONDS;
+
+  const vanishOf = (own: Tap[]) => {
+    if (own.some((tap) => tap.status !== "hit")) return 0;
+    const newest = Math.max(...own.map((tap) => tap.settledAt));
+    return clamp((raid.elapsed - newest - KEEP_HIT_SECONDS) / VANISH_SECONDS, 0, 1);
+  };
+
   const drawOwnTile = (own: Tap[], others: number) => {
     const { row, column } = own[0];
     const newest = own[own.length - 1];
@@ -336,12 +347,14 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
     const touchedAt = Math.min(...own.map((tap) => tap.touchedAt));
     const isOpen = touchedAt <= raid.elapsed;
     const squash = view.isStill ? 0 : squashAt(raid.elapsed - touchedAt) * 9;
-    const inset = (isPressed && !view.isStill ? 6 : 3) - squash;
+    const shrink = (view.isStill ? 0 : vanishOf(own)) * (Math.min(cellWidth, cellHeight) / 2);
+    const inset = (isPressed && !view.isStill ? 6 : 3) - squash + shrink;
     const [x, y] = [left(column), bottom(row + 1)];
     pen.fillStyle = palette.red;
     pen.beginPath();
     pen.roundRect(x + inset, y + inset, cellWidth - inset * 2, cellHeight - inset * 2, 9);
     pen.fill();
+    if (shrink > 0) return;
     if (!isOpen) drawSnowCap(x + inset, y + inset, cellWidth - inset * 2);
     const staked = sumOf(own, (tap) => (tap.status === "hit" ? tap.spent : tap.amount));
     const stake = formatAmount(staked, raid.curve.stakes.unit);
@@ -411,10 +424,12 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
     const taps = (boxes.get(column * ROWS + row) ?? []).filter(
       (tap) => tap.status !== "missed",
     );
-    const own = taps.filter((tap) => tap.trader === PLAYER);
-    if (own.length > 0) drawOwnTile(own, taps.length - own.length);
-    else if (taps.length > 0) drawCrowd(taps);
-    if (column >= openColumn || own.length > 0) {
+    const own = taps.filter((tap) => tap.trader === PLAYER && !isGone(tap));
+    const crowd = taps.filter((tap) => tap.trader !== PLAYER);
+    if (own.length > 0) drawOwnTile(own, crowd.length);
+    else if (crowd.length > 0) drawCrowd(crowd);
+    const isShown = own.length > 0 && (view.isStill || vanishOf(own) === 0);
+    if (column >= openColumn || isShown) {
       labels.push(() => drawValue(row, column, own));
     }
   };
