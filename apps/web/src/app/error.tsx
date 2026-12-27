@@ -6,7 +6,7 @@ export default function ErrorPage({ retry }: { retry: () => void }) {
       <h1 className="text-2xl font-semibold">Something went wrong</h1>
       <button
         onClick={() => retry()}
-        className="h-12 rounded-full bg-foreground text-background"
+        className="h-12 rounded-full bg-red font-semibold text-panel"
       >
         Try again
       </button>
