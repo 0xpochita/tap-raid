@@ -15,7 +15,7 @@ export const COPY_LIMIT = 5;
 
 export const PLAYER_CASH = 100;
 const BOT_CASH = 60;
-const WARM_UP_STEP = 0.05;
+export const SIMULATION_STEP = 0.05;
 const PUBLISH_INTERVAL = 0.1;
 const NOTICE_SECONDS = 2;
 const RESTART_SECONDS = 10;
@@ -68,9 +68,9 @@ export class RaidSession {
     this.#seed = seed;
     this.raid = this.#createRaid();
     this.#crowd = new Crowd(seededRandom(seed), PLAYER + 1);
-    for (let time = 0; time < warmUpSeconds && !this.raid.isDefeated; time += WARM_UP_STEP) {
-      this.#crowd.act(this.raid, WARM_UP_STEP);
-      this.raid.advance(WARM_UP_STEP);
+    for (let time = 0; time < warmUpSeconds && !this.raid.isDefeated; time += SIMULATION_STEP) {
+      this.#crowd.act(this.raid, SIMULATION_STEP);
+      this.raid.advance(SIMULATION_STEP);
     }
     this.#snapshot = this.#describe();
   }

@@ -11,7 +11,7 @@ const STRIKER_SHARE = 0.35;
 
 const isHit = (tap: Tap) => tap.status === "hit";
 
-function leaderOf(raid: Raid, counts: (tap: Tap) => boolean) {
+export function leaderOf(raid: Raid, counts: (tap: Tap) => boolean) {
   const totals = raid.wallets.map(() => 0);
   for (const tap of raid.taps) if (counts(tap)) totals[tap.trader] += 1;
   const most = Math.max(...totals);
