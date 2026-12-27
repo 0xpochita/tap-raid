@@ -21,5 +21,3 @@ const note = "rounded-2xl border border-line bg-panel p-6 text-muted";
 export const DevnetDown = () => (
   <p className={note}>Devnet is not answering right now. This page tries again on its own.</p>
 );
-
-export const DevnetLoading = () => <p className={note}>Reading raids from Solana devnet...</p>;

@@ -5,8 +5,9 @@ import { Suspense } from "react";
 import { describeCareers } from "@/application/career";
 import { exploreOn } from "@/infrastructure/explorer";
 import { loadRaids } from "../../load-raids";
-import { DevnetDown, DevnetLoading } from "../../market/devnet-notes";
+import { DevnetDown } from "../../market/devnet-notes";
 import { PageFrame } from "../../market/page-shell";
+import { RaiderSkeleton } from "../../skeleton";
 import { RaidRecords, RecordBanner, RowChart } from "../record-parts";
 
 export const metadata: Metadata = { title: "Raider | Tap Raid" };
@@ -46,7 +47,7 @@ export default function RaiderPage({ params }: PageProps<"/raiders/[address]">) 
       >
         Back to all raiders
       </Link>
-      <Suspense fallback={<DevnetLoading />}>
+      <Suspense fallback={<RaiderSkeleton />}>
         <RaiderDetail params={params} />
       </Suspense>
     </PageFrame>

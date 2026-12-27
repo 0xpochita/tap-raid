@@ -7,6 +7,7 @@ import { accounts } from "@/infrastructure/browser-accounts";
 import { liveRaids } from "@/infrastructure/http-live-raids";
 import { Dialog } from "../dialog";
 import { CurrencyMark } from "../purse/currency-mark";
+import { Bone } from "../skeleton";
 import { useAccount } from "./use-account";
 
 const QuickPlayMark = ({ size }: { size: number }) => (
@@ -128,7 +129,7 @@ function LoggedIn({ account, onDone }: { account: Account; onDone: () => void })
         <span className="text-sm text-muted">Devnet balance</span>
         <span className="flex items-center gap-2 font-semibold">
           <CurrencyMark currency="SOL" size={20} />
-          {balance === null ? "..." : formatMoney(balance, "SOL")}
+          {balance === null ? <Bone className="h-4 w-20" /> : formatMoney(balance, "SOL")}
         </span>
       </p>
       <div className="flex gap-2">

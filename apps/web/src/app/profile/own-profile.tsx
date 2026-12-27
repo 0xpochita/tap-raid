@@ -16,6 +16,7 @@ import { CurrencyMark } from "../purse/currency-mark";
 import { Avatar } from "../raid/avatar";
 import { palette } from "../raid/palette";
 import { RaidRecords, RecordBanner, RowChart } from "../raiders/record-parts";
+import { BannerSkeleton, Bone, Loading, RecordSkeleton } from "../skeleton";
 import { SnowCap } from "../snow/snow-cap";
 import { useAvatar } from "./use-avatar";
 
@@ -93,7 +94,7 @@ function Funds({ address }: { address: string }) {
         <CurrencyMark currency="SOL" size={48} />
         <div>
           <h2 className="text-2xl font-normal tracking-tight">
-            {balance === null ? "..." : formatMoney(balance, "SOL")}
+            {balance === null ? <Bone className="my-1 h-6 w-32" /> : formatMoney(balance, "SOL")}
           </h2>
           <p role="status" className="text-muted">{message}</p>
         </div>
@@ -134,7 +135,7 @@ function LoginFirst() {
 
 function OwnRecord({ account, avatar }: { account: Account; avatar: number }) {
   const { address } = account;
-  const [found, setFound] = useState<Ranked | null>(null);
+  const [found, setFound] = useState<Ranked | "loading" | null>("loading");
 
   useEffect(() => {
     let isCurrent = true;
@@ -142,12 +143,28 @@ function OwnRecord({ account, avatar }: { account: Account; avatar: number }) {
       (record) => {
         if (isCurrent) setFound(record);
       },
-      (error: unknown) => console.warn("Your record is not readable", error),
+      (error: unknown) => {
+        console.warn("Your record is not readable", error);
+        if (isCurrent) setFound(null);
+      },
     );
     return () => {
       isCurrent = false;
     };
   }, [address]);
+
+  if (found === "loading") {
+    return (
+      <>
+        <Loading label="Reading your record from Solana devnet">
+          <BannerSkeleton />
+        </Loading>
+        <Funds address={address} />
+        <AvatarPicker chosen={avatar} />
+        <RecordSkeleton />
+      </>
+    );
+  }
 
   const career = found?.career ?? nothingYet;
   return (

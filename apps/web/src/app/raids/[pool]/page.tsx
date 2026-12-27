@@ -12,6 +12,7 @@ import { PageFrame } from "../../market/page-shell";
 import { ReplayResult } from "../../result/replay-result";
 import { VictoryBanner } from "../../result/victory-banner";
 import { WonCoin } from "../../result/won-coin";
+import { RaidSkeleton } from "../../skeleton";
 import { LiveGame } from "../live-game";
 
 const RETRY_SECONDS = 5;
@@ -61,11 +62,7 @@ async function Raid({ params }: Pick<PageProps<"/raids/[pool]">, "params">) {
 
 export default function RaidPage({ params }: PageProps<"/raids/[pool]">) {
   return (
-    <Suspense
-      fallback={
-        <main className="grid h-dvh place-items-center text-muted">Reading the raid...</main>
-      }
-    >
+    <Suspense fallback={<RaidSkeleton />}>
       <Raid params={params} />
     </Suspense>
   );

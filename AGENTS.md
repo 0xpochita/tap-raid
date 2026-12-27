@@ -79,6 +79,8 @@ Replace it with a database adapter when raids must persist.
   its mark. It appears only in red on white or white on red.
 - On the board Krampus looms as a flat, faint shadow and shows himself at the finish line. Hits
   throw snowballs at him. Never show how much another raider's hit was worth.
+- While data loads, show a skeleton from `src/app/skeleton.tsx` with the same shape as the card it
+  stands for. Flat grey bones that pulse, no shimmer. Never show an empty state before data arrives.
 - Text must stay readable on whatever is behind it: draw it above lines and faces, outline
   it in white on the board, and never put white text on a light surface.
 - Solid colour marks only what matters now: the player's own taps, the main button and the

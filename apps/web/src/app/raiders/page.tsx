@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { describeCareers } from "@/application/career";
 import { loadRaids } from "../load-raids";
-import { DevnetDown, DevnetLoading } from "../market/devnet-notes";
+import { DevnetDown } from "../market/devnet-notes";
 import { PageShell } from "../market/page-shell";
+import { RaidersSkeleton } from "../skeleton";
 import { RaiderCard } from "./raider-card";
 
 export const metadata: Metadata = { title: "Raiders | Tap Raid" };
@@ -37,7 +38,7 @@ export default function RaidersPage() {
       title="Meet the raiders"
       intro="Every wallet that hit a box in the latest devnet raids. Sorted by hits, never by money."
     >
-      <Suspense fallback={<DevnetLoading />}>
+      <Suspense fallback={<RaidersSkeleton />}>
         <Raiders />
       </Suspense>
     </PageShell>

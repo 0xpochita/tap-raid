@@ -7,6 +7,7 @@ import { liveRaids } from "@/infrastructure/http-live-raids";
 import { useAccount } from "../login/use-account";
 import { CoinLogo } from "../market/coin-logo";
 import { formatTokens } from "../raid/draw-board";
+import { Bone } from "../skeleton";
 import { SnowCap } from "../snow/snow-cap";
 
 const problems: Partial<Record<Refusal, string>> = {
@@ -83,11 +84,15 @@ export function WonCoin({ state }: { state: LiveRaidState }) {
           )}
         </p>
       </div>
-      {account && coins !== null && (
+      {account && (
         <p>
           <span className="block text-xs text-muted">You hold</span>
           <span className="text-lg font-semibold">
-            {formatTokens(coins)} {symbol}
+            {coins === null ? (
+              <Bone className="mt-1 h-5 w-24" />
+            ) : (
+              `${formatTokens(coins)} ${symbol}`
+            )}
           </span>
         </p>
       )}

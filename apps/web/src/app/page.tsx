@@ -8,13 +8,14 @@ import { loadRaids } from "./load-raids";
 import { CoinExplorer } from "./market/coin-explorer";
 import { CoinLogo } from "./market/coin-logo";
 import { BossHealth, Stat } from "./market/coin-stats";
-import { DevnetDown, DevnetLoading, RefreshEvery } from "./market/devnet-notes";
+import { DevnetDown, RefreshEvery } from "./market/devnet-notes";
 import { ChristmasLights } from "./market/festive";
 import { raidPath } from "./market/format";
 import { Hero, HeroStats } from "./market/hero";
 import { NetworkTabs } from "./market/network-tabs";
 import { RaidAction } from "./market/raid-action";
 import { SiteHeader } from "./market/site-header";
+import { CoinsSkeleton, HeroStatsSkeleton } from "./skeleton";
 import { SnowCap } from "./snow/snow-cap";
 import { Snowfall } from "./snow/snowfall";
 
@@ -85,12 +86,12 @@ export default function Home() {
       <RefreshEvery seconds={REFRESH_SECONDS} />
       <main className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-4 pt-5 pb-12 tabular-nums sm:px-6">
         <Hero>
-          <Suspense>
+          <Suspense fallback={<HeroStatsSkeleton />}>
             <LiveHeroStats />
           </Suspense>
         </Hero>
         <NetworkTabs>
-          <Suspense fallback={<DevnetLoading />}>
+          <Suspense fallback={<CoinsSkeleton />}>
             <LiveCoins />
           </Suspense>
         </NetworkTabs>
