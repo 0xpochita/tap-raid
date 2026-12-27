@@ -1,5 +1,6 @@
 import { COPY_LIMIT } from "@/application/raid-session";
 import type { RaidSession, RaidSnapshot } from "@/application/raid-session";
+import { percent } from "../market/format";
 import { SnowCap } from "../snow/snow-cap";
 import { Avatar } from "./avatar";
 import { formatTokens } from "./draw-board";
@@ -9,8 +10,6 @@ type Social = RaidSnapshot["social"];
 type Raiders = NonNullable<Social["raiders"]>;
 type Profile = NonNullable<Social["profile"]>;
 type Wallet = RaidSnapshot["wallet"];
-
-const percent = (share: number) => `${Math.round(share * 100)}%`;
 
 const outcomes = { hit: "Hit", missed: "Missed, no purchase", waiting: "Waiting" };
 

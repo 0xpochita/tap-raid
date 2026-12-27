@@ -1,9 +1,8 @@
 import Link from "next/link";
 import type { Career } from "@/application/career";
+import { percent } from "../market/format";
 import { Avatar } from "../raid/avatar";
 import { palette } from "../raid/palette";
-
-export const percent = (share: number) => `${Math.round(share * 100)}%`;
 
 export function BotTag() {
   return (

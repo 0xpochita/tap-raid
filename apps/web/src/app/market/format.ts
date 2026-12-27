@@ -16,3 +16,8 @@ export function formatAge(seconds: number) {
 }
 
 export const coinPath = (symbol: string) => `/coins/${symbol.toLowerCase()}`;
+
+export const percent = (share: number) => `${Math.round(share * 100)}%`;
+
+export const countOf = (count: number, one: string, many = `${one}s`) =>
+  `${count} ${count === 1 ? one : many}`;
