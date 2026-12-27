@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { ProfileLink } from "../profile/profile-link";
 import { SnowCap } from "../snow/snow-cap";
 
 const pages = [
@@ -8,7 +9,7 @@ const pages = [
   { name: "How it works", path: "/how-it-works" },
 ] as const;
 
-export type PageName = (typeof pages)[number]["name"] | "Launch coin";
+export type PageName = (typeof pages)[number]["name"] | "Launch coin" | "Profile";
 
 function Menu({ current }: { current?: PageName }) {
   return (
@@ -39,8 +40,8 @@ export function SiteHeader({ current }: { current?: PageName }) {
   return (
     <>
       <header className="sticky top-0 z-10 border-b border-line bg-panel">
-        <div className="mx-auto flex h-16 max-w-7xl items-center gap-6 px-4 sm:px-6">
-          <Link href="/" aria-label="Tap Raid home" className="shrink-0">
+        <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-4 sm:gap-3 sm:px-6">
+          <Link href="/" aria-label="Tap Raid home" className="mr-auto shrink-0 md:mr-3">
             <Image
               src="/logo.svg"
               alt="Tap Raid"
@@ -51,12 +52,13 @@ export function SiteHeader({ current }: { current?: PageName }) {
               className="max-sm:w-28"
             />
           </Link>
-          <nav aria-label="Main" className="hidden items-center md:flex">
+          <nav aria-label="Main" className="mr-auto hidden items-center md:flex">
             <Menu current={current} />
           </nav>
-          <p className="ml-auto rounded-full border border-red px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-red">
+          <p className="rounded-full border border-red px-2 py-1.5 text-[11px] sm:px-3 sm:text-xs font-semibold whitespace-nowrap text-red">
             SIMULATION: no real money
           </p>
+          <ProfileLink isCurrent={current === "Profile"} />
         </div>
       </header>
       <nav
