@@ -8,8 +8,9 @@ pnpm dev       # web http://localhost:3000, API http://127.0.0.1:8080
 pnpm check     # lint, types and tests
 ```
 
-The home page lists made-up coins, and each one opens a playable raid with simulated money
-and traders. It runs entirely in the browser, so `pnpm dev:web` is enough to try it. Set `API_ADDR` to move the API.
+The site reads every coin, raid and raider from Solana devnet and needs the settings below. Without
+them it says that devnet is not answering. `pnpm dev:web` starts the site alone.
+
 ## Devnet raids
 
 Real Meteora pools on Solana devnet, paid with devnet SOL. Each step simulates first and sends only with
@@ -18,10 +19,11 @@ Real Meteora pools on Solana devnet, paid with devnet SOL. Each step simulates f
 ```sh
 pnpm devnet wallet                  # test wallet in apps/web/.env.local, then fund its address
 pnpm devnet config --send           # raid config, paid in SOL
-pnpm devnet raid --symbol GIFT --name "Stolen Gift" --send
 pnpm devnet graduate --pool <POOL> --send
 ```
 
-Restart `pnpm dev` after the first two steps so the site reads the new settings.
+Restart `pnpm dev` after the config step so the site reads the new settings. Then anyone can launch a
+coin on the site. `pnpm devnet raid` and the button on a won raid do the same from the terminal and
+the page.
 
 Architecture and contribution rules: [AGENTS.md](AGENTS.md).

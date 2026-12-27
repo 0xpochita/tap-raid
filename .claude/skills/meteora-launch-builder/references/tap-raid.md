@@ -150,8 +150,8 @@ Rules for the tabs:
   `MAINNET_RPC_URL`. A missing value turns that tab off. It never falls back to the other network.
 - Keep wallets' taps, traps, follows and balances separate per network.
 - The program IDs are the same on both networks, so an address alone does not tell you the network.
-- Label it at all times: "DEVNET: test money" or "MAINNET: real money". Never reuse the
-  "SIMULATION" label for a chain, and never show simulated raiders as real traders.
+- Label it at all times: "DEVNET: test money" or "MAINNET: real money". The site has no simulated
+  raiders since 2026-12-27.
 - Copying another raider, automatic traps and preset amounts stay off on mainnet until the owner
   decides on limits. A trap is a purchase without a fresh click.
 - Mainnet needs the owner's written go-ahead first. The PRD lists mainnet as out of scope and asks
@@ -205,5 +205,4 @@ Lessons from the full run on a local copy of the programs, 2026-12-27:
 3. `feeClaimer`, `leftoverReceiver`, and the 50/50 fee and liquidity split, which is a placeholder.
 4. `migrationFeeOption`: 2% is the official default, not a project decision.
 5. Wallet: Privy is planned. Its fit with web3.js v1 is not verified.
-6. What happens to the simulation once the two tabs exist.
 7. Metadata hosting for token pictures.

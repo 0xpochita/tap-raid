@@ -5,7 +5,7 @@ Monorepo: Next.js web app (pnpm workspace) and Rust HTTP API (Cargo workspace).
 ## Commands
 
 - `pnpm dev`: web on :3000 and API on :8080
-- `pnpm dev:web`: the browser demo alone, no API needed
+- `pnpm dev:web`: the web app alone, which is all the site needs
 - `pnpm check`: everything CI checks except the production web build
 - `pnpm build`: production builds
 - `pnpm devnet`: launch steps for devnet raids. They only simulate unless `--send` is given
@@ -22,9 +22,10 @@ Dependencies point inward only. Business rules never import a framework.
 | Presentation and wiring | `apps/api` | `apps/web/src/app` |
 
 Cargo enforces this through crate dependencies, ESLint through `no-restricted-imports`.
-Rules about money are enforced on chain by Meteora's program. The curve, round rules, simulated
-crowd and live raids are in the web app, because the Meteora SDK is TypeScript only. Its server
-routes under `apps/web/src/app/api` build transactions; the Rust API is not used yet.
+Rules about money are enforced on chain by Meteora's program. All coins, raids, raiders and records
+are read from Solana devnet; there is no mock data and there are no bots. The curve and raid rules
+are in the web app, because the Meteora SDK is TypeScript only. Its server routes under
+`apps/web/src/app/api` build transactions; the Rust API is not used yet.
 
 Follow these rules for every change:
 
@@ -85,8 +86,8 @@ Replace it with a database adapter when raids must persist.
 
 ## Devnet
 
-- Practice raids are simulated and say SIMULATION. Raids under `/devnet` are real pools and say
-  DEVNET. Never mix bots into a devnet raid. Mainnet stays closed until the owner opens it.
+- Every page shows real devnet data and says DEVNET. Never add mock coins, bots or made-up numbers.
+  When devnet does not answer, say so. Mainnet stays closed until the owner opens it.
 - Only `src/infrastructure/meteora` and the devnet scripts import Solana or Meteora packages.
 - The server never holds a player's key. It builds a transaction, seals it, and sends it only when
   the seal and the player's signature match.
@@ -95,16 +96,15 @@ Replace it with a database adapter when raids must persist.
 ## Paying
 
 - Every tap buys the coin of its raid, paid in SOL or USDC. There is no play token to buy first.
-- A Meteora pool takes one quote token, so a raid has one unit: practice raids are in dollars and
-  take either test currency, devnet raids are in SOL. `Stakes` holds the unit, presets and limits.
-- Boxes show the minimum per `lot`: $1 or 0.001 SOL.
+- A Meteora pool takes one quote token, so a raid has one unit. Devnet raids are in SOL. `Stakes`
+  holds the unit, presets and limits. `mainBoss` is the planned USDC raid for mainnet.
+- Boxes show the minimum per `lot`, 0.001 SOL on devnet.
 
 ## Social trading
 
 - Tapping an open box always trades. Profiles open from the raiders button or a past box.
-- Show skill, never wealth: no balances, amounts spent or profit rankings for other people.
-- Copying is opt-in, capped at five taps of $1, visible while active and stoppable in one tap.
-- Every simulated raider carries a BOT tag wherever their name appears.
+- Show skill, never wealth: rank by hits, and show no balances or amounts spent for other people.
+- Raiders are wallets. Show a shortened address, never a guessed identity.
 
 ## Commits and pull requests
 
