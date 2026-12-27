@@ -2,9 +2,7 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
-// Clean architecture: dependencies point inward (app -> infrastructure ->
-// application -> domain). Each layer lists what it must not import.
-const layer = (name, forbidden) => ({
+const forbidOuterLayers = (name, forbidden) => ({
   files: [`src/${name}/**/*.{ts,tsx}`],
   rules: {
     "no-restricted-imports": [
@@ -24,12 +22,10 @@ const layer = (name, forbidden) => ({
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
-  layer("domain", ["application", "infrastructure", "app"]),
-  layer("application", ["infrastructure", "app"]),
-  layer("infrastructure", ["app"]),
-  // Override default ignores of eslint-config-next.
+  forbidOuterLayers("domain", ["application", "infrastructure", "app"]),
+  forbidOuterLayers("application", ["infrastructure", "app"]),
+  forbidOuterLayers("infrastructure", ["app"]),
   globalIgnores([
-    // Default ignores of eslint-config-next:
     ".next/**",
     "out/**",
     "build/**",

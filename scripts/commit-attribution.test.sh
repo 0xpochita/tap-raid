@@ -1,12 +1,10 @@
 #!/bin/sh
-# Runs the attribution guard in a throwaway repository.
 set -eu
 
 script=$(cd "$(dirname "$0")" && pwd)/commit-attribution.sh
 repo=$(mktemp -d)
 trap 'rm -rf "$repo"' EXIT
 
-# Hooks export GIT_* variables that would point back at the real repository.
 unset $(git rev-parse --local-env-vars)
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
 export GIT_AUTHOR_NAME=Dev GIT_AUTHOR_EMAIL=dev@example.com

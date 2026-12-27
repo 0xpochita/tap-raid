@@ -1,7 +1,4 @@
 #!/bin/sh
-# Keeps AI attribution out of git history.
-#   commit-attribution.sh <message-file>   strip attribution lines, reject leftovers
-#   commit-attribution.sh --range <range>  reject existing commits (CI)
 set -eu
 
 attribution='^[[:space:]]*(co-authored-by|signed-off-by):.*(claude|anthropic)|^[[:space:]]*claude-session:|generated with.*claude'
@@ -30,7 +27,6 @@ trap 'rm -f "$cleaned"' EXIT
 grep -viE "$attribution" "$file" >"$cleaned" || [ $? -eq 1 ]
 cat "$cleaned" >"$file"
 
-# Ignore the diff that `git commit --verbose` appends, and comment lines.
 if sed '/^# -* >8 -*$/,$d' "$file" | grep -v '^#' | grep -qiE "$name"; then
   fail "commit message mentions an AI tool, reword it"
 fi
