@@ -20,8 +20,8 @@ SDK on 2026-12-27:
 
 | Check | SDK 2.0.0 | `domain/curve.ts` |
 |---|---|---|
-| Raise target, main boss | 84,383 RAID | 84,400 RAID |
-| First 100 RAID at a 20% fee | 2.654483M tokens | 2.654486M tokens |
+| Raise target, main boss | $843.83 | $844 |
+| First $1 at a 20% fee | 2.654483M tokens | 2.654486M tokens |
 
 Keep a test that compares both.
 
@@ -45,8 +45,8 @@ import {
 
 type RaidSize = { startValue: number; finishValue: number; quoteDecimals: number };
 
-export const mainBoss: RaidSize = { startValue: 30_000, finishValue: 300_000, quoteDecimals: 6 };
-export const miniBoss: RaidSize = { startValue: 3_000, finishValue: 30_000, quoteDecimals: 6 };
+export const mainBoss: RaidSize = { startValue: 300, finishValue: 3000, quoteDecimals: 6 };
+export const miniBoss: RaidSize = { startValue: 0.09, finishValue: 0.9, quoteDecimals: 9 };
 
 export const raidCurve = ({ startValue, finishValue, quoteDecimals }: RaidSize) =>
   buildCurveWithLiquidityWeights({
@@ -106,11 +106,12 @@ export const raidCurve = ({ startValue, finishValue, quoteDecimals }: RaidSize) 
 | 36 periods in 180 seconds | One board column is one fee step |
 | Liquidity 100% permanently locked | PRD decision. Nobody can withdraw it |
 
-Raise target: main boss 84,383, mini boss 8,438, in RAID.
+Raise target: main boss 843.83 USDC, devnet mini boss 0.2532 SOL. The main boss is above the 750 USDC
+minimum of Meteora's mainnet keeper. The mini boss is migrated by hand.
 
-**RAID is the quote token.** Players buy RAID with SOL or USDC first, and every tap pays in RAID. Any
-plain SPL token can be a DBC quote mint. The keeper's minimums are listed for known quote tokens
-only, so plan to migrate every raid by hand.
+**A raid is paid in SOL or USDC, and a tap buys its coin.** A pool has one quote token, so one raid
+takes one of them. Paying the other needs a swap first, which is not built. A play token (RAID) was
+built and removed on 2026-12-27 at the owner's request; do not bring it back without asking.
 
 ## Devnet and mainnet
 
@@ -183,7 +184,7 @@ must not each poll them.
 | Part | File |
 |---|---|
 | Launch steps, dry run by default | `apps/web/scripts/devnet.ts` |
-| Configs for RAID and raids | `infrastructure/meteora/play-token-config.ts`, `raid-config.ts` |
+| Raid config | `infrastructure/meteora/raid-config.ts` |
 | Pool, clock, names and swap history | `infrastructure/meteora/chain-reader.ts` |
 | Building, sealing and sending orders | `infrastructure/meteora/devnet-raids.ts`, `sealed-orders.ts` |
 | Rules for one tap | `domain/live-tap.ts` |
@@ -191,16 +192,16 @@ must not each poll them.
 
 Lessons from the full run on a local copy of the programs, 2026-12-27:
 
-- A tap that ends at a row edge leaves about 0.000001 RAID in the row. `snapToRow` treats that as the
+- A tap that ends at a row edge leaves a tiny amount in the row. `snapToRow` treats that as the
   next row; without it every later tap was refused and the raid stopped.
 - The final tap must offer its whole amount with `PartialFill`, or dust keeps the boss alive.
 - Two equal taps on one blockhash are the same transaction. A random priority price keeps them apart.
+- A strike may land one column early or late. It keeps the minimum its box showed.
 - Swaps are read from `evtSwap2` inside the inner instructions, with the first 8 bytes removed.
 
 ## Open items, ask the owner
 
-1. Final name and ticker of the play token. RAID is a working name.
-2. How RAID itself launches on mainnet: supply, price and pool.
+1. Quote token on mainnet: SOL, USDC, or both as separate raids.
 3. `feeClaimer`, `leftoverReceiver`, and the 50/50 fee and liquidity split, which is a placeholder.
 4. `migrationFeeOption`: 2% is the official default, not a project decision.
 5. Wallet: Privy is planned. Its fit with web3.js v1 is not verified.

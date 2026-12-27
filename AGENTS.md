@@ -92,19 +92,18 @@ Replace it with a database adapter when raids must persist.
   the seal and the player's signature match.
 - Before sending anything with `--send`, show the simulation and get the owner's yes.
 
-## Play token
+## Paying
 
-- Players first buy RAID with SOL or USDC. Every tap in every raid is paid in RAID, and selling a
-  coin returns RAID. RAID is the quote token of every raid pool.
-- Curves, targets, tap sizes and the price axis are in RAID. Boxes show the minimum per 100 RAID.
-- Write the token as $RAID wherever players read it. The on-chain symbol is RAID.
-- Say what RAID is for, never that it will gain value.
+- Every tap buys the coin of its raid, paid in SOL or USDC. There is no play token to buy first.
+- A Meteora pool takes one quote token, so a raid has one unit: practice raids are in dollars and
+  take either test currency, devnet raids are in SOL. `Stakes` holds the unit, presets and limits.
+- Boxes show the minimum per `lot`: $1 or 0.001 SOL.
 
 ## Social trading
 
 - Tapping an open box always trades. Profiles open from the raiders button or a past box.
 - Show skill, never wealth: no balances, amounts spent or profit rankings for other people.
-- Copying is opt-in, capped at five taps of 100 RAID, visible while active and stoppable in one tap.
+- Copying is opt-in, capped at five taps of $1, visible while active and stoppable in one tap.
 - Every simulated raider carries a BOT tag wherever their name appears.
 
 ## Commits and pull requests
