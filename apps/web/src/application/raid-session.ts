@@ -7,7 +7,9 @@ import { byAccuracy, describeProfile, describeRaider, tradersIn } from "./social
 import type { SocialView } from "./social.ts";
 
 export { PLAYER };
-const PLAYER_AVATARS = 8;
+export const PLAYER_AVATARS = 8;
+
+export const playerAvatar = (choice: number) => CROWD_SIZE + choice;
 
 export const COPY_LIMIT = 5;
 
@@ -72,7 +74,7 @@ export class RaidSession {
   getSnapshot = () => this.#snapshot;
 
   avatarOf = (trader: number) =>
-    trader === PLAYER ? CROWD_SIZE + this.#choice : trader - 1;
+    trader === PLAYER ? playerAvatar(this.#choice) : trader - 1;
 
   advance(seconds: number) {
     this.#noticeLeft -= seconds;
@@ -255,7 +257,7 @@ export class RaidSession {
               hasList: view.from !== null,
               avatarChoices: Array.from(
                 { length: PLAYER_AVATARS },
-                (_, choice) => CROWD_SIZE + choice,
+                (_, choice) => playerAvatar(choice),
               ),
               isFollowing: follows(view.trader),
               isCopying: copying?.trader === view.trader,

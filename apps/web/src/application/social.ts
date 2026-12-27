@@ -21,10 +21,12 @@ function leaderOf(raid: Raid, counts: (tap: Tap) => boolean) {
 function describeStyle(raid: Raid, trader: number) {
   if (trader !== PLAYER) return styleOf(trader);
   const taps = raid.taps.filter((tap) => tap.trader === PLAYER);
-  if (taps.length === 0) {
-    return { name: "New raider", summary: "Tap a box to start your record" };
-  }
-  const trapShare = taps.filter((tap) => tap.isTrap).length / taps.length;
+  return ownStyle(taps.filter((tap) => tap.isTrap).length, taps.length);
+}
+
+export function ownStyle(traps: number, taps: number) {
+  if (taps === 0) return { name: "New raider", summary: "Tap a box to start your record" };
+  const trapShare = traps / taps;
   if (trapShare >= TRAPPER_SHARE) return { name: "Trapper", summary: "You plan ahead" };
   if (trapShare <= STRIKER_SHARE) return { name: "Striker", summary: "You buy right now" };
   return { name: "All-rounder", summary: "You mix strikes and traps" };

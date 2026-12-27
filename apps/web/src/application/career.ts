@@ -11,30 +11,38 @@ const sum = (values: number[]) => values.reduce((total, value) => total + value,
 const share = (hits: number, misses: number) =>
   hits + misses > 0 ? hits / (hits + misses) : 0;
 
+type RaidRecord = { hits: number; misses: number; rowHits: number[]; titles: string[] };
+
+export function totalsOf(raids: RaidRecord[]) {
+  const hits = sum(raids.map((raid) => raid.hits));
+  const misses = sum(raids.map((raid) => raid.misses));
+  const titles = new Map<string, number>();
+  for (const title of raids.flatMap((raid) => raid.titles)) {
+    titles.set(title, (titles.get(title) ?? 0) + 1);
+  }
+  return {
+    hits,
+    misses,
+    accuracy: share(hits, misses),
+    titles: [...titles].map(([name, count]) => ({ name, count })),
+    rowHits: Array.from({ length: ROWS }, (_, row) =>
+      sum(raids.map(({ rowHits }) => rowHits[row])),
+    ),
+  };
+}
+
 export function describeCareer(played: PlayedRaid[], trader: number) {
   const raids = played
     .map(({ coin, raid }) => ({ coin, profile: describeProfile(raid, trader, ROWS) }))
     .filter(({ profile }) => profile.hits + profile.misses > 0);
-  const hits = sum(raids.map(({ profile }) => profile.hits));
-  const misses = sum(raids.map(({ profile }) => profile.misses));
-  const titles = new Map<string, number>();
-  for (const title of raids.flatMap(({ profile }) => profile.titles)) {
-    titles.set(title, (titles.get(title) ?? 0) + 1);
-  }
   return {
+    ...totalsOf(raids.map(({ profile }) => profile)),
     trader,
     avatar: trader - 1,
     slug: raiderSlug(trader),
     name: raiderName(trader),
     style: styleOf(trader).name,
     about: styleOf(trader).summary,
-    hits,
-    misses,
-    accuracy: share(hits, misses),
-    titles: [...titles].map(([name, count]) => ({ name, count })),
-    rowHits: Array.from({ length: ROWS }, (_, row) =>
-      sum(raids.map(({ profile }) => profile.rowHits[row])),
-    ),
     raids: raids
       .map(({ coin, profile }) => ({
         coin,

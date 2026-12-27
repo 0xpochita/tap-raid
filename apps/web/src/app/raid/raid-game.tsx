@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { CROWD_SIZE } from "@/application/crowd";
+import { keepOwnRecord } from "@/application/own-record";
 import { PLAYER, RaidSession } from "@/application/raid-session";
 import type { Coin } from "@/domain/coin";
 import { ROWS } from "@/domain/curve";
+import { recordStore } from "@/infrastructure/browser-record-store";
 import { CoinLogo } from "../market/coin-logo";
 import { PoolBadge } from "../market/pool-badge";
 import { SnowCap } from "../snow/snow-cap";
@@ -26,6 +28,9 @@ const clock = (seconds: number) => {
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
 };
 
+const UPLOADED = "blob:";
+const UPLOADED_STAND_IN = "/coins/gift.webp";
+
 type RaidGameProps = { coin: Coin; onExit?: () => void };
 
 export function RaidGame({ coin, onExit }: RaidGameProps) {
@@ -41,6 +46,10 @@ export function RaidGame({ coin, onExit }: RaidGameProps) {
     const trader = Number(/^#raider-(\d+)$/.exec(window.location.hash)?.[1]);
     if (trader > PLAYER && trader <= CROWD_SIZE) session.showRaider(trader);
   }, [session]);
+  useEffect(() => {
+    const picture = coin.picture.startsWith(UPLOADED) ? UPLOADED_STAND_IN : coin.picture;
+    return keepOwnRecord(session, { ...coin, picture }, recordStore, Date.now);
+  }, [session, coin]);
 
   const { wallet, mood, health, fee, chain, social } = snapshot;
   const canPay = wallet.cash >= 1;
