@@ -70,10 +70,11 @@ test("a victory counts every hit", () => {
   assert.equal(describeVictory(readRaid({ ...live, swaps: [] })), null);
 });
 
-test("careers add up raids and rank by hits", () => {
+test("careers add up raids and rank by profit in percent", () => {
   const careers = describeCareers([won, live]);
   assert.equal(careers.reduce((total, { hits }) => total + hits, 0), STEPS + 1);
-  assert.ok(careers.every(({ hits }, index) => index === 0 || careers[index - 1].hits >= hits));
+  const shares = careers.map(({ share }) => share ?? -1);
+  assert.deepEqual(shares, shares.toSorted((a, b) => b - a));
   const bobby = careers.find(({ address }) => address === "Bobby");
   assert.equal(bobby?.raids.length, 2);
   assert.equal(bobby?.raids[0].symbol, "SNOW");

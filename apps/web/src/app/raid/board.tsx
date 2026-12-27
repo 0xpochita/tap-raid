@@ -71,7 +71,8 @@ export function Board({ session, sound }: BoardProps) {
         const { x, y } = pointerIn(event);
         const cell = cellAt(viewRef.current, session.raid.elapsed, x, y);
         if (!cell) return;
-        if (cell.column < session.raid.column) session.openBox(cell.row, cell.column);
+        if (session.isAiming) session.tap(cell.row, cell.column);
+        else if (cell.column < session.raid.column) session.openBox(cell.row, cell.column);
         else session.tap(cell.row, cell.column);
       }}
       onPointerMove={(event) => {

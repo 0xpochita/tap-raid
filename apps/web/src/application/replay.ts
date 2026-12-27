@@ -1,7 +1,7 @@
 import { LiveRaid } from "../domain/live-raid.ts";
 import type { Swap } from "../domain/live-raid.ts";
 import type { LiveRaidState } from "./live-raid.ts";
-import { avatarFor, moodOf } from "./raid-board.ts";
+import { avatarFor, moodOf, shortenAddress } from "./raid-board.ts";
 import type { BoardScene } from "./raid-board.ts";
 import { NOBODY, curveFor } from "./read-raid.ts";
 
@@ -47,6 +47,14 @@ export class RaidReplay implements BoardScene {
   get dollarsPerSol() {
     return this.#state.dollarsPerSol;
   }
+
+  readonly isAiming = false;
+
+  readonly exit = null;
+
+  saleAt = () => null;
+
+  nameOf = (trader: number) => shortenAddress(this.raid.traders[trader]);
 
   avatarOf = (trader: number) => avatarFor(this.raid.traders[trader]);
 

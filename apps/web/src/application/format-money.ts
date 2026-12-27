@@ -17,8 +17,11 @@ export const formatMultiple = (multiple: number) => `${multiple.toFixed(1)}x`;
 export const formatGain = (gain: number, unit: Unit) =>
   `${gain < 0 ? "Loss" : "Profit"} ${formatMoney(Math.abs(gain), unit)}`;
 
-export const formatShare = (share: number) =>
-  `${share < 0 ? "-" : "+"}${Math.abs(Math.round(share * 100))}%`;
+export function formatShare(share: number | null) {
+  if (share === null) return "-";
+  const percent = Math.round(share * 100);
+  return percent > 0 ? `+${percent}%` : `${percent === 0 ? 0 : percent}%`;
+}
 
 const MILLION = 1_000_000;
 const THOUSAND = 1_000;

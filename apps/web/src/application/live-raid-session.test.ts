@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { miniBoss, miniCurve } from "../domain/curve.ts";
 import { LiveRaidSession } from "./live-raid-session.ts";
-import type { LiveRaidGateway, LiveRaidState, TapOrder } from "./live-raid.ts";
+import type { LiveRaidGateway, LiveRaidState, Outcome, TapOrder } from "./live-raid.ts";
 
 const START = 1_000;
 
@@ -14,6 +14,7 @@ const state: LiveRaidState = {
 
 async function openSession(states: LiveRaidState[] = [state]) {
   const orders: TapOrder[] = [];
+  const sold: string[] = [];
   const unused = () => Promise.reject(new Error("not part of this test"));
   const gateway: LiveRaidGateway = {
     read: () => Promise.resolve(states.at(-1) ?? state),
@@ -22,12 +23,16 @@ async function openSession(states: LiveRaidState[] = [state]) {
       orders.push(order);
       return new Promise(() => {});
     },
-    holding: unused, sell: unused, graduate: unused, launch: unused, fund: unused,
+    sell: (pool): Promise<Outcome> => {
+      sold.push(pool);
+      return Promise.resolve({ status: "done", signature: "sale" });
+    },
+    holding: unused, graduate: unused, launch: unused, fund: unused,
     explore: () => "",
   };
   const session = new LiveRaidSession(gateway, states[0], "me", 0);
   await session.refreshBalance();
-  return { session, orders };
+  return { session, orders, sold };
 }
 
 test("a second tap on a waiting box cancels it and returns the money", async () => {
@@ -78,4 +83,54 @@ test("a box below Santa buys once a sale brings the price down to it", async () 
   await session.refresh();
   session.advance(0.1);
   assert.deepEqual(orders.map(({ row, column }) => [row, column]), [[0, 2]]);
+});
+
+const swapAt = (signature: string, trader: string, raised: number, at: number, isBuy = true) => ({
+  signature, trader, isBuy, raised, at: START + at, spent: 0.01, tokens: 1_000,
+});
+
+test("an auto sell waits for its row, then sells everything once", async () => {
+  const mine = swapAt("a", "me", miniCurve.rowEnd(0) - 0.001, 0);
+  const push = swapAt("b", "other", miniCurve.rowEnd(3) + 0.001, 5);
+  const { session, sold } = await openSession([
+    { ...state, raised: mine.raised, swaps: [mine] },
+    { ...state, now: START + 5, raised: push.raised, swaps: [mine, push] },
+  ]);
+  session.aim();
+  assert.ok(session.isAiming);
+  session.tap(3, 4);
+  assert.deepEqual(session.exit, { row: 3, isAbove: true });
+  assert.equal(session.isAiming, false);
+  assert.equal(session.raid.taps.filter(({ status }) => status === "waiting").length, 0);
+  session.advance(0.1);
+  assert.equal(sold.length, 0);
+  await session.refresh();
+  session.advance(0.1);
+  await new Promise((resolve) => setImmediate(resolve));
+  session.advance(0.1);
+  assert.deepEqual(sold, ["pool"]);
+  assert.equal(session.exit, null);
+});
+
+test("an auto sell needs coins and a row Santa is not in", async () => {
+  const { session } = await openSession();
+  session.aim();
+  assert.equal(session.isAiming, false);
+  const owned = await openSession([{ ...state, raised: 0.001, swaps: [swapAt("a", "me", 0.001, 0)] }]);
+  owned.session.aim();
+  owned.session.tap(0, 5);
+  assert.equal(owned.session.exit, null);
+  assert.ok(owned.session.isAiming);
+});
+
+test("a rival's sale tells how far Santa drops", async () => {
+  const bought = swapAt("a", "other", miniCurve.rowEnd(2) + 0.001, 0);
+  const dumped = swapAt("b", "other", miniCurve.rowEnd(0) - 0.001, 3, false);
+  const { session } = await openSession([
+    { ...state, raised: bought.raised, swaps: [bought] },
+    { ...state, now: START + 3, raised: dumped.raised, swaps: [bought, dumped] },
+  ]);
+  assert.equal(session.raid.sales.length, 0);
+  await session.refresh();
+  assert.deepEqual(session.raid.sales.map(({ rowsDown }) => rowsDown), [3]);
 });

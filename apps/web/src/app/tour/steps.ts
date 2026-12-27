@@ -53,6 +53,6 @@ export const raidTour: TourStep[] = [
   {
     target: "sell",
     title: "Sell whenever you like",
-    text: "The button shows your profit or loss right now, fees included. Selling heals the boss and lowers the price for others.",
+    text: "The button shows your profit or loss right now, fees included. Or set an auto sell: pick a row, and all your coins go when Santa gets there.",
   },
 ];

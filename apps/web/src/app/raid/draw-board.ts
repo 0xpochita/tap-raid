@@ -5,6 +5,7 @@ import {
   formatMarketCap,
   formatMoney,
   formatMultiple,
+  formatShare,
 } from "@/application/format-money";
 import { PLAYER } from "@/application/raid-board";
 import {
@@ -18,6 +19,8 @@ import {
 import type { Tap } from "@/domain/raid";
 import { drawSnowfall } from "../snow/draw-snowfall";
 import { drawAvatar, pictureAt } from "./avatars";
+import { drawExitLine, drawRivalSales, drawRowBand } from "./draw-arena";
+import type { ArenaScene } from "./draw-arena";
 import { drawBoss, drawBossShadow, drawSnowballs } from "./draw-boss";
 import type { BossScene } from "./draw-boss";
 import { BURST_SECONDS, drawGiftTag, drawPresentBurst, hopAt, squashAt } from "./draw-present";
@@ -284,6 +287,21 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
   const isTarget = ({ row, column }: Cell) =>
     view.target?.row === row && view.target.column === column;
 
+  const saleAt = (row: number) => {
+    const known = sales.get(row);
+    if (known !== undefined) return known;
+    const outcome = session.saleAt(row);
+    sales.set(row, outcome);
+    return outcome;
+  };
+
+  const labelOf = (row: number, multiple: number) => {
+    if (!session.isAiming) return { text: formatMultiple(multiple), isWeak: multiple < 1 };
+    const outcome = saleAt(row);
+    if (!outcome) return { text: "now", isWeak: true };
+    return { text: formatShare(outcome.share), isWeak: outcome.gain < 0 };
+  };
+
   const drawValue = (row: number, column: number, own: Tap[]) => {
     const isSolid = own.length > 0;
     const paid = sumOf(own, (tap) => tap.spent);
@@ -291,7 +309,10 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
       paid > 0
         ? (sumOf(own, (tap) => tap.tokens) * raid.curve.finalPrice) / paid
         : raid.curve.multipleIfWon(row, feeAt(column));
-    const quiet = multiple < 1 ? palette.muted : palette.ink;
+    const { text, isWeak } = isSolid
+      ? { text: formatMultiple(multiple), isWeak: false }
+      : labelOf(row, multiple);
+    const quiet = isWeak ? palette.muted : palette.ink;
     pen.globalAlpha = isSolid ? 1 : clamp(1 - Math.abs(row - raid.row) * 0.05, 0.8, 1);
     if (!isSolid) {
       pen.globalAlpha *= clamp(secondsOpen(column, raid.elapsed) / CLOSING_SECONDS, 0, 1);
@@ -299,7 +320,7 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
         size: isWide ? 11 : 10, color: palette.muted, outline: palette.panel,
       });
     }
-    write(formatMultiple(multiple), left(column) + cellWidth - 9, bottom(row) - 11, {
+    write(text, left(column) + cellWidth - 9, bottom(row) - 11, {
       size: isWide ? 18 : 16,
       color: isSolid ? palette.panel : quiet,
       align: "right",
@@ -315,21 +336,37 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
       (tap) => tap.trader === PLAYER && tap.row === row && tap.column === column && tap.status !== "missed",
     );
 
-  const drawHint = ({ row, column }: Cell) => {
+  const describeBuy = ({ row, column }: Cell) => {
     const { stakes } = raid.curve;
     const fee = feeAt(column);
     const worth = session.stake * raid.curve.multipleIfWon(row, fee);
-    const promise = `${formatMoney(session.stake, stakes.unit)} becomes ${formatMoney(worth, stakes.unit)}`;
-    const coins = `${formatTokens(raid.curve.minimumTokens(row, fee) * session.stake)} coins, if the boss falls`;
+    const coins = formatTokens(raid.curve.minimumTokens(row, fee) * session.stake);
+    return {
+      title: `${formatMoney(session.stake, stakes.unit)} becomes ${formatMoney(worth, stakes.unit)}`,
+      note: `${coins} coins, if the boss falls`,
+    };
+  };
+
+  const describeExit = ({ row }: Cell) => {
+    const outcome = saleAt(row);
+    if (!outcome) return { title: "Santa is here now", note: "Pick another row, or press Sell" };
+    return {
+      title: `${formatGain(outcome.gain, raid.curve.stakes.unit)} (${formatShare(outcome.share)})`,
+      note: "Sell all when Santa gets here",
+    };
+  };
+
+  const drawHint = (cell: Cell) => {
+    const { title, note } = session.isAiming ? describeExit(cell) : describeBuy(cell);
     pen.font = `500 14px ${family}`;
-    const wide = pen.measureText(promise).width;
+    const wide = pen.measureText(title).width;
     pen.font = `500 12px ${family}`;
     const picture = pictureAt(session.picture);
     const room = picture ? COIN_SIZE + 5 : 0;
-    const width = Math.max(wide, pen.measureText(coins).width + room) + 28;
-    const x = clamp(left(column) + (cellWidth - width) / 2, 8, boardRight - width - 8);
-    const above = bottom(row + 1) - HINT_HEIGHT - 10;
-    const y = above > controlsBottom ? above : bottom(row) + 10;
+    const width = Math.max(wide, pen.measureText(note).width + room) + 28;
+    const x = clamp(left(cell.column) + (cellWidth - width) / 2, 8, boardRight - width - 8);
+    const above = bottom(cell.row + 1) - HINT_HEIGHT - 10;
+    const y = above > controlsBottom ? above : bottom(cell.row) + 10;
     pen.beginPath();
     pen.roundRect(x, y, width, HINT_HEIGHT, 12);
     pen.fillStyle = palette.panel;
@@ -337,9 +374,9 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
     pen.strokeStyle = palette.ink;
     pen.lineWidth = 1.5;
     pen.stroke();
-    write(promise, x + 14, y + 19, { size: 14 });
+    write(title, x + 14, y + 19, { size: 14 });
     if (picture) pen.drawImage(picture, x + 14, y + 25, COIN_SIZE, COIN_SIZE);
-    write(coins, x + 14 + room, y + 36, { size: 12, color: palette.muted });
+    write(note, x + 14 + room, y + 36, { size: 12, color: palette.muted });
   };
 
   const drawSale = () => {
@@ -615,6 +652,10 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
     drawSnowCap,
   };
   const labels: (() => void)[] = [];
+  const sales = new Map<number, ReturnType<typeof session.saleAt>>();
+  const arena: ArenaScene = {
+    pen, session, family, nowX, boardRight, cellHeight, isStill: view.isStill, bottom,
+  };
   const openedAt = raid.taps.reduce(
     (latest, tap) =>
       tap.trader === PLAYER && tap.touchedAt <= raid.elapsed
@@ -642,7 +683,11 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
   drawGround();
   drawBossShadow(scene);
   drawBoss(scene);
-  if (view.target && (view.target.column < raid.column || view.target.column >= openColumn)) {
+  if (view.target && session.isAiming) drawRowBand(arena, view.target.row);
+  else if (
+    view.target &&
+    (view.target.column < raid.column || view.target.column >= openColumn)
+  ) {
     drawFrame(view.target);
   }
   drawTrail();
@@ -654,8 +699,10 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
   drawSnowballs(scene);
   for (const drawLabel of labels) drawLabel();
   for (const tap of raid.taps) if (tap.trader === PLAYER) drawOutcome(tap);
+  drawExitLine(arena);
+  drawRivalSales(arena);
   drawSale();
-  if (view.target && canOpen(view.target)) drawHint(view.target);
+  if (view.target && (session.isAiming || canOpen(view.target))) drawHint(view.target);
   pen.restore();
   drawAxis();
 }

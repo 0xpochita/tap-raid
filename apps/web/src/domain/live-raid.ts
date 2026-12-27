@@ -1,7 +1,7 @@
 import { columnAt, feeAt, isArmoured } from "./curve.ts";
 import type { Curve } from "./curve.ts";
 import { snapToRow } from "./live-tap.ts";
-import type { RaidView, Tap, Wallet } from "./raid.ts";
+import type { RaidView, Sale, Tap, Wallet } from "./raid.ts";
 
 export type Swap = {
   signature: string;
@@ -23,7 +23,7 @@ const PLAYER = 0;
 const TOUCH_AHEAD_SECONDS = 0.5;
 
 const emptyWallet = (): Wallet => ({
-  cash: 0, tokens: 0, spent: 0, cost: 0, hits: 0, misses: 0,
+  cash: 0, tokens: 0, spent: 0, cost: 0, received: 0, hits: 0, misses: 0,
 });
 
 export class LiveRaid implements RaidView {
@@ -34,6 +34,7 @@ export class LiveRaid implements RaidView {
   bestChain = 0;
   lastSaleAt = -Infinity;
   ownSale = { at: -Infinity, gain: 0 };
+  readonly sales: Sale[] = [];
   lastArmourBreakAt = -Infinity;
   readonly taps: Tap[] = [];
   readonly trail: { time: number; position: number }[] = [{ time: 0, position: 0 }];
@@ -95,6 +96,15 @@ export class LiveRaid implements RaidView {
     return fresh;
   }
 
+  returnOf(trader: number) {
+    const { spent, received, tokens } = this.wallets[trader];
+    if (spent === 0) return null;
+    const held = this.isDefeated
+      ? this.curve.valueAfterWin(tokens)
+      : this.curve.saleValue(this.raised, tokens, this.fee);
+    return (received + held) / spent - 1;
+  }
+
   settle(raised: number) {
     this.raised = snapToRow(this.curve, Math.min(this.curve.target, raised));
   }
@@ -124,8 +134,14 @@ export class LiveRaid implements RaidView {
       const cost = wallet.cost * share;
       wallet.cost -= cost;
       wallet.tokens = Math.max(0, wallet.tokens - tokens);
-      if (this.#isLoaded && index === PLAYER) this.ownSale = { at: seenAt, gain: spent - cost };
-      if (this.#isLoaded) this.lastSaleAt = seenAt;
+      wallet.received += spent;
+      if (!this.#isLoaded) return;
+      this.lastSaleAt = seenAt;
+      if (index === PLAYER) this.ownSale = { at: seenAt, gain: spent - cost };
+      else {
+        const rowsDown = this.curve.rowAt(before) - this.row;
+        this.sales.push({ trader: index, at: seenAt, rowsDown });
+      }
       return;
     }
     wallet.tokens += tokens;

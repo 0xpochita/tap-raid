@@ -59,9 +59,10 @@ export function RaidScreen({
   const multiple = formatMultiple(snapshot.strikeMultiple);
   const worth = formatMoney(size * snapshot.strikeMultiple, unit);
   const lesson = `${multiple} means ${formatMoney(size, unit)} becomes ${worth} if the boss falls`;
-  const message = snapshot.notice || (snapshot.hasTapped ? "" : lesson);
+  const message = snapshot.notice || (snapshot.hasTapped || snapshot.isAiming ? "" : lesson);
   const { sale } = wallet;
   const hasCoins = wallet.tokens >= 1;
+  const { exit, isAiming } = snapshot;
   const canPay = wallet.cash >= size;
 
   return (
@@ -186,7 +187,7 @@ export function RaidScreen({
               </p>
             </PopUp>
             <div role="status">
-              <PopUp isShown={message !== ""} id={message}>
+              <PopUp isShown={message !== ""} id={snapshot.notice || "lesson"}>
                 <p className="rounded-full border border-line bg-panel px-4 py-1.5 text-center text-sm">
                   {message}
                   {snapshot.receipt && (
@@ -208,6 +209,23 @@ export function RaidScreen({
                 className="pointer-events-auto rounded-full border border-red bg-panel px-4 py-1.5 text-sm font-semibold text-red hover:bg-red hover:text-panel"
               >
                 {formatMoney(inTraps, unit)} in traps. Take back
+              </button>
+            </PopUp>
+            <PopUp isShown={hasCoins} id={isAiming ? "aim" : exit ? "set" : "idle"}>
+              <button
+                data-tour="auto-sell"
+                onClick={() => (exit && !isAiming ? session.removeExit() : session.aim())}
+                className={`pointer-events-auto rounded-full border px-4 py-1.5 text-sm font-semibold ${
+                  isAiming
+                    ? "border-ink bg-ink text-panel"
+                    : "border-line bg-panel hover:border-red hover:text-red"
+                }`}
+              >
+                {isAiming
+                  ? "Tap a row to sell there. Cancel"
+                  : exit
+                    ? `Auto sell in row ${exit.row + 1}, ${formatShare(exit.share)}. Remove`
+                    : "Set an auto sell"}
               </button>
             </PopUp>
             <div className="flex w-full gap-2">

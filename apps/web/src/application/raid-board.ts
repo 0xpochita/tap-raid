@@ -1,4 +1,5 @@
 import { ROWS } from "../domain/curve.ts";
+import type { Exit } from "../domain/exit.ts";
 import type { RaidView, Wallet } from "../domain/raid.ts";
 import type { SocialScene } from "./social-desk.ts";
 
@@ -26,11 +27,17 @@ export function moodOf(raid: RaidView): BossMood {
   return raid.row >= ROWS - FINAL_ROWS ? "furious" : "taunting";
 }
 
+export type SaleOutcome = { value: number; gain: number; share: number };
+
 export type BoardScene = {
   readonly raid: RaidView;
   readonly mood: BossMood;
   readonly picture: string;
   readonly stake: number;
+  readonly isAiming: boolean;
+  readonly exit: Exit | null;
+  saleAt(row: number): SaleOutcome | null;
+  nameOf(trader: number): string;
   readonly dollarsPerSol: number | null;
   avatarOf(trader: number): number;
   isSpotlit(trader: number): boolean;
@@ -48,7 +55,9 @@ export type RaidSnapshot = {
   raiders: number;
   size: number;
   inTraps: number;
-  wallet: Wallet & { value: number; sale: { value: number; gain: number; share: number } };
+  wallet: Wallet & { value: number; sale: SaleOutcome };
+  exit: (SaleOutcome & Exit) | null;
+  isAiming: boolean;
   avatar: number;
   hasTapped: boolean;
   notice: string;
@@ -64,6 +73,8 @@ export type RaidControls = BoardScene & {
   strike(): void;
   sellAll(): void;
   cancelTraps(): void;
+  aim(): void;
+  removeExit(): void;
   chooseSize(size: number): void;
   openRaiders(): void;
   openBox(row: number, column: number): void;

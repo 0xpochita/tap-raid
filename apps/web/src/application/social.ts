@@ -3,7 +3,6 @@ import type { RaidView, Tap } from "../domain/raid.ts";
 import { PLAYER } from "./raid-board.ts";
 
 const RECENT_TAPS = 5;
-const MILLION = 1e6;
 
 export const isHit = (tap: Tap) => tap.status === "hit";
 
@@ -12,8 +11,21 @@ export function topRaider(raid: RaidView) {
   return most > 0 ? raid.wallets.findIndex(({ hits }) => hits === most) : -1;
 }
 
+export const rankByReturn = (raid: RaidView, traders: number[]) =>
+  traders.toSorted(
+    (a, b) =>
+      (raid.returnOf(b) ?? -Infinity) - (raid.returnOf(a) ?? -Infinity) ||
+      raid.wallets[b].hits - raid.wallets[a].hits,
+  );
+
+function bestTrader(raid: RaidView) {
+  const [best] = rankByReturn(raid, raid.wallets.map((_, trader) => trader));
+  return raid.isDefeated && (raid.returnOf(best) ?? 0) > 0 ? best : -1;
+}
+
 export const titlesOf = (raid: RaidView, trader: number) =>
   [
+    bestTrader(raid) === trader && "Best trader",
     raid.taps.find(isHit)?.trader === trader && "First Blood",
     topRaider(raid) === trader && "Top raider",
   ].filter((title) => title !== false);
@@ -31,9 +43,8 @@ function introduce(taps: Tap[], trader: number) {
 }
 
 export function describeProfile(raid: RaidView, trader: number) {
-  const { hits, misses, spent, tokens } = raid.wallets[trader];
+  const { hits, misses, tokens } = raid.wallets[trader];
   const taps = raid.taps.filter((tap) => tap.trader === trader);
-  const bought = taps.reduce((total, tap) => total + tap.tokens, 0);
   return {
     trader,
     hits,
@@ -41,7 +52,7 @@ export function describeProfile(raid: RaidView, trader: number) {
     tokens,
     about: introduce(taps, trader),
     titles: titlesOf(raid, trader),
-    averagePrice: bought > 0 ? (spent / bought) * MILLION : null,
+    share: raid.returnOf(trader),
     rowHits: rowHitsOf(raid, trader),
     recent: taps
       .slice(-RECENT_TAPS)

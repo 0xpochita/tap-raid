@@ -1,6 +1,6 @@
 import type { RaidView } from "../domain/raid.ts";
 import { PLAYER } from "./raid-board.ts";
-import { describeProfile } from "./social.ts";
+import { describeProfile, rankByReturn } from "./social.ts";
 
 type View =
   | { kind: "list"; title: string; traders: number[] }
@@ -24,14 +24,8 @@ export class SocialDesk {
   isFollowing = (trader: number) => this.#following.has(trader);
 
   openList(raid: RaidView, title: string, traders: number[]) {
-    const others = traders.filter((trader) => trader !== PLAYER);
-    if (others.length === 0) return false;
-    const ordered = others.toSorted(
-      (a, b) =>
-        Number(this.isFollowing(b)) - Number(this.isFollowing(a)) ||
-        raid.wallets[b].hits - raid.wallets[a].hits,
-    );
-    this.#view = { kind: "list", title, traders: ordered };
+    if (traders.length === 0) return false;
+    this.#view = { kind: "list", title, traders: rankByReturn(raid, traders) };
     return true;
   }
 
@@ -72,6 +66,7 @@ export class SocialDesk {
               people: view.traders.map((trader) => ({
                 trader,
                 hits: raid.wallets[trader].hits,
+                share: raid.returnOf(trader),
                 ...introduce(trader),
               })),
             }

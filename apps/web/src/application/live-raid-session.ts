@@ -1,4 +1,6 @@
 import { FEE_COLUMNS, columnAt, feeAt, firstOpenColumn } from "../domain/curve.ts";
+import { exitValue, isReached, planExit } from "../domain/exit.ts";
+import type { Exit } from "../domain/exit.ts";
 import { LiveRaid } from "../domain/live-raid.ts";
 import { isStake, solStakes } from "../domain/money.ts";
 import { secondsLeft } from "../domain/raid.ts";
@@ -6,7 +8,7 @@ import type { Tap } from "../domain/raid.ts";
 import { formatMoney } from "./format-money.ts";
 import type { LiveRaidGateway, LiveRaidState, Refusal } from "./live-raid.ts";
 import { PLAYER, avatarFor, moodOf, playerAvatar, shortenAddress } from "./raid-board.ts";
-import type { RaidControls, RaidSnapshot } from "./raid-board.ts";
+import type { RaidControls, RaidSnapshot, SaleOutcome } from "./raid-board.ts";
 import { NOBODY, curveFor } from "./read-raid.ts";
 import { SocialDesk } from "./social-desk.ts";
 import { tradersIn } from "./social.ts";
@@ -17,6 +19,8 @@ const READ_EVERY = 1_300;
 const BALANCE_EVERY = 12;
 const FAILURES_BEFORE_NOTICE = 3;
 const FEE_RESERVE = 0.005;
+const EXIT_RETRY = 1_500;
+const WHOLE_COIN = 1;
 
 const formatSol = (amount: number) => formatMoney(amount, solStakes.unit);
 
@@ -46,6 +50,9 @@ export class LiveRaidSession implements RaidControls {
   #noticeLeft = 0;
   #sincePublish = 0;
   #receipt: string | null = null;
+  #exit: Exit | null = null;
+  #isAiming = false;
+  #isLeaving = false;
   #listeners = new Set<() => void>();
   #snapshot: RaidSnapshot;
 
@@ -56,7 +63,7 @@ export class LiveRaidSession implements RaidControls {
     this.#state = state;
     this.raid = new LiveRaid(curveFor(state), player ?? NOBODY);
     this.#desk = new SocialDesk({
-      nameOf: (trader) => (trader === PLAYER ? "You" : shortenAddress(this.raid.traders[trader])),
+      nameOf: (trader) => this.nameOf(trader),
       addressOf: (trader) => this.raid.traders[trader],
       avatarOf: (trader) => this.avatarOf(trader),
     });
@@ -90,6 +97,24 @@ export class LiveRaidSession implements RaidControls {
   get dollarsPerSol() {
     return this.#state.dollarsPerSol;
   }
+
+  get isAiming() {
+    return this.#isAiming;
+  }
+
+  get exit() {
+    return this.#exit;
+  }
+
+  nameOf = (trader: number) =>
+    trader === PLAYER ? "You" : shortenAddress(this.raid.traders[trader]);
+
+  saleAt = (row: number) => {
+    const { raid } = this;
+    const exit = planExit(row, raid.row);
+    if (!exit || !this.#hasCoins()) return null;
+    return this.#outcomeOf(exitValue(raid.curve, exit, raid.wallets[PLAYER].tokens, raid.fee));
+  };
 
   isSpotlit = (trader: number) => this.#desk.isFollowing(trader);
 
@@ -137,11 +162,13 @@ export class LiveRaidSession implements RaidControls {
     this.#noticeLeft -= seconds;
     this.raid.advance(seconds);
     this.#settleTraps();
+    this.#watchExit();
     this.#sincePublish += seconds;
     if (this.#sincePublish >= PUBLISH_INTERVAL) this.#publish();
   }
 
   tap(row: number, column: number) {
+    if (this.#isAiming) return this.#setExit(row);
     const placed = this.#traps().filter(
       (trap) => trap.row === row && trap.column === column && trap.touchedAt === Infinity,
     );
@@ -201,6 +228,17 @@ export class LiveRaidSession implements RaidControls {
     this.#announce(`${formatSol(returned)} returned from your traps`);
   }
 
+  aim() {
+    if (!this.#isAiming && !this.#hasCoins()) return this.#announce("Buy some coins first");
+    this.#isAiming = !this.#isAiming;
+    this.#publish();
+  }
+
+  removeExit() {
+    this.#exit = null;
+    this.#announce("Auto sell removed. You keep your coins");
+  }
+
   fund() {
     this.#announce("Asking for test SOL...");
     void this.#askFunds();
@@ -217,13 +255,17 @@ export class LiveRaidSession implements RaidControls {
   }
 
   openRaiders() {
-    this.#openList("Raiders", this.raid.wallets.map((_, trader) => trader), "No other raiders yet");
+    this.#openList(
+      "Arena ranking",
+      this.raid.wallets.flatMap(({ hits }, trader) => (hits > 0 ? [trader] : [])),
+      "Nobody has hit a box yet",
+    );
   }
 
   openBox(row: number, column: number) {
     this.#openList(
       `Bought in row ${row + 1}`,
-      tradersIn(this.raid, row, column),
+      tradersIn(this.raid, row, column).filter((trader) => trader !== PLAYER),
       "That box is already in the past",
     );
   }
@@ -288,6 +330,53 @@ export class LiveRaidSession implements RaidControls {
     for (const tap of this.#traps()) {
       if (raid.isDefeated || tap.column < raid.column) this.#miss(tap);
       else if (tap.column === raid.column && tap.row === raid.row) void this.#fire(tap);
+    }
+  }
+
+  #hasCoins = () => this.raid.wallets[PLAYER].tokens >= WHOLE_COIN;
+
+  #outcomeOf(value: number): SaleOutcome {
+    const { cost } = this.raid.wallets[PLAYER];
+    const gain = value - cost;
+    return { value, gain, share: cost > 0 ? gain / cost : 0 };
+  }
+
+  #setExit(row: number) {
+    const exit = planExit(row, this.raid.row);
+    if (!exit) return this.#announce("Santa is in that row now. Pick another one, or press Sell");
+    this.#exit = exit;
+    this.#isAiming = false;
+    this.#announce(`Auto sell set in row ${row + 1}. Keep this page open`);
+  }
+
+  #watchExit() {
+    if (this.#isAiming && (this.raid.isDefeated || !this.#hasCoins())) this.#isAiming = false;
+    if (!this.#exit || this.#isLeaving) return;
+    if (this.raid.isDefeated || !this.#hasCoins()) this.#exit = null;
+    else if (isReached(this.#exit, this.raid.row)) void this.#leave();
+  }
+
+  async #leave() {
+    this.#isLeaving = true;
+    this.#announce("Santa reached your target. Selling...");
+    try {
+      const outcome = await this.#gateway.sell(this.#state.pool);
+      if (outcome.status === "done") {
+        this.#exit = null;
+        this.#announce("Sold at your target", outcome.signature);
+        this.#catchUp();
+      } else if (outcome.reason === "price" || outcome.reason === "busy") {
+        this.#announce("The price moved. Trying your auto sell again");
+        await new Promise((resolve) => setTimeout(resolve, EXIT_RETRY));
+      } else {
+        this.#exit = null;
+        this.#announce(refusals[outcome.reason]);
+      }
+    } catch {
+      this.#exit = null;
+      this.#announce("No answer from devnet. Your auto sell is off, check your coins");
+    } finally {
+      this.#isLeaving = false;
     }
   }
 
@@ -371,12 +460,19 @@ export class LiveRaidSession implements RaidControls {
 
   #sale() {
     const { raid } = this;
-    const { tokens, cost } = raid.wallets[PLAYER];
-    const value = raid.isDefeated
-      ? raid.curve.valueAfterWin(tokens)
-      : raid.curve.saleValue(raid.raised, tokens, raid.fee);
-    const gain = value - cost;
-    return { value, gain, share: cost > 0 ? gain / cost : 0 };
+    const { tokens } = raid.wallets[PLAYER];
+    return this.#outcomeOf(
+      raid.isDefeated
+        ? raid.curve.valueAfterWin(tokens)
+        : raid.curve.saleValue(raid.raised, tokens, raid.fee),
+    );
+  }
+
+  #describeExit() {
+    const { raid } = this;
+    if (!this.#exit) return null;
+    const value = exitValue(raid.curve, this.#exit, raid.wallets[PLAYER].tokens, raid.fee);
+    return { ...this.#exit, ...this.#outcomeOf(value) };
   }
 
   #describe(): RaidSnapshot {
@@ -395,6 +491,8 @@ export class LiveRaidSession implements RaidControls {
       size: this.#size,
       inTraps: this.#sum(this.#traps()),
       wallet: { ...wallet, value: wallet.tokens * raid.price, sale: this.#sale() },
+      exit: this.#describeExit(),
+      isAiming: this.#isAiming,
       avatar: this.avatarOf(PLAYER),
       hasTapped: this.#hasTapped,
       notice: this.#noticeLeft > 0 ? this.#notice : "",

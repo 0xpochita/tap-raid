@@ -1,9 +1,9 @@
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
-import { formatAmount } from "@/application/format-money";
+import { formatAmount, formatShare } from "@/application/format-money";
 import type { RaidControls, RaidSnapshot } from "@/application/raid-board";
 import type { Unit } from "@/domain/money";
-import { raiderPath } from "../market/format";
+import { countOf, raiderPath } from "../market/format";
 import { popUp } from "../motion";
 import { SnowCap } from "../snow/snow-cap";
 import { Avatar } from "./avatar";
@@ -19,26 +19,27 @@ const outcomes = { hit: "Hit", missed: "Missed, no purchase", waiting: "Waiting"
 
 function RaiderList({ raiders, session }: { raiders: Raiders; session: RaidControls }) {
   return (
-    <ul className="divide-y divide-line">
-      {raiders.people.map(({ trader, avatar, name, hits, isFollowing }) => (
+    <ol className="divide-y divide-line">
+      {raiders.people.map(({ trader, avatar, name, hits, share, isFollowing }, index) => (
         <li key={trader}>
           <button
             onClick={() => session.openRaider(trader)}
             className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-snow"
           >
+            <span className="w-5 text-center font-semibold">{index + 1}</span>
             <Avatar avatar={avatar} size={40} ring={isFollowing ? palette.red : palette.line} />
             <span className="min-w-0 flex-1 text-sm">
               <span className="block truncate font-semibold">{name}</span>
               {isFollowing && <span className="block text-xs text-muted">Following</span>}
             </span>
             <span className="text-right text-xs text-muted">
-              <span className="block text-sm font-semibold text-ink">{hits}</span>
-              hits
+              <span className="block text-base font-semibold text-ink">{formatShare(share)}</span>
+              {countOf(hits, "hit")}
             </span>
           </button>
         </li>
       ))}
-    </ul>
+    </ol>
   );
 }
 
@@ -80,12 +81,12 @@ function OwnActions({ wallet, unit, onFund }: Pick<OwnActionsProps, "wallet" | "
 type RaiderProfileProps = OwnActionsProps;
 
 function RaiderProfile({ profile, wallet, session, unit, onFund }: RaiderProfileProps) {
-  const { trader, isFollowing, averagePrice, rowHits, recent, titles } = profile;
+  const { trader, isFollowing, rowHits, recent, titles } = profile;
   const busiest = Math.max(1, ...rowHits);
   const stats = [
     ["Hits", profile.hits],
     [profile.isPlayer ? "Misses" : "Coins", profile.isPlayer ? profile.misses : formatTokens(profile.tokens)],
-    ["Avg per 1M", averagePrice === null ? "-" : formatAmount(averagePrice, unit)],
+    ["Profit", formatShare(profile.share)],
   ];
 
   return (

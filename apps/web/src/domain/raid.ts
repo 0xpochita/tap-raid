@@ -21,9 +21,12 @@ export type Wallet = {
   tokens: number;
   spent: number;
   cost: number;
+  received: number;
   hits: number;
   misses: number;
 };
+
+export type Sale = { trader: number; at: number; rowsDown: number };
 
 export type RaidView = {
   readonly curve: Curve;
@@ -34,6 +37,8 @@ export type RaidView = {
   readonly bestChain: number;
   readonly lastSaleAt: number;
   readonly ownSale: { at: number; gain: number };
+  readonly sales: Sale[];
+  returnOf(trader: number): number | null;
   readonly lastArmourBreakAt: number;
   readonly taps: Tap[];
   readonly trail: { time: number; position: number }[];
