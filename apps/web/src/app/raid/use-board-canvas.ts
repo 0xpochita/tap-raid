@@ -21,9 +21,14 @@ export function useBoardCanvas(
     const resize = new ResizeObserver(() => {
       view.width = canvas.clientWidth;
       view.height = canvas.clientHeight;
-      canvas.width = view.width * devicePixelRatio;
-      canvas.height = view.height * devicePixelRatio;
     });
+    const fitCanvas = () => {
+      const [width, height] = [view.width, view.height].map((side) =>
+        Math.floor(side * devicePixelRatio),
+      );
+      if (canvas.width !== width) canvas.width = width;
+      if (canvas.height !== height) canvas.height = height;
+    };
     resize.observe(canvas);
 
     let last = performance.now();
@@ -33,6 +38,7 @@ export function useBoardCanvas(
       view.isStill = motion.matches;
       const session = advance(seconds, view.isStill);
       if (view.width > 0) {
+        fitCanvas();
         followPrice(view, session.raid.position, seconds);
         pen.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
         if (view.pointer) {
