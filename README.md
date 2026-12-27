@@ -26,4 +26,7 @@ Restart `pnpm dev` after the config step so the site reads the new settings. The
 coin on the site. `pnpm devnet raid` and the button on a won raid do the same from the terminal and
 the page.
 
+The public devnet RPC allows about 30 requests in 10 seconds, enough for one or two players. Put a
+private devnet RPC in `DEVNET_RPC_URL` for a real crowd; the limits then switch off.
+
 Architecture and contribution rules: [AGENTS.md](AGENTS.md).

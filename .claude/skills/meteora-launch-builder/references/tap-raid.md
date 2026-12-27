@@ -199,6 +199,19 @@ Lessons from the full run on a local copy of the programs, 2026-12-27:
 - A strike may land one column early or late. It keeps the minimum its box showed.
 - Swaps are read from `evtSwap2` inside the inner instructions, with the first 8 bytes removed.
 
+Lessons from the full run on real devnet, 2026-12-27:
+
+- The public RPC allows about 30 requests in 10 seconds per IP address, and only 10 of
+  `getTransaction` and `getSignaturesForAddress`. Over the limit it refuses everything for a while.
+  `RpcBudget` counts every request; board reads give way to taps.
+- WebSocket confirmations open a new connection each time and trigger the same block. One shared
+  `getSignatureStatuses` call covers all waiting taps.
+- `pool.swap2` in the SDK reads the chain several times per call. `dbc-swap.ts` builds the same
+  instruction without reads. Compare it with the SDK again after an SDK update.
+- Trades are immutable, so they are kept in the system's temporary folder and read once.
+- Cached state must move its clock forward, or taps are refused as late.
+- `requestAirdrop` is closed on devnet. Fund wallets at <https://faucet.solana.com>.
+
 ## Open items, ask the owner
 
 1. Quote token on mainnet: SOL, USDC, or both as separate raids.
