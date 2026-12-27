@@ -29,3 +29,6 @@ export const raiderName = (trader: number) =>
   trader === PLAYER ? "You" : names[(trader - 1) % names.length];
 
 export const styleOf = (trader: number) => styles[trader % styles.length];
+
+export const raiderSlug = (trader: number) =>
+  raiderName(trader).toLowerCase().replaceAll(" ", "-");
