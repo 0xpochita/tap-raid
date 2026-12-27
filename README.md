@@ -8,5 +8,6 @@ pnpm dev       # web http://localhost:3000, API http://127.0.0.1:8080
 pnpm check     # lint, types and tests
 ```
 
-Set `API_URL` for the web app and `API_ADDR` for the API to override the defaults.
+The home page is a playable mockup with simulated money and traders. It runs entirely in
+the browser, so `pnpm dev:web` is enough to try it. Set `API_ADDR` to move the API.
 Architecture and contribution rules: [AGENTS.md](AGENTS.md).
