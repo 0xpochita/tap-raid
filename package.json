@@ -10,6 +10,7 @@
     "dev": "pnpm run \"/^dev:/\"",
     "dev:web": "pnpm --filter web dev",
     "dev:api": "cargo run -p api",
+    "devnet": "pnpm --silent --filter web devnet",
     "build": "pnpm run \"/^build:/\"",
     "build:web": "pnpm --filter web build",
     "build:api": "cargo build --release --locked -p api",

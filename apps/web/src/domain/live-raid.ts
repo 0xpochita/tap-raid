@@ -1,0 +1,150 @@
+import { columnAt, feeAt, isArmoured } from "./curve.ts";
+import type { Curve } from "./curve.ts";
+import { snapToRow } from "./live-tap.ts";
+import type { RaidView, Tap, Wallet } from "./raid.ts";
+
+export type Swap = {
+  signature: string;
+  trader: string;
+  isBuy: boolean;
+  spent: number;
+  tokens: number;
+  raised: number;
+  at: number;
+};
+
+const DUST = 1e-3;
+const LARGEST_DRIFT = 1.5;
+const DRIFT_SHARE = 0.1;
+const GLIDE_SPEED = 4;
+const GLIDE_END = 0.004;
+
+const emptyWallet = (): Wallet => ({ cash: 0, tokens: 0, spent: 0, hits: 0, misses: 0 });
+
+export class LiveRaid implements RaidView {
+  elapsed = 0;
+  raised = 0;
+  volume = 0;
+  readonly chain = 0;
+  readonly bestChain = 0;
+  lastSaleAt = -Infinity;
+  lastArmourBreakAt = -Infinity;
+  readonly taps: Tap[] = [];
+  readonly trail: { time: number; position: number }[] = [];
+  readonly wallets: Wallet[] = [emptyWallet()];
+  readonly traders: string[];
+  readonly curve: Curve;
+  #seen = new Set<string>();
+  #isLoaded = false;
+  #shownPosition = 0;
+
+  constructor(curve: Curve, player: string) {
+    this.curve = curve;
+    this.traders = [player];
+  }
+
+  get row() {
+    return this.curve.rowAt(this.raised);
+  }
+
+  get column() {
+    return columnAt(this.elapsed);
+  }
+
+  get fee() {
+    return feeAt(this.column);
+  }
+
+  get position() {
+    return this.#shownPosition;
+  }
+
+  get price() {
+    return this.curve.priceAt(this.raised);
+  }
+
+  get isDefeated() {
+    return this.curve.target - this.raised < DUST;
+  }
+
+  advance(seconds: number) {
+    if (!this.isDefeated) this.elapsed += seconds;
+    this.#glide(seconds);
+  }
+
+  sync(elapsed: number) {
+    const drift = elapsed - this.elapsed;
+    const isFarOff = Math.abs(drift) > LARGEST_DRIFT;
+    this.elapsed += isFarOff ? drift : drift * DRIFT_SHARE;
+  }
+
+  absorb(swaps: Swap[], startedAt: number) {
+    const fresh = swaps.filter(({ signature }) => !this.#seen.has(signature));
+    for (const swap of fresh) this.#apply(swap, Math.max(0, swap.at - startedAt));
+    if (!this.#isLoaded) this.#shownPosition = this.curve.positionAt(this.raised);
+    this.#isLoaded = true;
+    return fresh;
+  }
+
+  indexOf(address: string) {
+    const known = this.traders.indexOf(address);
+    if (known >= 0) return known;
+    this.traders.push(address);
+    this.wallets.push(emptyWallet());
+    return this.traders.length - 1;
+  }
+
+  #apply({ signature, trader, isBuy, spent, tokens, raised }: Swap, at: number) {
+    this.#seen.add(signature);
+    const seenAt = this.#isLoaded ? this.elapsed : at;
+    const before = this.raised;
+    const index = this.indexOf(trader);
+    const wallet = this.wallets[index];
+    this.raised = snapToRow(this.curve, Math.min(this.curve.target, raised));
+    if (!this.#isLoaded) {
+      this.trail.push({ time: at, position: this.curve.positionAt(before) });
+      this.trail.push({ time: at, position: this.curve.positionAt(this.raised) });
+    }
+    this.volume += spent;
+    if (!isBuy) {
+      wallet.tokens = Math.max(0, wallet.tokens - tokens);
+      if (this.#isLoaded) this.lastSaleAt = seenAt;
+      return;
+    }
+    wallet.tokens += tokens;
+    wallet.spent += spent;
+    wallet.hits += 1;
+    const row = this.curve.rowAt(before);
+    const column = columnAt(at);
+    this.taps.push({
+      trader: index,
+      row,
+      column,
+      isTrap: false,
+      status: "hit",
+      amount: spent,
+      minimum: this.curve.minimumTokens(row, feeAt(column)),
+      spent,
+      tokens,
+      placedAt: at,
+      settledAt: seenAt,
+    });
+    if (this.#isLoaded) this.#noticeBrokenArmour(row, seenAt);
+  }
+
+  #glide(seconds: number) {
+    const left = this.curve.positionAt(this.raised) - this.#shownPosition;
+    if (left === 0) return;
+    this.trail.push({ time: this.elapsed, position: this.#shownPosition });
+    const share = Math.abs(left) < GLIDE_END ? 1 : 1 - Math.exp(-GLIDE_SPEED * seconds);
+    this.#shownPosition += left * share;
+  }
+
+  #noticeBrokenArmour(from: number, at: number) {
+    const reached = this.isDefeated ? this.row + 1 : this.row;
+    for (let row = from; row < reached; row++) {
+      if (isArmoured(row)) this.lastArmourBreakAt = at;
+    }
+  }
+
+}
