@@ -29,15 +29,12 @@ export type View = {
 
 const WIDE = 640;
 const AXIS_WIDTH = 52;
-const TOP_INSET = 130;
-const NARROW_TOP_INSET = 165;
-const BOTTOM_INSET = 130;
-const NARROW_BOTTOM_INSET = 180;
 const DROP_SECONDS = 0.2;
 const PRESS_SECONDS = 0.14;
 const OUTCOME_SECONDS = 1.2;
 const SHAKE_SECONDS = 0.5;
 const TICK = 10;
+const QUIET_LINE = 0.35;
 const CONTROLS_HEIGHT = 80;
 const CAP_END = 80;
 const CAP_RATIO = 0.55;
@@ -54,18 +51,12 @@ function measure({ width, height }: View) {
     cellWidth: isWide ? 88 : (width - AXIS_WIDTH) / 5,
     cellHeight: isWide ? clamp(height / 9, 64, 84) : 62,
     nowX: width * (isWide ? 0.38 : 0.24),
-    topInset: isWide ? TOP_INSET : NARROW_TOP_INSET,
-    bottomInset: isWide ? BOTTOM_INSET : NARROW_BOTTOM_INSET,
   };
 }
 
 export function followPrice(view: View, position: number, seconds: number) {
-  const { cellHeight, topInset, bottomInset } = measure(view);
-  const lowest = (view.height / 2 - bottomInset) / cellHeight;
-  const highest = ROWS - (view.height / 2 - topInset) / cellHeight;
-  const goal = clamp(position, Math.min(lowest, highest), Math.max(lowest, highest));
   const speed = view.isStill ? 1 : 1 - Math.exp(-3 * seconds);
-  view.camera += (goal - view.camera) * speed;
+  view.camera += (position - view.camera) * speed;
 }
 
 export function cellAt(view: View, elapsed: number, x: number, y: number) {
@@ -132,7 +123,7 @@ export function drawBoard(pen: Pen, view: View, session: RaidSession) {
 
   const drawGrid = () => {
     const now = left(raid.column);
-    const [top, base] = [bottom(ROWS), bottom(0)];
+    const [top, base] = [Math.max(0, bottom(ROWS)), Math.min(height, bottom(0))];
     for (let row = lowestRow; row <= highestRow; row++) {
       if (!isArmoured(row) || row < raid.row) continue;
       pen.fillStyle = palette.drift;
@@ -141,15 +132,18 @@ export function drawBoard(pen: Pen, view: View, session: RaidSession) {
         write("Ice armour", 20, bottom(row) - 12, { size: 12, color: palette.muted });
       }
     }
-    for (let line = lowestRow; line <= highestRow + 1; line++) {
+    for (let line = Math.floor(view.camera - reach); line <= view.camera + reach; line++) {
       const y = bottom(line);
-      drawLine(lineColor(line), 0.35, [0, y, now, y]);
-      drawLine(lineColor(line), 0.75, [now, y, boardRight, y]);
+      const isOnCurve = line >= 0 && line <= ROWS;
+      drawLine(lineColor(line), QUIET_LINE, [0, y, now, y]);
+      drawLine(lineColor(line), isOnCurve ? 0.75 : QUIET_LINE, [now, y, boardRight, y]);
     }
     for (let column = firstColumn; column <= lastColumn; column++) {
       const isPast = column < raid.column;
       const x = left(column);
-      drawLine(palette.line, isPast ? 0.35 : 0.75, [x, top, x, base]);
+      drawLine(palette.line, isPast ? QUIET_LINE : 0.75, [x, top, x, base]);
+      drawLine(palette.line, QUIET_LINE, [x, 0, x, top]);
+      drawLine(palette.line, QUIET_LINE, [x, base, x, height]);
       pen.globalAlpha = isPast ? 0.5 : 1;
       for (let line = lowestRow; line <= highestRow + 1; line++) {
         pen.fillStyle = isPast ? palette.line : palette.red;
