@@ -10,6 +10,7 @@ import {
   valueAt,
 } from "@/domain/curve";
 import type { Tap } from "@/domain/raid";
+import { drawSnowfall } from "../snow/draw-snowfall";
 import { drawAvatar, pictureAt } from "./avatars";
 import { palette } from "./palette";
 
@@ -29,16 +30,18 @@ export type View = {
 const WIDE = 640;
 const AXIS_WIDTH = 52;
 const TOP_INSET = 130;
+const NARROW_TOP_INSET = 165;
 const BOTTOM_INSET = 130;
+const NARROW_BOTTOM_INSET = 180;
 const DROP_SECONDS = 0.2;
 const PRESS_SECONDS = 0.14;
 const OUTCOME_SECONDS = 1.2;
 const SHAKE_SECONDS = 0.5;
 const TICK = 10;
 const CONTROLS_HEIGHT = 80;
-const SNOWFLAKES = 70;
-const SNOW_BUMPS = 6;
-const SANTA_SIZE = 34;
+const CAP_END = 80;
+const CAP_RATIO = 0.55;
+const SANTA_SIZE = 40;
 const CIRCLE = Math.PI * 2;
 
 const clamp = (value: number, low: number, high: number) =>
@@ -51,13 +54,15 @@ function measure({ width, height }: View) {
     cellWidth: isWide ? 88 : (width - AXIS_WIDTH) / 5,
     cellHeight: isWide ? clamp(height / 9, 64, 84) : 62,
     nowX: width * (isWide ? 0.38 : 0.24),
+    topInset: isWide ? TOP_INSET : NARROW_TOP_INSET,
+    bottomInset: isWide ? BOTTOM_INSET : NARROW_BOTTOM_INSET,
   };
 }
 
 export function followPrice(view: View, position: number, seconds: number) {
-  const { cellHeight } = measure(view);
-  const lowest = (view.height / 2 - BOTTOM_INSET) / cellHeight;
-  const highest = ROWS - (view.height / 2 - TOP_INSET) / cellHeight;
+  const { cellHeight, topInset, bottomInset } = measure(view);
+  const lowest = (view.height / 2 - bottomInset) / cellHeight;
+  const highest = ROWS - (view.height / 2 - topInset) / cellHeight;
   const goal = clamp(position, Math.min(lowest, highest), Math.max(lowest, highest));
   const speed = view.isStill ? 1 : 1 - Math.exp(-3 * seconds);
   view.camera += (goal - view.camera) * speed;
@@ -92,11 +97,17 @@ export function drawBoard(pen: Pen, view: View, session: RaidSession) {
     text: string,
     x: number,
     y: number,
-    { size = 14, weight = 500, color = palette.ink, align = "left" as CanvasTextAlign } = {},
+    { size = 14, weight = 500, color = palette.ink, align = "left" as CanvasTextAlign, outline = "" } = {},
   ) => {
     pen.font = `${weight} ${size}px ${family}`;
-    pen.fillStyle = color;
     pen.textAlign = align;
+    if (outline) {
+      pen.strokeStyle = outline;
+      pen.lineWidth = 4;
+      pen.lineJoin = "round";
+      pen.strokeText(text, x, y);
+    }
+    pen.fillStyle = color;
     pen.fillText(text, x, y);
   };
 
@@ -117,19 +128,6 @@ export function drawBoard(pen: Pen, view: View, session: RaidSession) {
       (row) => row >= raid.row && row < ROWS && isArmoured(row),
     );
     return isIce ? palette.frost : palette.line;
-  };
-
-  const drawSnow = () => {
-    if (view.isStill) return;
-    pen.fillStyle = palette.flake;
-    for (let flake = 0; flake < SNOWFLAKES; flake++) {
-      const size = 1.5 + (flake % 4) * 0.7;
-      const drift = Math.sin(raid.elapsed * 0.6 + flake) * 16;
-      const fall = ((flake * 311) % 991) / 991 + raid.elapsed * 0.014 * size;
-      pen.beginPath();
-      pen.arc((((flake * 173) % 997) / 997) * width + drift, (fall % 1) * height, size, 0, CIRCLE);
-      pen.fill();
-    }
   };
 
   const drawGrid = () => {
@@ -178,28 +176,30 @@ export function drawBoard(pen: Pen, view: View, session: RaidSession) {
     pen.globalAlpha = isSolid
       ? 1
       : isBroken
-        ? 0.4
-        : clamp(1 - (row - raid.row) * 0.08, 0.65, 1);
+        ? 0.62
+        : clamp(1 - (row - raid.row) * 0.05, 0.8, 1);
     write(
       formatTokens(minimumTokens(row, feeAt(column))),
       left(column) + cellWidth - 9,
       bottom(row) - 11,
-      { size: isWide ? 15 : 14, weight: isSolid ? 700 : 500, color, align: "right" },
+      { size: isWide ? 15 : 14, color, align: "right", outline: isSolid ? palette.red : palette.panel },
     );
     pen.globalAlpha = 1;
   };
 
   const drawSnowCap = (x: number, y: number, capWidth: number) => {
-    const bump = capWidth / SNOW_BUMPS;
-    pen.fillStyle = palette.drift;
-    pen.beginPath();
-    pen.roundRect(x, y - 1, capWidth, 6, 3);
-    for (let index = 0; index < SNOW_BUMPS; index++) {
-      const depth = bump * (index % 2 === 0 ? 0.5 : 0.38);
-      pen.moveTo(x + bump * (index + 0.5) + depth, y + 4);
-      pen.arc(x + bump * (index + 0.5), y + 4, depth, 0, CIRCLE);
-    }
-    pen.fill();
+    const cap = pictureAt("/snow-cap.webp");
+    if (!cap) return;
+    const half = capWidth / 2 + 3;
+    const capHeight = half * CAP_RATIO;
+    const { naturalWidth, naturalHeight } = cap;
+    const top = y - capHeight * 0.3;
+    pen.drawImage(cap, 0, 0, CAP_END, naturalHeight, x - 3, top, half, capHeight);
+    pen.drawImage(
+      cap,
+      naturalWidth - CAP_END, 0, CAP_END, naturalHeight,
+      x - 3 + half, top, half, capHeight,
+    );
   };
 
   const drawOwnTile = (own: Tap[], others: number) => {
@@ -213,9 +213,6 @@ export function drawBoard(pen: Pen, view: View, session: RaidSession) {
     pen.roundRect(x + inset, y + inset, cellWidth - inset * 2, cellHeight - inset * 2, 9);
     pen.fill();
     drawSnowCap(x + inset, y + inset, cellWidth - inset * 2);
-    write(`$${own.length}`, x + 11, y + 32, {
-      size: isWide ? 19 : 16, weight: 700, color: palette.panel,
-    });
     drawAvatar(pen, session.avatarOf(PLAYER), {
       x: x + cellWidth - radius - 11,
       y: y + radius + 16,
@@ -225,34 +222,50 @@ export function drawBoard(pen: Pen, view: View, session: RaidSession) {
     });
     if (others > 0 && isWide) {
       write(`+${others}`, x + 11, y + cellHeight - 11, {
-        size: 11, weight: 600, color: palette.panel,
+        size: 11, weight: 500, color: palette.panel,
       });
     }
+    labels.push(() => {
+      write(`$${own.length}`, x + 11, y + 32, {
+        size: isWide ? 19 : 16, weight: 500, color: palette.panel, outline: palette.red,
+      });
+    });
   };
 
   const drawCrowd = (taps: Tap[]) => {
     const { row, column } = taps[0];
-    const shown = taps.slice(0, isWide ? 3 : 2);
+    const firstTaps = new Map<number, Tap>();
+    for (const tap of taps) {
+      if (!firstTaps.has(tap.trader)) firstTaps.set(tap.trader, tap);
+    }
+    const shown = [...firstTaps.values()]
+      .sort((a, b) => Number(session.isSpotlit(b.trader)) - Number(session.isSpotlit(a.trader)))
+      .slice(0, isWide ? 3 : 2);
     const y = bottom(row + 1) + (column < raid.column ? cellHeight / 2 : radius + 10);
     const spacing = radius * 1.45;
     shown.forEach((tap, index) => {
       const isWaiting = tap.status === "waiting";
+      const isSpotlit = session.isSpotlit(tap.trader);
       const since = raid.elapsed - (isWaiting ? tap.placedAt : tap.settledAt);
       const drop = view.isStill ? 1 : clamp(since / DROP_SECONDS, 0, 1);
       drawAvatar(pen, session.avatarOf(tap.trader), {
         x: left(column) + radius + 8 + index * spacing,
         y: y - (1 - drop) * 10,
         radius,
-        ring: palette.snow,
-        opacity: (isWaiting ? 0.55 : 1) * drop,
+        ring: isSpotlit ? palette.red : palette.snow,
+        opacity: (isWaiting && !isSpotlit ? 0.55 : 1) * drop,
       });
     });
     const x = left(column) + radius * 2 + 13 + (shown.length - 1) * spacing;
     const hidden = taps.length - shown.length;
-    if (hidden > 0) {
-      write(`+${hidden}`, x, y, { size: 11, weight: 600 });
-    }
-    write("BOT", x, y + (hidden > 0 ? 10 : 4), { size: 8, weight: 600, color: palette.muted });
+    labels.push(() => {
+      write("BOT", x, y + (hidden > 0 ? 11 : 4), {
+        size: 9, weight: 500, color: palette.muted, outline: palette.panel,
+      });
+      if (hidden > 0) {
+        write(`+${hidden}`, x, y + 1, { size: 12, weight: 500, outline: palette.panel });
+      }
+    });
   };
 
   const drawBox = (row: number, column: number) => {
@@ -262,7 +275,9 @@ export function drawBoard(pen: Pen, view: View, session: RaidSession) {
     const own = taps.filter((tap) => tap.trader === PLAYER);
     if (own.length > 0) drawOwnTile(own, taps.length - own.length);
     else if (taps.length > 0) drawCrowd(taps);
-    if (column >= raid.column || own.length > 0) drawValue(row, column, own.length > 0);
+    if (column >= raid.column || own.length > 0) {
+      labels.push(() => drawValue(row, column, own.length > 0));
+    }
   };
 
   const drawTrail = () => {
@@ -279,7 +294,7 @@ export function drawBoard(pen: Pen, view: View, session: RaidSession) {
   };
 
   const drawPrice = () => {
-    const santa = pictureAt("/santa.svg");
+    const santa = pictureAt("/mascots/santa.webp");
     const y = bottom(raid.position);
     if (santa) {
       const corner = SANTA_SIZE / 2;
@@ -298,11 +313,19 @@ export function drawBoard(pen: Pen, view: View, session: RaidSession) {
     const isMiss = tap.status === "missed";
     const progress = since / OUTCOME_SECONDS;
     const x = isMiss ? left(tap.column) + cellWidth / 2 : nowX;
-    const y = bottom(tap.row + 1) - 8 - (view.isStill ? 0 : progress * 30);
+    const y = bottom(tap.row + 1) - 22 - (view.isStill ? 0 : progress * 30);
+    const text = isMiss ? "Money safe" : `+${formatTokens(tap.tokens)}`;
     pen.globalAlpha = 1 - progress ** 3;
-    write(isMiss ? "Money safe" : `+${formatTokens(tap.tokens)}`, x, y, {
-      size: 15, weight: 700, align: "center",
-    });
+    pen.font = `500 15px ${family}`;
+    const badgeWidth = pen.measureText(text).width + 24;
+    pen.fillStyle = isMiss ? palette.ink : palette.red;
+    pen.strokeStyle = palette.panel;
+    pen.lineWidth = 3;
+    pen.beginPath();
+    pen.roundRect(x - badgeWidth / 2, y - 19, badgeWidth, 28, 14);
+    pen.stroke();
+    pen.fill();
+    write(text, x, y, { size: 15, weight: 500, color: palette.panel, align: "center" });
     pen.globalAlpha = 1;
   };
 
@@ -322,10 +345,11 @@ export function drawBoard(pen: Pen, view: View, session: RaidSession) {
     pen.roundRect(boardRight, y - 10, AXIS_WIDTH - 4, 20, 10);
     pen.fill();
     write(`$${Math.round(valueAt(raid.raised))}`, boardRight + AXIS_WIDTH / 2 - 2, y + 4, {
-      size: 11, weight: 700, color: palette.panel, align: "center",
+      size: 11, weight: 500, color: palette.panel, align: "center",
     });
   };
 
+  const labels: (() => void)[] = [];
   const boxes = Map.groupBy(
     raid.taps.filter((tap) => tap.column >= firstColumn && tap.column <= lastColumn),
     (tap) => tap.column * ROWS + tap.row,
@@ -333,7 +357,7 @@ export function drawBoard(pen: Pen, view: View, session: RaidSession) {
 
   pen.fillStyle = palette.snow;
   pen.fillRect(0, 0, width, height);
-  drawSnow();
+  if (!view.isStill) drawSnowfall(pen, width, height, raid.elapsed);
   pen.save();
   const shake = 1 - (raid.elapsed - raid.lastArmourBreakAt) / SHAKE_SECONDS;
   if (shake > 0 && !view.isStill && !raid.isDefeated) {
@@ -350,7 +374,7 @@ export function drawBoard(pen: Pen, view: View, session: RaidSession) {
     pen.globalAlpha = 1;
     drawFrame(raid, palette.red);
   }
-  if (view.target && view.target.column >= raid.column) {
+  if (view.target) {
     drawFrame(view.target, palette.ink);
   }
   drawTrail();
@@ -358,6 +382,7 @@ export function drawBoard(pen: Pen, view: View, session: RaidSession) {
     for (let row = lowestRow; row <= highestRow; row++) drawBox(row, column);
   }
   drawPrice();
+  for (const drawLabel of labels) drawLabel();
   for (const tap of raid.taps) if (tap.trader === PLAYER) drawOutcome(tap);
   pen.restore();
   drawAxis();

@@ -105,7 +105,9 @@ export function Board({ session, sound }: BoardProps) {
       onPointerDown={(event) => {
         const { x, y } = pointerIn(event);
         const cell = cellAt(viewRef.current, session.raid.elapsed, x, y);
-        if (cell) session.tap(cell.row, cell.column);
+        if (!cell) return;
+        if (cell.column < session.raid.column) session.openBox(cell.row, cell.column);
+        else session.tap(cell.row, cell.column);
       }}
       onPointerMove={(event) => {
         if (event.pointerType === "mouse") {

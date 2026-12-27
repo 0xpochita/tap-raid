@@ -1,11 +1,10 @@
 export const palette = {
-  snow: "#fbfcfd",
-  drift: "#e8eef2",
-  flake: "#dbe5ec",
-  line: "#d3dde4",
-  frost: "#9fb0bc",
+  snow: "#dce5ec",
+  drift: "#c8d5df",
+  line: "#afc0cd",
+  frost: "#869dae",
   panel: "#ffffff",
   red: "#d42426",
   ink: "#10212f",
-  muted: "#5d7080",
+  muted: "#485a69",
 };
