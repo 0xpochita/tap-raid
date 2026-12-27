@@ -1,4 +1,4 @@
-import { seededRandom } from "@/application/crowd";
+import { seededRandom } from "./seeded-random";
 
 type Pen = CanvasRenderingContext2D;
 

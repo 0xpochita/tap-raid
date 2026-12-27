@@ -1,5 +1,5 @@
 import Image from "next/image";
-import type { BossMood } from "@/application/raid-session";
+import type { BossMood } from "@/application/raid-board";
 
 export function Boss({ mood }: { mood: BossMood }) {
   return (

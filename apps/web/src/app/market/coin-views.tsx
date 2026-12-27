@@ -1,14 +1,15 @@
 import Link from "next/link";
+import { formatMoney } from "@/application/format-money";
 import type { Coin } from "@/domain/coin";
 import { CoinLogo } from "./coin-logo";
 import { BossHealth, Stat } from "./coin-stats";
 import { SnowCap } from "../snow/snow-cap";
 import { PoolBadge } from "./pool-badge";
 import { RaidAction } from "./raid-action";
-import { coinPath, formatAge, formatChange, formatUsd } from "./format";
+import { formatAge, formatChange, raidPath } from "./format";
 
 const feeLabel = (coin: Coin) =>
-  coin.isGraduated ? "Raid over" : `${(coin.fee * 100).toFixed(1)}% fee`;
+  coin.isOver ? "Raid over" : `${(coin.fee * 100).toFixed(1)}% fee`;
 
 const poolOf = (coin: Coin) => (coin.isGraduated ? "DAMM v2" : "DBC");
 
@@ -16,9 +17,9 @@ export function CoinCards({ coins }: { coins: Coin[] }) {
   return (
     <ul className="grid gap-x-4 gap-y-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
       {coins.map((coin) => (
-        <li key={coin.symbol}>
+        <li key={coin.pool}>
           <Link
-            href={coinPath(coin.symbol)}
+            href={raidPath(coin.pool)}
             className="group relative flex h-full flex-col rounded-2xl border border-line bg-panel hover:border-red"
           >
             <SnowCap />
@@ -36,16 +37,16 @@ export function CoinCards({ coins }: { coins: Coin[] }) {
               </span>
             </div>
             <dl className="grid grid-cols-2 gap-3">
-              <Stat label="Market cap">{formatUsd(coin.marketCap)}</Stat>
-              <Stat label="Volume">{formatUsd(coin.volume)}</Stat>
-              <Stat label="Holders">{coin.holders}</Stat>
+              <Stat label="Market cap">{formatMoney(coin.marketCap, "SOL")}</Stat>
+              <Stat label="Volume">{formatMoney(coin.volume, "SOL")}</Stat>
+              <Stat label="Raiders">{coin.raiders}</Stat>
               <Stat label="Since start">{formatChange(coin.change)}</Stat>
             </dl>
             <div className="mt-auto flex flex-col gap-4">
               <BossHealth health={coin.health} row={coin.row} />
               <div className="flex items-center justify-between">
                 <span className="text-sm text-muted">{feeLabel(coin)}</span>
-                <RaidAction isOver={coin.isGraduated} />
+                <RaidAction isOver={coin.isOver} />
               </div>
             </div>
             </div>
@@ -66,7 +67,7 @@ export function CoinLedger({ coins }: { coins: Coin[] }) {
             <th scope="col" className="text-left">Pool</th>
             <th scope="col">Market cap</th>
             <th scope="col">Volume</th>
-            <th scope="col">Holders</th>
+            <th scope="col">Raiders</th>
             <th scope="col">Since start</th>
             <th scope="col">Fee</th>
             <th scope="col" className="w-56 text-left">Boss</th>
@@ -74,10 +75,10 @@ export function CoinLedger({ coins }: { coins: Coin[] }) {
         </thead>
         <tbody className="divide-y divide-line">
           {coins.map((coin) => (
-            <tr key={coin.symbol} className="hover:bg-snow [&>td]:px-4 [&>td]:py-3">
+            <tr key={coin.pool} className="hover:bg-snow [&>td]:px-4 [&>td]:py-3">
               <td className="text-left">
                 <Link
-                  href={coinPath(coin.symbol)}
+                  href={raidPath(coin.pool)}
                   className="flex items-center gap-3 font-semibold hover:text-red"
                 >
                   <CoinLogo picture={coin.picture} size={36} />
@@ -92,9 +93,9 @@ export function CoinLedger({ coins }: { coins: Coin[] }) {
               <td className="text-left">
                 <PoolBadge kind={poolOf(coin)} />
               </td>
-              <td className="font-semibold">{formatUsd(coin.marketCap)}</td>
-              <td>{formatUsd(coin.volume)}</td>
-              <td>{coin.holders}</td>
+              <td className="font-semibold">{formatMoney(coin.marketCap, "SOL")}</td>
+              <td>{formatMoney(coin.volume, "SOL")}</td>
+              <td>{coin.raiders}</td>
               <td>{formatChange(coin.change)}</td>
               <td>{feeLabel(coin)}</td>
               <td className="text-left">

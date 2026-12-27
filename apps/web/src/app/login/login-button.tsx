@@ -2,7 +2,7 @@
 
 import { AnimatePresence } from "motion/react";
 import { useState } from "react";
-import { shortenAddress } from "@/application/live-raid";
+import { shortenAddress } from "@/application/raid-board";
 import { LoginDialog } from "./login-dialog";
 import { useAccount } from "./use-account";
 
@@ -13,7 +13,7 @@ export function LoginButton() {
     <>
       <button
         onClick={() => setIsOpen(true)}
-        className={`h-11 shrink-0 rounded-full px-4 text-sm font-semibold whitespace-nowrap sm:px-5 ${
+        className={`h-11 shrink-0 rounded-full px-3 text-sm font-semibold whitespace-nowrap sm:px-5 ${
           account ? "border border-line hover:border-red" : "bg-red text-panel"
         }`}
       >

@@ -1,25 +1,45 @@
 import type { Metadata } from "next";
-import { raiderDirectory } from "@/infrastructure/mock-raider-directory";
+import { Suspense } from "react";
+import { describeCareers } from "@/application/career";
+import { loadRaids } from "../load-raids";
+import { DevnetDown, DevnetLoading } from "../market/devnet-notes";
 import { PageShell } from "../market/page-shell";
 import { RaiderCard } from "./raider-card";
 
 export const metadata: Metadata = { title: "Raiders | Tap Raid" };
+
+async function Raiders() {
+  const raids = await loadRaids();
+  if (!raids) return <DevnetDown />;
+  const careers = describeCareers(raids);
+  if (careers.length === 0) {
+    return (
+      <p className="rounded-2xl border border-line bg-panel p-6 text-muted">
+        Nobody has hit a box yet. The first raider gets the top spot.
+      </p>
+    );
+  }
+  return (
+    <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {careers.map((career, index) => (
+        <li key={career.address}>
+          <RaiderCard career={career} rank={index + 1} />
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 export default function RaidersPage() {
   return (
     <PageShell
       current="Raiders"
       title="Meet the raiders"
-      intro="Sorted by how often their taps hit, never by money. Open one to see their record and join them in a live raid."
+      intro="Every wallet that hit a box in the latest devnet raids. Sorted by hits, never by money."
     >
-      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {raiderDirectory.list().map((career) => (
-          <li key={career.slug}>
-            <RaiderCard career={career} />
-          </li>
-        ))}
-      </ul>
-      <p className="text-sm text-muted">Every raider here is simulated for the demo.</p>
+      <Suspense fallback={<DevnetLoading />}>
+        <Raiders />
+      </Suspense>
     </PageShell>
   );
 }

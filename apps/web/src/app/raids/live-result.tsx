@@ -1,9 +1,7 @@
 import { motion } from "motion/react";
 import Image from "next/image";
-import Link from "next/link";
 import { formatMoney } from "@/application/format-money";
-import type { LiveRaidState } from "@/application/live-raid";
-import type { RaidSnapshot } from "@/application/raid-session";
+import type { RaidSnapshot } from "@/application/raid-board";
 import { formatClock } from "../market/format";
 import { fade, popUp } from "../motion";
 import { Boss } from "../raid/boss";
@@ -11,18 +9,16 @@ import { formatTokens } from "../raid/draw-board";
 import { SnowCap } from "../snow/snow-cap";
 
 type LiveResultProps = {
-  state: LiveRaidState;
-  snapshot: RaidSnapshot;
+  symbol: string;
+  seconds: number;
   raiders: number;
-  explore: (address: string) => string;
+  wallet: RaidSnapshot["wallet"];
 };
 
-export function LiveResult({ state, snapshot, raiders, explore }: LiveResultProps) {
-  const { wallet } = snapshot;
-  const { symbol, normalPool, pool, finishedAt, startedAt } = state;
+export function LiveResult({ symbol, seconds, raiders, wallet }: LiveResultProps) {
   const stats = [
     ["Raiders", String(raiders)],
-    ["Time", finishedAt ? formatClock(finishedAt - startedAt) : "-"],
+    ["Time", formatClock(seconds)],
     ["Your coins", `${formatTokens(wallet.tokens)} ${symbol}`],
     ["You spent", formatMoney(wallet.spent, "SOL")],
     ["Hits / misses", `${wallet.hits} / ${wallet.misses}`],
@@ -36,7 +32,8 @@ export function LiveResult({ state, snapshot, raiders, explore }: LiveResultProp
     >
       <motion.div
         {...popUp}
-        className="flex w-full max-w-md flex-col items-center gap-4 rounded-3xl border border-line bg-panel p-5 text-center">
+        className="flex w-full max-w-md flex-col items-center gap-4 rounded-3xl border border-line bg-panel p-5 text-center"
+      >
         <div className="flex items-end gap-3">
           <Image src="/mascots/santa-cheer.webp" alt="Santa" width={128} height={128} unoptimized />
           <div className="size-20">
@@ -44,11 +41,6 @@ export function LiveResult({ state, snapshot, raiders, explore }: LiveResultProp
           </div>
         </div>
         <h2 className="text-2xl font-normal tracking-tight">Santa got the presents back</h2>
-        <p className="text-pretty text-muted">
-          {normalPool
-            ? `$${symbol} now trades in a normal Meteora DAMM v2 pool on devnet.`
-            : `The raid is won. $${symbol} is waiting to move to a normal Meteora pool.`}
-        </p>
         <dl className="w-full divide-y divide-line text-sm">
           {stats.map(([label, value]) => (
             <div key={label} className="flex justify-between py-2">
@@ -57,21 +49,13 @@ export function LiveResult({ state, snapshot, raiders, explore }: LiveResultProp
             </div>
           ))}
         </dl>
-        <a
-          href={explore(normalPool ?? pool)}
-          target="_blank"
-          rel="noreferrer"
-          className="flex h-12 w-full items-center justify-center rounded-full border border-line font-semibold hover:border-red"
-        >
-          {normalPool ? "See the DAMM v2 pool" : "See the raid pool"}
-        </a>
-        <Link
-          href="/"
-          className="relative flex h-13 w-full items-center justify-center rounded-full bg-red font-semibold text-panel"
+        <button
+          onClick={() => window.location.reload()}
+          className="relative h-13 w-full rounded-full bg-red font-semibold text-panel"
         >
           <SnowCap size="wide" />
-          Find another raid
-        </Link>
+          See the replay and your coins
+        </button>
       </motion.div>
     </motion.section>
   );

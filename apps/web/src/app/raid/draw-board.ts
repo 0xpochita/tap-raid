@@ -1,6 +1,6 @@
-import type { RaidControls } from "@/application/raid-session";
+import type { BoardScene } from "@/application/raid-board";
 import { formatAmount, formatValue } from "@/application/format-money";
-import { PLAYER } from "@/application/raid-session";
+import { PLAYER } from "@/application/raid-board";
 import {
   COLUMN_SECONDS,
   ROWS,
@@ -131,7 +131,7 @@ function traceCurve(pen: Pen, points: Point[]) {
   });
 }
 
-export function drawBoard(pen: Pen, view: View, session: RaidControls) {
+export function drawBoard(pen: Pen, view: View, session: BoardScene) {
   const { raid } = session;
   const { width, height } = view;
   const { isWide, cellWidth, cellHeight, nowX } = measure(view);
@@ -326,13 +326,8 @@ export function drawBoard(pen: Pen, view: View, session: RaidControls) {
     const x = left(column) + radius * 2 + 13 + (shown.length - 1) * spacing;
     const hidden = taps.length - shown.length;
     labels.push(() => {
-      if (session.areBots) {
-        write("BOT", x, y + (hidden > 0 ? 11 : 4), {
-          size: 9, weight: 500, color: palette.muted, outline: palette.panel,
-        });
-      }
       if (hidden > 0) {
-        write(`+${hidden}`, x, y + (session.areBots ? 1 : 4), { size: 12, weight: 500, outline: palette.panel });
+        write(`+${hidden}`, x, y + 4, { size: 12, weight: 500, outline: palette.panel });
       }
     });
   };

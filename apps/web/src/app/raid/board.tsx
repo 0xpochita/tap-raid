@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
-import type { RaidControls } from "@/application/raid-session";
+import type { RaidControls } from "@/application/raid-board";
 import { ROWS } from "@/domain/curve";
 import { cellAt, createView } from "./draw-board";
 import type { View } from "./draw-board";

@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-import { RaidReplay } from "@/application/replay";
+import type { LiveRaidState } from "@/application/live-raid";
+import { RaidReplay, lengthOf } from "@/application/replay";
 import type { Victory } from "@/application/victory";
 import { formatClock } from "../market/format";
 import { SnowCap } from "../snow/snow-cap";
@@ -13,11 +14,11 @@ const SPEEDS = [1, 4, 8];
 const LEAD_IN = 2;
 const TIME_STEP = 0.25;
 
-type ReplayResultProps = { seed: number; victory: Victory };
+type ReplayResultProps = { state: LiveRaidState; victory: Victory };
 
-export function ReplayResult({ seed, victory }: ReplayResultProps) {
-  const { seconds } = victory;
-  const [replay] = useState(() => new RaidReplay(seed, seconds));
+export function ReplayResult({ state, victory }: ReplayResultProps) {
+  const seconds = lengthOf(state);
+  const [replay] = useState(() => new RaidReplay(state, seconds));
   const [time, setTime] = useState(seconds);
   const [speed, setSpeed] = useState(SPEEDS[1]);
   const [isPlaying, setIsPlaying] = useState(false);

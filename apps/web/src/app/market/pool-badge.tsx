@@ -29,7 +29,7 @@ export function MeteoraCredit() {
       rel="noreferrer"
       className="inline-flex items-center gap-2 text-sm text-muted hover:text-ink"
     >
-      Simulates
+      Runs on
       <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
         <Image src="/meteora.svg" alt="" width={18} height={20} unoptimized />
         Meteora

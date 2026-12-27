@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { playerAvatar } from "@/application/raid-session";
+import { playerAvatar } from "@/application/raid-board";
 import { Avatar } from "../raid/avatar";
 import { palette } from "../raid/palette";
-import { useOwnRecord } from "./use-own-record";
+import { useAvatar } from "./use-avatar";
 
 export function ProfileLink({ isCurrent }: { isCurrent: boolean }) {
-  const { avatar } = useOwnRecord();
+  const avatar = useAvatar();
   return (
     <Link
       href="/profile"

@@ -1,35 +1,27 @@
 "use client";
 
+import { AnimatePresence } from "motion/react";
 import Link from "next/link";
-import { describeRecord } from "@/application/own-record";
-import type { OwnRaid } from "@/application/own-record";
-import { addTestFunds } from "@/application/purse";
-import { PLAYER_AVATARS, playerAvatar } from "@/application/raid-session";
-import { currencies } from "@/domain/money";
-import { purseStore } from "@/infrastructure/browser-purse-store";
-import { recordStore } from "@/infrastructure/browser-record-store";
-import { CoinLogo } from "../market/coin-logo";
-import { coinPath, countOf, percent } from "../market/format";
+import { useEffect, useState } from "react";
+import type { Account } from "@/application/account";
+import type { Career } from "@/application/career";
+import { formatMoney } from "@/application/format-money";
+import { PLAYER_AVATARS, playerAvatar, shortenAddress } from "@/application/raid-board";
+import { avatarStore } from "@/infrastructure/avatar-store";
+import { liveRaids, readCareer } from "@/infrastructure/http-live-raids";
+import { LoginDialog } from "../login/login-dialog";
+import { useAccount } from "../login/use-account";
 import { RaidAction } from "../market/raid-action";
 import { CurrencyMark } from "../purse/currency-mark";
-import { usePurse } from "../purse/use-purse";
 import { Avatar } from "../raid/avatar";
 import { palette } from "../raid/palette";
-import { RecordBanner, RowChart } from "../raiders/record-parts";
+import { RaidRecords, RecordBanner, RowChart } from "../raiders/record-parts";
 import { SnowCap } from "../snow/snow-cap";
-import { useOwnRecord } from "./use-own-record";
+import { useAvatar } from "./use-avatar";
 
-const SHOWN_RAIDS = 10;
+type Ranked = { career: Career; rank: number };
 
-const formatBalance = (amount: number) =>
-  amount.toLocaleString("en-US", { maximumFractionDigits: 3 });
-
-const playedOn = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  hour: "numeric",
-  minute: "2-digit",
-});
+const nothingYet = { hits: 0, bossesDown: 0, titles: [], raids: [] };
 
 function AvatarPicker({ chosen }: { chosen: number }) {
   return (
@@ -40,7 +32,7 @@ function AvatarPicker({ chosen }: { chosen: number }) {
         {Array.from({ length: PLAYER_AVATARS }, (_, choice) => (
           <li key={choice}>
             <button
-              onClick={() => recordStore.write({ ...recordStore.read(), avatar: choice })}
+              onClick={() => avatarStore.write(choice)}
               aria-label={`Avatar ${choice + 1}`}
               aria-pressed={choice === chosen}
               className="grid h-20 w-full place-items-center rounded-xl hover:bg-snow aria-pressed:bg-snow"
@@ -58,125 +50,143 @@ function AvatarPicker({ chosen }: { chosen: number }) {
   );
 }
 
-function RaidEntry({ raid }: { raid: OwnRaid }) {
-  const { name, symbol, picture, playedAt, titles, hits, misses } = raid;
-  return (
-    <>
-      <CoinLogo picture={picture} size={48} />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate font-semibold group-hover:text-red">{name}</span>
-        <span className="block truncate text-sm text-muted">
-          {[`$${symbol}`, playedOn.format(playedAt), ...titles].join(", ")}
-        </span>
-      </span>
-      <span className="text-right text-sm max-sm:hidden">
-        {countOf(hits, "hit")}
-        <span className="block text-muted">{countOf(misses, "miss", "misses")}</span>
-      </span>
-      <span className="w-14 text-right text-lg tracking-tight">
-        {percent(hits / (hits + misses))}
-      </span>
-    </>
-  );
-}
+const card =
+  "flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line bg-panel p-5";
 
-function RaidHistory({ raids, listed }: { raids: OwnRaid[]; listed: string[] }) {
-  const row = "flex items-center gap-3 p-3 sm:gap-4 sm:px-4";
-  return (
-    <section>
-      <h2 className="mb-3 text-2xl font-normal tracking-tight">Latest raids</h2>
-      <ul className="divide-y divide-line rounded-2xl border border-line bg-panel">
-        {raids.slice(0, SHOWN_RAIDS).map((raid) => (
-          <li key={raid.playedAt}>
-            {listed.includes(raid.symbol) ? (
-              <Link href={coinPath(raid.symbol)} className={`group ${row}`}>
-                <RaidEntry raid={raid} />
-              </Link>
-            ) : (
-              <div className={row}>
-                <RaidEntry raid={raid} />
-              </div>
-            )}
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
+function Funds({ address }: { address: string }) {
+  const [balance, setBalance] = useState<number | null>(null);
+  const [message, setMessage] = useState("Every tap spends SOL and buys the coin you raid.");
+  const [isAsking, setIsAsking] = useState(false);
 
-function TestMoney() {
-  const purse = usePurse();
+  useEffect(() => {
+    let isCurrent = true;
+    liveRaids.balance().then(
+      (found) => {
+        if (isCurrent) setBalance(found);
+      },
+      (error: unknown) => console.warn("The devnet balance is not readable", error),
+    );
+    return () => {
+      isCurrent = false;
+    };
+  }, [address, isAsking]);
+
+  const ask = async () => {
+    setIsAsking(true);
+    try {
+      const outcome = await liveRaids.fund();
+      if (outcome.status === "done") setMessage("Test SOL arrived.");
+      else {
+        const hasEnough = outcome.reason === "nothing";
+        setMessage(hasEnough ? "You still have enough to play." : "Devnet is busy. Try again soon.");
+      }
+    } catch {
+      setMessage("Devnet is busy. Try again soon.");
+    } finally {
+      setIsAsking(false);
+    }
+  };
+
   return (
-    <section className="flex flex-wrap items-center gap-x-8 gap-y-5 rounded-2xl border border-line bg-panel p-5">
-      <div className="min-w-56 flex-1">
-        <h2 className="text-2xl font-normal tracking-tight">Test money</h2>
-        <p className="text-muted">For practice raids. Every tap buys the coin you raid.</p>
+    <section className={card}>
+      <div className="flex items-center gap-4">
+        <CurrencyMark currency="SOL" size={48} />
+        <div>
+          <h2 className="text-2xl font-normal tracking-tight">
+            {balance === null ? "..." : formatMoney(balance, "SOL")}
+          </h2>
+          <p role="status" className="text-muted">{message}</p>
+        </div>
       </div>
-      <dl className="flex gap-6">
-        {currencies.map((currency) => (
-          <div key={currency} className="flex items-center gap-2.5">
-            <CurrencyMark currency={currency} size={40} />
-            <div className="flex flex-col-reverse">
-              <dt className="text-xs text-muted">{currency}</dt>
-              <dd className="text-2xl leading-tight tracking-tight">
-                {formatBalance(purse[currency])}
-              </dd>
-            </div>
-          </div>
-        ))}
-      </dl>
       <button
-        onClick={() => purseStore.write(addTestFunds(purseStore.read()))}
-        className="relative h-12 rounded-full bg-red px-6 font-semibold text-panel"
+        onClick={ask}
+        disabled={isAsking}
+        className="relative h-12 rounded-full bg-red px-6 font-semibold text-panel disabled:bg-muted"
       >
         <SnowCap size="button" />
-        Get more
+        {isAsking ? "Asking..." : "Get test SOL"}
       </button>
     </section>
   );
 }
 
-function FirstRaid() {
+function LoginFirst() {
+  const [isOpen, setIsOpen] = useState(false);
   return (
-    <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line bg-panel p-5">
+    <section className={card}>
       <div>
-        <h2 className="text-2xl font-normal tracking-tight">No raids yet</h2>
-        <p className="text-muted">Tap a box in a live raid and your hits show up here.</p>
+        <h2 className="text-2xl font-normal tracking-tight">Login to see your record</h2>
+        <p className="text-muted">It is read from Solana devnet, so it follows your wallet.</p>
       </div>
-      <Link href="/" className="group">
-        <RaidAction />
-      </Link>
+      <button
+        onClick={() => setIsOpen(true)}
+        className="relative h-12 rounded-full bg-red px-7 font-semibold text-panel"
+      >
+        <SnowCap size="button" />
+        Login
+      </button>
+      <AnimatePresence>
+        {isOpen && <LoginDialog key="login" onClose={() => setIsOpen(false)} />}
+      </AnimatePresence>
     </section>
   );
 }
 
-export function OwnProfile({ listed }: { listed: string[] }) {
-  const saved = useOwnRecord();
-  const record = describeRecord(saved);
-  const hasPlayed = record.raids.length > 0;
+function OwnRecord({ account, avatar }: { account: Account; avatar: number }) {
+  const { address } = account;
+  const [found, setFound] = useState<Ranked | null>(null);
+
+  useEffect(() => {
+    let isCurrent = true;
+    readCareer(address).then(
+      (record) => {
+        if (isCurrent) setFound(record);
+      },
+      (error: unknown) => console.warn("Your record is not readable", error),
+    );
+    return () => {
+      isCurrent = false;
+    };
+  }, [address]);
+
+  const career = found?.career ?? nothingYet;
   return (
     <>
       <RecordBanner
-        avatar={record.avatar}
-        hasHat
+        career={{ ...career, avatar: playerAvatar(avatar) }}
         name="You"
-        titles={record.titles}
-        rate={hasPlayed ? percent(record.accuracy) : "-"}
-        rateNote="hit rate"
-        hits={record.hits}
-        misses={record.misses}
-        raids={record.raids.length}
+        rank={found?.rank ?? null}
+        hasHat
       >
-        {record.style}. {record.about}.
+        {shortenAddress(address)}, {account.name}
       </RecordBanner>
-      <TestMoney />
-      {!hasPlayed && <FirstRaid />}
-      <AvatarPicker chosen={saved.avatar} />
-      {record.hits > 0 && <RowChart rowHits={record.rowHits} />}
-      {hasPlayed && <RaidHistory raids={record.raids} listed={listed} />}
-      <p className="text-sm text-muted">
-        Your record and balance are saved only in this browser. Every raid is simulated, with no real money.
-      </p>
+      <Funds address={address} />
+      {!found && (
+        <section className={card}>
+          <div>
+            <h2 className="text-2xl font-normal tracking-tight">No hits yet</h2>
+            <p className="text-muted">Tap a box in a live raid and it shows up here.</p>
+          </div>
+          <Link href="/" className="group">
+            <RaidAction />
+          </Link>
+        </section>
+      )}
+      <AvatarPicker chosen={avatar} />
+      {found && <RowChart rowHits={found.career.rowHits} />}
+      {found && <RaidRecords raids={found.career.raids} />}
+    </>
+  );
+}
+
+export function OwnProfile() {
+  const { account } = useAccount();
+  const avatar = useAvatar();
+  if (account) return <OwnRecord key={account.address} account={account} avatar={avatar} />;
+  return (
+    <>
+      <LoginFirst />
+      <AvatarPicker chosen={avatar} />
     </>
   );
 }

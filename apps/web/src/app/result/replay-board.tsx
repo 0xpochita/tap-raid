@@ -12,7 +12,7 @@ type ReplayBoardProps = {
 
 export function ReplayBoard({ replay, speed, onProgress }: ReplayBoardProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const viewRef = useRef<View>(createView(replay.session.raid.position));
+  const viewRef = useRef<View>(createView(replay.raid.position));
 
   const advance = useCallback(
     (seconds: number) => {
@@ -20,7 +20,7 @@ export function ReplayBoard({ replay, speed, onProgress }: ReplayBoardProps) {
         replay.advance(seconds * speed);
         onProgress(replay.time, replay.isOver);
       }
-      return replay.session;
+      return replay;
     },
     [replay, speed, onProgress],
   );

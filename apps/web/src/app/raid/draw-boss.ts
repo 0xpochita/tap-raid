@@ -1,5 +1,5 @@
-import { PLAYER } from "@/application/raid-session";
-import type { BossMood, RaidControls } from "@/application/raid-session";
+import { PLAYER } from "@/application/raid-board";
+import type { BossMood, BoardScene } from "@/application/raid-board";
 import { COLUMN_SECONDS, ROWS, columnAt, feeAt } from "@/domain/curve";
 import type { Tap } from "@/domain/raid";
 import { pictureAt } from "./avatars";
@@ -9,7 +9,7 @@ type Pen = CanvasRenderingContext2D;
 
 export type BossScene = {
   pen: Pen;
-  session: RaidControls;
+  session: BoardScene;
   width: number;
   height: number;
   ceiling: number;
@@ -112,7 +112,7 @@ function recoilOf(scene: BossScene) {
 
 export function drawBossShadow(scene: BossScene) {
   const { pen, session, width, ceiling, isStill } = scene;
-  const { mood } = session.getSnapshot();
+  const { mood } = session;
   const shadow = silhouetteOf(mood);
   if (!shadow) return;
   const { elapsed } = session.raid;
@@ -148,7 +148,7 @@ export function drawBossShadow(scene: BossScene) {
 function drawSpeech(scene: BossScene, mouth: number, y: number) {
   const { pen, session, family, isWide } = scene;
   const { elapsed } = session.raid;
-  const { mood } = session.getSnapshot();
+  const { mood } = session;
   const isReacting = mood === "cracked" || mood === "healing";
   if (!isReacting && elapsed % TALK_EVERY > TALK_SECONDS) return;
   const options = lines[mood];
@@ -181,7 +181,7 @@ export function drawBoss(scene: BossScene) {
   const { x, size, floor, reveal } = placeBoss(scene);
   if (reveal === 0) return;
   const { raid } = session;
-  const { mood } = session.getSnapshot();
+  const { mood } = session;
   const picture = pictureAt(pathOf(mood));
   if (!picture) return;
   const recoil = recoilOf(scene);

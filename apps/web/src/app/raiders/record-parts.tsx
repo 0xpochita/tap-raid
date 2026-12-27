@@ -1,61 +1,55 @@
 import Image from "next/image";
+import Link from "next/link";
 import type { ReactNode } from "react";
+import type { Career } from "@/application/career";
+import { CoinLogo } from "../market/coin-logo";
+import { countOf, raidPath } from "../market/format";
+import { RaidAction } from "../market/raid-action";
 import { Avatar } from "../raid/avatar";
 import { palette } from "../raid/palette";
 import { SnowCap } from "../snow/snow-cap";
 
 type RecordBannerProps = {
-  avatar: number;
-  hasHat?: boolean;
+  career: Pick<Career, "avatar" | "hits" | "bossesDown" | "titles" | "raids">;
   name: string;
-  titles: { name: string; count: number }[];
-  rate: string;
-  rateNote: string;
-  hits: number;
-  misses: number;
-  raids: number;
+  rank: number | null;
+  hasHat?: boolean;
   children: ReactNode;
 };
 
-export function RecordBanner({
-  avatar, hasHat, name, titles, rate, rateNote, hits, misses, raids, children,
-}: RecordBannerProps) {
+export function RecordBanner({ career, name, rank, hasHat, children }: RecordBannerProps) {
   const stats = [
-    ["Hits", hits, "/coins/gift.webp"],
-    ["Misses", misses, "/coins/coal.webp"],
-    ["Raids", raids, "/coins/sleigh.webp"],
+    ["Hits", career.hits, "/coins/gift.webp"],
+    ["Raids", career.raids.length, "/coins/sleigh.webp"],
+    ["Bosses down", career.bossesDown, "/mascots/krampus-defeated.webp"],
   ] as const;
   return (
     <section className="relative rounded-3xl bg-red p-6 pt-11 text-panel sm:p-8 sm:pt-12">
       <SnowCap />
       <div className="flex flex-wrap items-center gap-x-6 gap-y-5">
-        <Avatar avatar={avatar} size={128} ring={palette.panel} hasHat={hasHat} />
+        <Avatar avatar={career.avatar} size={128} ring={palette.panel} hasHat={hasHat} />
         <div className="min-w-56 flex-1">
-          <h1 className="text-4xl leading-none font-normal tracking-tight sm:text-6xl">
-            {name}
-          </h1>
-          <p className="mt-3 flex flex-wrap items-center gap-2 text-lg">
-            {children}
-          </p>
-          {titles.length > 0 && (
+          <h1 className="text-4xl leading-none font-normal tracking-tight sm:text-6xl">{name}</h1>
+          <p className="mt-3 text-lg">{children}</p>
+          {career.titles.length > 0 && (
             <ul className="mt-3 flex flex-wrap gap-2">
-              {titles.map(({ name, count }) => (
+              {career.titles.map(({ name: title, count }) => (
                 <li
-                  key={name}
+                  key={title}
                   className="rounded-full bg-panel px-3 py-1 text-sm font-semibold text-red"
                 >
-                  {name} x{count}
+                  {title} x{count}
                 </li>
               ))}
             </ul>
           )}
         </div>
-        <p className="sm:text-right">
-          <span className="block text-6xl leading-none tracking-tight">
-            {rate}
-          </span>
-          <span className="mt-1.5 block">{rateNote}</span>
-        </p>
+        {rank !== null && (
+          <p className="sm:text-right">
+            <span className="block text-6xl leading-none tracking-tight">#{rank}</span>
+            <span className="mt-1.5 block">by hits</span>
+          </p>
+        )}
       </div>
       <dl className="mt-6 grid grid-cols-3 gap-2 sm:gap-3">
         {stats.map(([label, value, picture]) => (
@@ -71,6 +65,36 @@ export function RecordBanner({
           </div>
         ))}
       </dl>
+    </section>
+  );
+}
+
+export function RaidRecords({ raids }: { raids: Career["raids"] }) {
+  return (
+    <section>
+      <h2 className="mb-3 text-2xl font-normal tracking-tight">Raids</h2>
+      <ul className="divide-y divide-line rounded-2xl border border-line bg-panel">
+        {raids.map(({ pool, symbol, name, picture, hits, isOver, titles }) => (
+          <li key={pool}>
+            <Link
+              href={raidPath(pool)}
+              className="group flex items-center gap-3 p-3 sm:gap-4 sm:px-4"
+            >
+              <CoinLogo picture={picture} size={48} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-semibold group-hover:text-red">{name}</span>
+                <span className="block truncate text-sm text-muted">
+                  {[`$${symbol}`, isOver ? "won" : "live", ...titles].join(", ")}
+                </span>
+              </span>
+              <span className="text-lg tracking-tight">{countOf(hits, "hit")}</span>
+              <span className="max-sm:hidden">
+                <RaidAction isOver={isOver} />
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

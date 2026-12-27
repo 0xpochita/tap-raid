@@ -1,5 +1,5 @@
-import { PLAYER } from "@/application/raid-session";
-import type { RaidControls } from "@/application/raid-session";
+import { PLAYER } from "@/application/raid-board";
+import type { RaidControls } from "@/application/raid-board";
 import { ROWS } from "@/domain/curve";
 import type { RaidView } from "@/domain/raid";
 import { STEPS_PER_BEAT, composeStep, semitone } from "./raid-music";

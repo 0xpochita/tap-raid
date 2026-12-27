@@ -1,67 +1,70 @@
 "use client";
 
+import { AnimatePresence } from "motion/react";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { createPortal } from "react-dom";
-import { launchPreview } from "@/application/launch";
-import type { Coin } from "@/domain/coin";
+import type { Refusal } from "@/application/live-raid";
 import { NAME_LENGTH, SYMBOL_LENGTH, cleanSymbol, findLaunchProblem } from "@/domain/launch";
+import { picturePath, pictures } from "@/domain/pictures";
+import type { Picture } from "@/domain/pictures";
+import { LiveRaidError, liveRaids } from "@/infrastructure/http-live-raids";
+import { LoginDialog } from "../login/login-dialog";
+import { useAccount } from "../login/use-account";
 import { CoinLogo } from "../market/coin-logo";
 import { BossHealth } from "../market/coin-stats";
+import { raidPath } from "../market/format";
 import { PoolBadge } from "../market/pool-badge";
-import { RaidGame } from "../raid/raid-game";
 import { SnowCap } from "../snow/snow-cap";
 
-const LARGEST_PICTURE = 2_000_000;
-const PICTURE_TYPES = ["image/png", "image/jpeg", "image/webp"];
-
 const settings = [
-  ["Starting value", "$300"],
-  ["Finish value", "$3,000"],
-  ["Raised to beat the boss", "$844"],
+  ["Starting value", "0.09 SOL"],
+  ["Finish value", "0.9 SOL"],
+  ["Raised to beat the boss", "0.2532 SOL"],
   ["Price rows", "16, four with ice armour"],
   ["Launch fee", "20% down to 1% in 3 minutes"],
   ["Move to a normal pool", "No extra fee, liquidity locked"],
 ];
 
-type Picture = { name: string; picture: string };
-type LaunchFormProps = { taken: string[]; pictures: Picture[] };
-
 const field =
   "h-12 w-full rounded-xl border border-line bg-snow px-4 text-base text-ink placeholder:text-muted";
 
-export function LaunchForm({ taken, pictures }: LaunchFormProps) {
+const COST_SOL = 0.02;
+
+const refusals: Partial<Record<Refusal, string>> = {
+  "no-cash": `A launch needs about ${COST_SOL} devnet SOL, and the faucet is empty for now.`,
+};
+
+export function LaunchForm() {
+  const router = useRouter();
+  const { account } = useAccount();
   const [name, setName] = useState("");
   const [symbol, setSymbol] = useState("");
-  const [picture, setPicture] = useState(pictures[0].picture);
-  const [upload, setUpload] = useState<string | null>(null);
+  const [picture, setPicture] = useState<Picture>(pictures[0]);
   const [problem, setProblem] = useState<string | null>(null);
-  const [coin, setCoin] = useState<Coin | null>(null);
+  const [isLaunching, setIsLaunching] = useState(false);
+  const [isLoggingIn, setIsLoggingIn] = useState(false);
 
-  const choosePicture = (file: File | undefined) => {
-    if (!file) return;
-    if (!PICTURE_TYPES.includes(file.type) || file.size > LARGEST_PICTURE) {
-      setProblem("Use a PNG, JPG or WebP picture up to 2 MB.");
-      return;
+  const launch = async () => {
+    setIsLaunching(true);
+    try {
+      const coin = { name: name.trim(), symbol, picture };
+      let { outcome, pool } = await liveRaids.launch(coin);
+      if (outcome.status === "refused" && outcome.reason === "no-cash") {
+        const gift = await liveRaids.fund();
+        if (gift.status === "done") ({ outcome, pool } = await liveRaids.launch(coin));
+      }
+      if (outcome.status === "done") {
+        router.push(raidPath(pool));
+        return;
+      }
+      setProblem(refusals[outcome.reason] ?? "Devnet did not take the launch. Try again.");
+    } catch (error) {
+      setProblem(
+        error instanceof LiveRaidError ? error.message : "The launch was cancelled. Nothing was spent.",
+      );
     }
-    if (upload) URL.revokeObjectURL(upload);
-    const address = URL.createObjectURL(file);
-    setProblem(null);
-    setUpload(address);
-    setPicture(address);
+    setIsLaunching(false);
   };
-
-  if (coin) {
-    return createPortal(
-      <div className="fixed inset-0 z-50 bg-snow">
-        <RaidGame coin={coin} onExit={() => setCoin(null)} />
-      </div>,
-      document.body,
-    );
-  }
-
-  const choices = upload
-    ? [{ name: "Your picture", picture: upload }, ...pictures]
-    : pictures;
 
   return (
     <div className="grid items-start gap-6 md:grid-cols-[1fr_20rem]">
@@ -69,9 +72,11 @@ export function LaunchForm({ taken, pictures }: LaunchFormProps) {
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
-          const found = findLaunchProblem({ name, symbol }, taken);
+          const found = findLaunchProblem({ name, symbol }, []);
           setProblem(found);
-          if (!found) setCoin(launchPreview({ name, symbol }, picture));
+          if (found) return;
+          if (account) void launch();
+          else setIsLoggingIn(true);
         }}
         className="relative flex flex-col gap-5 rounded-3xl border border-line bg-panel p-5 pt-10 sm:p-7 sm:pt-11"
       >
@@ -109,28 +114,19 @@ export function LaunchForm({ taken, pictures }: LaunchFormProps) {
 
         <fieldset>
           <legend className="mb-1.5 text-sm font-semibold">Picture</legend>
-          <div className="grid grid-cols-5 gap-2 sm:grid-cols-7">
-            {choices.map((choice) => (
+          <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
+            {pictures.map((choice) => (
               <button
-                key={choice.picture}
+                key={choice}
                 type="button"
-                onClick={() => setPicture(choice.picture)}
-                aria-label={choice.name}
-                aria-pressed={choice.picture === picture}
+                onClick={() => setPicture(choice)}
+                aria-label={choice}
+                aria-pressed={choice === picture}
                 className="grid aspect-square place-items-center rounded-2xl border-2 border-transparent hover:border-line aria-pressed:border-red"
               >
-                <CoinLogo picture={choice.picture} size={48} />
+                <CoinLogo picture={picturePath(choice)} size={48} />
               </button>
             ))}
-            <label className="grid aspect-square cursor-pointer place-items-center rounded-2xl border-2 border-dashed border-line text-center text-xs font-semibold text-muted focus-within:border-red hover:border-red hover:text-red">
-              Upload
-              <input
-                type="file"
-                accept={PICTURE_TYPES.join(",")}
-                onChange={(event) => choosePicture(event.target.files?.[0])}
-                className="sr-only"
-              />
-            </label>
           </div>
         </fieldset>
 
@@ -139,14 +135,15 @@ export function LaunchForm({ taken, pictures }: LaunchFormProps) {
         </p>
         <button
           type="submit"
-          className="relative h-13 rounded-full bg-red font-semibold text-panel"
+          disabled={isLaunching}
+          className="relative h-13 rounded-full bg-red font-semibold text-panel disabled:bg-muted"
         >
           <SnowCap size="wide" />
-          Preview launch
+          {isLaunching ? "Launching on devnet..." : account ? "Launch and start the raid" : "Login to launch"}
         </button>
         <p className="text-sm text-muted">
-          Your picture stays on this device. Only use names and pictures you have the right to
-          use.
+          Costs about {COST_SOL} test SOL. The name stays on-chain for good, so only use names you
+          have the right to use. The clock starts right away.
         </p>
       </form>
 
@@ -157,7 +154,7 @@ export function LaunchForm({ taken, pictures }: LaunchFormProps) {
         >
           <SnowCap />
           <div className="flex items-center gap-3">
-            <CoinLogo picture={picture} size={52} hasHat />
+            <CoinLogo picture={picturePath(picture)} size={52} hasHat />
             <div className="min-w-0 flex-1">
               <h2 className="truncate font-semibold">{name.trim() || "Coin name"}</h2>
               <p className="truncate text-sm text-muted">${symbol || "TICKER"}, not started</p>
@@ -181,6 +178,9 @@ export function LaunchForm({ taken, pictures }: LaunchFormProps) {
           <p className="pt-2 text-xs text-muted">Every raid uses the same rules for now.</p>
         </section>
       </aside>
+      <AnimatePresence>
+        {isLoggingIn && <LoginDialog key="login" onClose={() => setIsLoggingIn(false)} />}
+      </AnimatePresence>
     </div>
   );
 }

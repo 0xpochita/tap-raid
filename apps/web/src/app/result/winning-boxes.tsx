@@ -2,13 +2,12 @@ import type { Victory } from "@/application/victory";
 import { formatClock } from "../market/format";
 import { Avatar } from "../raid/avatar";
 import { palette } from "../raid/palette";
-import { BotTag } from "../raiders/raider-card";
 import { SnowCap } from "../snow/snow-cap";
 
 type Raider = { name: string; avatar: number };
 type Moment = { title: string; at: number; detail: string; raider?: Raider };
 
-function momentsOf({ firstBlood, busiest, trapMaster, finalBlow }: Victory): Moment[] {
+function momentsOf({ firstBlood, busiest, topRaider, finalBlow }: Victory): Moment[] {
   return [
     {
       title: "First Blood",
@@ -21,16 +20,12 @@ function momentsOf({ firstBlood, busiest, trapMaster, finalBlow }: Victory): Mom
       at: busiest.firstHitAt,
       detail: `Row ${busiest.row + 1}, the crowd together`,
     },
-    ...(trapMaster
-      ? [
-          {
-            title: "Trap Master",
-            at: trapMaster.at,
-            detail: `${trapMaster.traps} traps hit`,
-            raider: trapMaster,
-          },
-        ]
-      : []),
+    {
+      title: "Top raider",
+      at: topRaider.at,
+      detail: `${topRaider.hits} hits`,
+      raider: topRaider,
+    },
     {
       title: "Final blow",
       at: finalBlow.at,
@@ -63,7 +58,6 @@ export function WinningBoxes({ victory, onPick }: WinningBoxesProps) {
             </span>
             <span className="mt-2 flex w-full flex-wrap items-center gap-x-1.5 text-lg leading-tight font-semibold">
               {raider?.name ?? "hits in one box"}
-              {raider && <BotTag />}
             </span>
             <span className="mt-1 mb-4 text-sm">{detail}</span>
             <span className="mt-auto inline-flex self-start items-center gap-1.5 rounded-full bg-panel px-3 py-1 text-sm font-semibold text-red">

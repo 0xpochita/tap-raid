@@ -11,7 +11,7 @@ const steps = [
   {
     picture: "/coins/gift.webp",
     title: "Tap a box",
-    text: "Rows are the price, columns are time. The number in a box is the least you get for $1 there. Pick an amount and pay with SOL or USDC, then tap the glowing box to buy now, or a later box to set a trap. Tap the same box again to add more.",
+    text: "Rows are the price, columns are time. The number in a box is the least you get for 0.001 SOL there. Pick an amount, then tap the glowing box to buy now, or a later box to set a trap. Tap the same box again to add more.",
   },
   {
     picture: "/coins/snow.webp",
@@ -28,11 +28,11 @@ const steps = [
 const facts = [
   [
     "Why is there a fee?",
-    "The launch fee starts at 20% and melts to 1% in 3 minutes. It makes rushing in at the first second expensive. Spending $1 at the start and selling at once returns about $0.64.",
+    "The launch fee starts at 20% and melts to 1% in 3 minutes. It makes rushing in at the first second expensive. Spending 0.01 SOL at the start and selling at once returns about 0.0064 SOL.",
   ],
   [
     "What do I pay with?",
-    "Every tap buys the coin of that raid. Practice raids take test SOL or test USDC. Devnet raids take devnet SOL. There is no other token to buy first.",
+    "SOL. Every tap buys the coin of that raid straight from its Meteora pool. On devnet the SOL is free test money.",
   ],
   [
     "Can I sell?",
@@ -44,11 +44,11 @@ const facts = [
   ],
   [
     "What happens after the boss falls?",
-    "In a real launch the coin would move to a normal Meteora pool. In this demo a new raid starts.",
+    "The coin moves to a normal Meteora DAMM v2 pool with its liquidity locked for good. Then anyone can trade it there.",
   ],
   [
     "Is any of this real?",
-    "No. Money, coins, prices and raiders are simulated in your browser. Traps stop working when you close the page.",
+    "The pools, coins and trades are real transactions on Solana devnet. Devnet SOL has no value, so nobody can win or lose real money. Traps run in your open page and stop when you close it.",
   ],
 ];
 

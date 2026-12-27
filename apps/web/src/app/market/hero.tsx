@@ -1,9 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
+import type { ReactNode } from "react";
+import { formatMoney } from "@/application/format-money";
 import type { Coin } from "@/domain/coin";
 import { SnowCap } from "../snow/snow-cap";
 import { Snowfall } from "../snow/snowfall";
-import { formatUsd } from "./format";
 import { MeteoraCredit } from "./pool-badge";
 
 type StatProps = { picture: string; value: string; label: string };
@@ -20,10 +21,23 @@ function Stat({ picture, value, label }: StatProps) {
   );
 }
 
-export function Hero({ coins }: { coins: Coin[] }) {
+export function HeroStats({ coins }: { coins: Coin[] }) {
   const volume = coins.reduce((total, coin) => total + coin.volume, 0);
-  const finished = coins.filter((coin) => coin.isGraduated).length;
+  const finished = coins.filter((coin) => coin.isOver).length;
+  return (
+    <dl className="flex flex-wrap gap-2">
+      <Stat picture="/coins/gift.webp" value={String(coins.length)} label={coins.length === 1 ? "coin" : "coins"} />
+      <Stat
+        picture="/mascots/krampus-defeated.webp"
+        value={String(finished)}
+        label={finished === 1 ? "boss down" : "bosses down"}
+      />
+      <Stat picture="/coins/sleigh.webp" value={formatMoney(volume, "SOL")} label="volume" />
+    </dl>
+  );
+}
 
+export function Hero({ children }: { children: ReactNode }) {
   return (
     <section className="relative">
       <div className="relative overflow-hidden rounded-3xl bg-red text-panel xl:min-h-80">
@@ -57,15 +71,7 @@ export function Hero({ coins }: { coins: Coin[] }) {
           <p className="max-w-sm text-lg text-pretty">
             Krampus stole the presents. Pick a coin, tap the board, and pull them back.
           </p>
-          <dl className="flex flex-wrap gap-2">
-            <Stat picture="/coins/gift.webp" value={String(coins.length)} label="coins" />
-            <Stat
-              picture="/mascots/krampus-defeated.webp"
-              value={String(finished)}
-              label="bosses down"
-            />
-            <Stat picture="/coins/sleigh.webp" value={formatUsd(volume)} label="volume" />
-          </dl>
+          {children}
           <Link
             href="/launch"
             className="relative rounded-full bg-panel px-7 py-3.5 text-lg font-semibold text-red hover:bg-snow"

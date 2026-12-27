@@ -3,11 +3,10 @@ import { AnimatePresence } from "motion/react";
 import { useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import { formatAmount, formatMoney } from "@/application/format-money";
-import type { RaidedCoin } from "@/application/own-record";
-import { PLAYER } from "@/application/raid-session";
-import type { RaidControls } from "@/application/raid-session";
+import type { LiveRaidState } from "@/application/live-raid";
+import { PLAYER } from "@/application/raid-board";
+import type { RaidControls } from "@/application/raid-board";
 import { ROWS } from "@/domain/curve";
-import type { Currency } from "@/domain/money";
 import { formatClock } from "../market/format";
 import { CoinLogo } from "../market/coin-logo";
 import { PoolBadge } from "../market/pool-badge";
@@ -26,25 +25,17 @@ import { TapSizePicker } from "./tap-size";
 const isTappable = (target: EventTarget) =>
   target instanceof Element && target.closest("button:enabled, canvas") !== null;
 
-const fundFirst = { action: "Get test money", hint: "it is free" };
-
 type RaidScreenProps = {
   session: RaidControls;
   sound: RaidSound;
-  coin: RaidedCoin;
-  label: string;
-  onExit?: () => void;
-  pay: Currency;
-  onPay?: (currency: Currency) => void;
+  coin: Pick<LiveRaidState, "symbol" | "name" | "picture">;
   onFund: () => void;
   result: ReactNode;
-  receipt?: string | null;
-  invitation?: { action: string; hint: string };
-  children?: ReactNode;
+  invitation: { action: string; hint: string };
 };
 
 export function RaidScreen({
-  session, sound, coin, label, onExit, pay, onPay, onFund, result, receipt, invitation = fundFirst, children,
+  session, sound, coin, onFund, result, invitation,
 }: RaidScreenProps) {
   const [isMuted, setIsMuted] = useState(false);
   const snapshot = useSyncExternalStore(
@@ -78,11 +69,6 @@ export function RaidScreen({
       <header className="pointer-events-none absolute inset-x-2 top-3 z-10 flex flex-wrap items-start gap-1.5 sm:gap-2 sm:inset-x-5 sm:top-5">
         <Link
           href="/"
-          onClick={(event) => {
-            if (!onExit) return;
-            event.preventDefault();
-            onExit();
-          }}
           aria-label={`Leave the ${coin.name} raid`}
           className="pointer-events-auto flex h-11 items-center gap-1.5 rounded-full border border-line bg-panel pr-3 pl-2 text-sm font-semibold hover:border-red"
         >
@@ -132,7 +118,7 @@ export function RaidScreen({
         </section>
         <div className="ml-auto flex items-center gap-2">
           <p className="rounded-full border border-red bg-panel px-2 py-2 text-[11px] whitespace-nowrap sm:px-3 sm:text-xs font-semibold text-red">
-            {label}
+            DEVNET: test money
           </p>
           <button
             onClick={() => {
@@ -162,7 +148,7 @@ export function RaidScreen({
             <Avatar avatar={snapshot.avatar} size={46} ring={palette.red} hasHat />
             <span>
               <span className="flex items-center gap-1.5 text-sm font-semibold whitespace-nowrap">
-                <CurrencyMark currency={pay} size={16} />
+                <CurrencyMark currency="SOL" size={16} />
                 {formatAmount(wallet.cash, unit)}
                 {unit === "SOL" && <span className="max-sm:hidden">SOL</span>}
               </span>
@@ -178,21 +164,13 @@ export function RaidScreen({
                 Chain x{chain}
               </p>
             </PopUp>
-            <PopUp isShown={social.copying !== null}>
-              <button
-                onClick={() => session.stopCopying()}
-                className="pointer-events-auto rounded-full border border-red bg-panel px-4 py-1.5 text-sm font-semibold text-red hover:bg-red hover:text-panel"
-              >
-                Copying {social.copying?.name}, {social.copying?.left} left. Stop
-              </button>
-            </PopUp>
             <div role="status">
               <PopUp isShown={message !== ""} id={message}>
                 <p className="rounded-full border border-line bg-panel px-4 py-1.5 text-center text-sm">
                   {message}
-                  {snapshot.notice && receipt && (
+                  {snapshot.receipt && (
                     <a
-                      href={receipt}
+                      href={snapshot.receipt}
                       target="_blank"
                       rel="noreferrer"
                       className="pointer-events-auto ml-2 font-semibold text-red underline"
@@ -212,7 +190,7 @@ export function RaidScreen({
               </button>
             </PopUp>
             <div className="flex w-full gap-2">
-              <TapSizePicker size={size} session={session} pay={pay} onPay={onPay} />
+              <TapSizePicker size={size} session={session} />
               <button
                 onClick={() => (canPay ? session.strike() : onFund())}
                 className="pointer-events-auto relative flex h-13 flex-1 items-center justify-center gap-3 rounded-full bg-red px-5 font-semibold max-sm:flex-col max-sm:gap-0 max-sm:leading-tight whitespace-nowrap text-panel md:w-64 md:flex-none lg:w-72"
@@ -252,7 +230,6 @@ export function RaidScreen({
           </div>
         </footer>
       )}
-      {children}
     </main>
   );
 }

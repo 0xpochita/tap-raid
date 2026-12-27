@@ -1,10 +1,9 @@
 import { AnimatePresence, motion } from "motion/react";
-import { formatAmount, formatMoney } from "@/application/format-money";
-import { COPY_LIMIT } from "@/application/raid-session";
-import type { RaidControls, RaidSnapshot } from "@/application/raid-session";
-import { dollarStakes } from "@/domain/money";
+import Link from "next/link";
+import { formatAmount } from "@/application/format-money";
+import type { RaidControls, RaidSnapshot } from "@/application/raid-board";
 import type { Unit } from "@/domain/money";
-import { percent } from "../market/format";
+import { raiderPath } from "../market/format";
 import { popUp } from "../motion";
 import { SnowCap } from "../snow/snow-cap";
 import { Avatar } from "./avatar";
@@ -18,36 +17,23 @@ type Wallet = RaidSnapshot["wallet"];
 
 const outcomes = { hit: "Hit", missed: "Missed, no purchase", waiting: "Waiting" };
 
-function BotTag() {
-  return (
-    <span className="rounded-full border border-line px-1.5 py-0.5 text-[10px] font-semibold text-muted">
-      BOT
-    </span>
-  );
-}
-
 function RaiderList({ raiders, session }: { raiders: Raiders; session: RaidControls }) {
   return (
     <ul className="divide-y divide-line">
-      {raiders.people.map(({ trader, avatar, name, isBot, style, hits, accuracy, isFollowing }) => (
+      {raiders.people.map(({ trader, avatar, name, hits, isFollowing }) => (
         <li key={trader}>
           <button
             onClick={() => session.openRaider(trader)}
             className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-snow"
           >
             <Avatar avatar={avatar} size={40} ring={isFollowing ? palette.red : palette.line} />
-            <span className="min-w-0 flex-1">
-              <span className="flex items-center gap-1.5 text-sm font-semibold">
-                <span className="truncate">{name}</span>
-                {isBot && <BotTag />}
-              </span>
-              <span className="block text-xs text-muted">
-                {isFollowing ? `Following, ${style}` : style}
-              </span>
+            <span className="min-w-0 flex-1 text-sm">
+              <span className="block truncate font-semibold">{name}</span>
+              {isFollowing && <span className="block text-xs text-muted">Following</span>}
             </span>
             <span className="text-right text-xs text-muted">
-              <span className="block text-sm font-semibold text-ink">{percent(accuracy)}</span>
-              {hits} hits
+              <span className="block text-sm font-semibold text-ink">{hits}</span>
+              hits
             </span>
           </button>
         </li>
@@ -64,9 +50,9 @@ type OwnActionsProps = {
   onFund: () => void;
 };
 
-function OwnActions({ profile, wallet, session, unit, onFund }: OwnActionsProps) {
+function OwnActions({ wallet, unit, onFund }: Pick<OwnActionsProps, "wallet" | "unit" | "onFund">) {
   const money = [
-    ["Test money", formatAmount(wallet.cash, unit)],
+    ["SOL to play", formatAmount(wallet.cash, unit)],
     ["Coins", formatTokens(wallet.tokens)],
     ["Worth now", formatAmount(wallet.value, unit)],
   ];
@@ -85,29 +71,8 @@ function OwnActions({ profile, wallet, session, unit, onFund }: OwnActionsProps)
         className="relative h-12 rounded-full bg-red text-sm font-semibold text-panel"
       >
         <SnowCap size="wide" />
-        Get more test money
+        Get test SOL
       </button>
-      <div>
-        <h4 className="mb-1.5 text-xs text-muted">Choose your avatar</h4>
-        <ul className="grid grid-cols-8 gap-1">
-          {profile.avatarChoices.map((avatar, choice) => (
-            <li key={avatar}>
-              <button
-                onClick={() => session.chooseAvatar(choice)}
-                aria-label={`Avatar ${choice + 1}`}
-                aria-pressed={avatar === profile.avatar}
-                className="grid h-11 w-full place-items-center rounded-xl hover:bg-snow"
-              >
-                <Avatar
-                  avatar={avatar}
-                  size={36}
-                  ring={avatar === profile.avatar ? palette.red : palette.line}
-                />
-              </button>
-            </li>
-          ))}
-        </ul>
-      </div>
     </>
   );
 }
@@ -115,12 +80,11 @@ function OwnActions({ profile, wallet, session, unit, onFund }: OwnActionsProps)
 type RaiderProfileProps = OwnActionsProps;
 
 function RaiderProfile({ profile, wallet, session, unit, onFund }: RaiderProfileProps) {
-  const { trader, isCopying, isFollowing, averagePrice, rowHits, recent, titles } = profile;
+  const { trader, isFollowing, averagePrice, rowHits, recent, titles } = profile;
   const busiest = Math.max(1, ...rowHits);
   const stats = [
     ["Hits", profile.hits],
-    ["Misses", profile.misses],
-    ["Hit rate", percent(profile.accuracy)],
+    [profile.isPlayer ? "Misses" : "Coins", profile.isPlayer ? profile.misses : formatTokens(profile.tokens)],
     ["Avg per 1M", averagePrice === null ? "-" : formatAmount(averagePrice, unit)],
   ];
 
@@ -136,10 +100,9 @@ function RaiderProfile({ profile, wallet, session, unit, onFund }: RaiderProfile
         <div className="min-w-0">
           <h3 className="flex items-center gap-1.5 text-lg font-semibold">
             <span className="truncate">{profile.name}</span>
-            {profile.isBot && <BotTag />}
           </h3>
           <p className="text-sm text-muted">
-            {profile.style}. {profile.about}.
+            {profile.about}.
           </p>
         </div>
       </div>
@@ -158,35 +121,29 @@ function RaiderProfile({ profile, wallet, session, unit, onFund }: RaiderProfile
       )}
 
       {profile.isPlayer ? (
-        <OwnActions profile={profile} wallet={wallet} session={session} unit={unit} onFund={onFund} />
+        <OwnActions wallet={wallet} unit={unit} onFund={onFund} />
       ) : (
         <>
           <div className="flex gap-2 pt-1">
-            {profile.isBot && <button
-              onClick={() => (isCopying ? session.stopCopying() : session.startCopying(trader))}
-              className="relative h-12 flex-1 rounded-full bg-red text-sm font-semibold text-panel"
-            >
-              <SnowCap size="button" />
-              {isCopying ? "Stop copying" : `Copy next ${COPY_LIMIT} taps`}
-            </button>}
             <button
               onClick={() => session.toggleFollow(trader)}
               aria-pressed={isFollowing}
-              className="h-12 rounded-full bg-[url(/candy-stripe.svg)] p-[3px] text-sm font-semibold"
+              className="relative h-12 flex-1 rounded-full bg-red text-sm font-semibold text-panel"
             >
-              <span className="flex h-full items-center rounded-full bg-panel px-4 hover:text-red">
-                {isFollowing ? "Following" : "Follow"}
-              </span>
+              <SnowCap size="button" />
+              {isFollowing ? "Unfollow" : "Follow in this raid"}
             </button>
+            <Link
+              href={raiderPath(profile.address)}
+              className="grid h-12 flex-1 place-items-center rounded-full border border-line text-sm font-semibold hover:border-red"
+            >
+              Full record
+            </Link>
           </div>
-          {profile.isBot && <p className="text-xs text-muted">
-            Each copy uses {formatMoney(dollarStakes.lot, unit)} of your test money. A miss costs nothing. Past hits do not promise
-            future ones.
-          </p>}
         </>
       )}
 
-      <dl className="grid grid-cols-4 gap-2 text-center">
+      <dl className="grid grid-cols-3 gap-2 text-center">
         {stats.map(([label, value]) => (
           <div key={label} className="flex flex-col-reverse rounded-xl bg-snow py-2">
             <dt className="text-[11px] text-muted">{label}</dt>

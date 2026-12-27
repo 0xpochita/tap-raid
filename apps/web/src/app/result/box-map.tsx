@@ -1,10 +1,11 @@
 import { formatValue } from "@/application/format-money";
 import type { Victory } from "@/application/victory";
-import { COLUMN_SECONDS, ROWS, isArmoured, mainCurve } from "@/domain/curve";
+import { COLUMN_SECONDS, ROWS, isArmoured, miniCurve } from "@/domain/curve";
 import { formatClock } from "../market/format";
 
 const LABEL_EVERY = 4;
 const COLUMNS_PER_LABEL = 6;
+const FEWEST_COLUMNS = 24;
 const BUSY_SHARE = 0.6;
 const LIVELY_SHARE = 0.25;
 
@@ -19,7 +20,8 @@ function toneOf(share: number) {
 type BoxMapProps = { victory: Victory; time: number; onPick: (time: number) => void };
 
 export function BoxMap({ victory, time, onPick }: BoxMapProps) {
-  const { boxes, busiest, columns } = victory;
+  const { boxes, busiest } = victory;
+  const columns = Math.max(FEWEST_COLUMNS, victory.columns);
   const progress = Math.min(1, time / (columns * COLUMN_SECONDS));
   const template = { gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` };
 
@@ -72,7 +74,7 @@ export function BoxMap({ victory, time, onPick }: BoxMapProps) {
           <div aria-hidden className="w-12 text-right text-xs text-muted">
             {rows.map((row) => (
               <span key={row} className="block h-6">
-                {(row + 1) % LABEL_EVERY === 0 ? formatValue(mainCurve.rowTopValue(row), mainCurve.stakes.unit) : ""}
+                {(row + 1) % LABEL_EVERY === 0 ? formatValue(miniCurve.rowTopValue(row), miniCurve.stakes.unit) : ""}
               </span>
             ))}
           </div>
