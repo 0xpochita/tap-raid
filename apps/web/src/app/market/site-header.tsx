@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { LoginButton } from "../login/login-button";
 import { ProfileLink } from "../profile/profile-link";
 import { SnowCap } from "../snow/snow-cap";
 
@@ -56,8 +57,9 @@ export function SiteHeader({ current }: { current?: PageName }) {
             <Menu current={current} />
           </nav>
           <p className="rounded-full border border-red px-2 py-1.5 text-[11px] sm:px-3 sm:text-xs font-semibold whitespace-nowrap text-red">
-            SIMULATION: no real money
+            DEVNET<span className="max-sm:hidden">: test money</span>
           </p>
+          <LoginButton />
           <ProfileLink isCurrent={current === "Profile"} />
         </div>
       </header>

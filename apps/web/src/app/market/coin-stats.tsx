@@ -11,7 +11,7 @@ export function Stat({ label, children }: { label: string; children: ReactNode }
   );
 }
 
-type BossHealthProps = Pick<Coin, "health" | "row">;
+type BossHealthProps = Pick<Coin, "health"> & Partial<Pick<Coin, "row">>;
 
 export function BossHealth({ health, row }: BossHealthProps) {
   const percent = Math.ceil(health * 100);
@@ -19,7 +19,7 @@ export function BossHealth({ health, row }: BossHealthProps) {
     <div>
       <div className="mb-1.5 flex justify-between text-xs">
         <span>{percent === 0 ? "Krampus is down" : `Krampus ${percent}% HP`}</span>
-        <span className="text-muted">Row {row}/{ROWS}</span>
+        {row && <span className="text-muted">Row {row}/{ROWS}</span>}
       </div>
       <div
         role="progressbar"
