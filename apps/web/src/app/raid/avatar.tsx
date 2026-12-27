@@ -20,8 +20,8 @@ export function Avatar({ avatar, size, ring, hasHat = false }: AvatarProps) {
       pen.scale(devicePixelRatio, devicePixelRatio);
       drawAvatar(pen, avatar, {
         x: size / 2,
-        y: size * (hasHat ? 0.6 : 0.5),
-        radius: size * (hasHat ? 0.34 : 0.42),
+        y: size * (hasHat ? 0.66 : 0.5),
+        radius: size * (hasHat ? 0.3 : 0.42),
         ring,
         hasHat,
       });

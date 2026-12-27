@@ -1,5 +1,4 @@
 import { palette } from "./palette";
-import { portraitOf } from "./pixel-portrait";
 
 type Pen = CanvasRenderingContext2D;
 
@@ -18,16 +17,19 @@ const TOKENS = [
   "jto", "pyth", "ray", "popcat", "orca", "kmno", "hnt",
 ];
 const RING_WIDTH = 0.14;
-const HAT = "/santa-hat.svg";
+const HAT = "/mascots/santa-hat.webp";
 
 const images = new Map<string, HTMLImageElement>();
 
 export const avatarName = (avatar: number) =>
   avatar < TOKENS.length
     ? `${TOKENS[avatar].toUpperCase()} logo`
-    : `Pixel trader ${avatar - TOKENS.length + 1}`;
+    : `Trader ${avatar - TOKENS.length + 1}`;
 
-const logoPath = (avatar: number) => `/tokens/${TOKENS[avatar]}.webp`;
+const picturePath = (avatar: number) =>
+  avatar < TOKENS.length
+    ? `/tokens/${TOKENS[avatar]}.webp`
+    : `/portraits/${avatar - TOKENS.length}.webp`;
 
 function imageAt(path: string) {
   const known = images.get(path);
@@ -44,18 +46,13 @@ export function pictureAt(path: string) {
 }
 
 export async function loadAvatar(avatar: number, hasHat: boolean) {
-  const paths = avatar < TOKENS.length ? [logoPath(avatar)] : [];
-  if (hasHat) paths.push(HAT);
+  const paths = hasHat ? [picturePath(avatar), HAT] : [picturePath(avatar)];
   await Promise.all(paths.map((path) => imageAt(path).decode()));
-}
-
-function pictureOf(avatar: number) {
-  return avatar < TOKENS.length ? pictureAt(logoPath(avatar)) : portraitOf(avatar);
 }
 
 export function drawAvatar(pen: Pen, avatar: number, style: AvatarStyle) {
   const { x, y, radius, ring, isDotted = false, opacity = 1, hasHat = false } = style;
-  const picture = pictureOf(avatar);
+  const picture = pictureAt(picturePath(avatar));
   pen.save();
   pen.globalAlpha *= opacity;
   pen.translate(x, y);
@@ -78,7 +75,7 @@ export function drawAvatar(pen: Pen, avatar: number, style: AvatarStyle) {
   pen.stroke();
   const hat = hasHat ? pictureAt(HAT) : null;
   if (hat) {
-    pen.drawImage(hat, -radius * 1.15, -radius * 1.75, radius * 2.4, radius * 1.5);
+    pen.drawImage(hat, -radius * 1.25, -radius * 2.35, radius * 2.7, radius * 2.7);
   }
   pen.restore();
 }
