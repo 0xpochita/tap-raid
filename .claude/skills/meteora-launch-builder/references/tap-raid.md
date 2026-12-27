@@ -20,8 +20,8 @@ SDK on 2026-12-27:
 
 | Check | SDK 2.0.0 | `domain/curve.ts` |
 |---|---|---|
-| Raise target, main boss | 843.834 | 844 |
-| First $1 at a 20% fee | 2.654483M tokens | 2.654486M tokens |
+| Raise target, main boss | 84,383 RAID | 84,400 RAID |
+| First 100 RAID at a 20% fee | 2.654483M tokens | 2.654486M tokens |
 
 Keep a test that compares both.
 
@@ -45,8 +45,8 @@ import {
 
 type RaidSize = { startValue: number; finishValue: number; quoteDecimals: number };
 
-export const mainBoss: RaidSize = { startValue: 300, finishValue: 3000, quoteDecimals: 6 };
-export const miniBoss: RaidSize = { startValue: 30, finishValue: 300, quoteDecimals: 6 };
+export const mainBoss: RaidSize = { startValue: 30_000, finishValue: 300_000, quoteDecimals: 6 };
+export const miniBoss: RaidSize = { startValue: 3_000, finishValue: 30_000, quoteDecimals: 6 };
 
 export const raidCurve = ({ startValue, finishValue, quoteDecimals }: RaidSize) =>
   buildCurveWithLiquidityWeights({
@@ -106,8 +106,11 @@ export const raidCurve = ({ startValue, finishValue, quoteDecimals }: RaidSize) 
 | 36 periods in 180 seconds | One board column is one fee step |
 | Liquidity 100% permanently locked | PRD decision. Nobody can withdraw it |
 
-Raise target: main boss 843.83, mini boss 84.38, in quote tokens. The main boss is above the
-750 USDC minimum of Meteora's mainnet keeper. The mini boss is migrated by hand.
+Raise target: main boss 84,383, mini boss 8,438, in RAID.
+
+**RAID is the quote token.** Players buy RAID with SOL or USDC first, and every tap pays in RAID. Any
+plain SPL token can be a DBC quote mint. The keeper's minimums are listed for known quote tokens
+only, so plan to migrate every raid by hand.
 
 ## Devnet and mainnet
 
@@ -177,8 +180,8 @@ must not each poll them.
 
 ## Open items, ask the owner
 
-1. Quote token on devnet: the PRD wants our own test token. No mint exists yet.
-2. Quote token on mainnet: USDC is `EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v`.
+1. Final name and ticker of the play token. RAID is a working name.
+2. How RAID itself launches on mainnet: supply, price and pool.
 3. `feeClaimer`, `leftoverReceiver`, and the 50/50 fee and liquidity split, which is a placeholder.
 4. `migrationFeeOption`: 2% is the official default, not a project decision.
 5. Wallet: Privy is planned. Its fit with web3.js v1 is not verified.

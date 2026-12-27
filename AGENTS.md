@@ -82,11 +82,18 @@ Replace it with a database adapter when raids must persist.
 - Solid colour marks only what matters now: the player's own taps, the main button and the
   current price.
 
+## Play token
+
+- Players first buy RAID with SOL or USDC. Every tap in every raid is paid in RAID, and selling a
+  coin returns RAID. RAID is the quote token of every raid pool.
+- Curves, targets, tap sizes and the price axis are in RAID. Boxes show the minimum per 100 RAID.
+- Say what RAID is for, never that it will gain value.
+
 ## Social trading
 
 - Tapping an open box always trades. Profiles open from the raiders button or a past box.
 - Show skill, never wealth: no balances, amounts spent or profit rankings for other people.
-- Copying is opt-in, capped at five taps of $1, visible while active and stoppable in one tap.
+- Copying is opt-in, capped at five taps of 100 RAID, visible while active and stoppable in one tap.
 - Every simulated raider carries a BOT tag wherever their name appears.
 
 ## Commits and pull requests
