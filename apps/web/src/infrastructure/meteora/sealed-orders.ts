@@ -6,43 +6,33 @@ import {
 } from "@solana/web3.js";
 import type { Connection, Keypair, PublicKey } from "@solana/web3.js";
 import type { Outcome, SignedOrder, UnsignedOrder } from "../../application/live-raid.ts";
+import { encodeBase58 } from "../base58.ts";
+import { Confirmations, isPriceFailure } from "./confirmations.ts";
 
-const CONFIRM_ATTEMPTS = 40;
-const CONFIRM_PAUSE = 400;
-const LARGEST_TIP = 1_000;
-const SLIPPAGE_ERRORS = ["0x1772", "ExceededSlippage"];
-
-const pause = (milliseconds: number) =>
-  new Promise((resolve) => setTimeout(resolve, milliseconds));
-
-const isPriceFailure = (details: string) =>
-  SLIPPAGE_ERRORS.some((text) => details.includes(text));
-
-export async function confirm(connection: Connection, signature: string): Promise<Outcome> {
-  for (let attempt = 0; attempt < CONFIRM_ATTEMPTS; attempt++) {
-    const { value } = await connection.getSignatureStatuses([signature]);
-    const [status] = value;
-    if (status?.err) {
-      const hasPriceError = isPriceFailure(JSON.stringify(status.err)) ||
-        JSON.stringify(status.err).includes("6002");
-      return { status: "refused", reason: hasPriceError ? "price" : "failed" };
-    }
-    if (status && status.confirmationStatus !== "processed") return { status: "done", signature };
-    await pause(CONFIRM_PAUSE);
-  }
-  return { status: "refused", reason: "failed" };
-}
+const LARGEST_TIP = 100_000;
+const BLOCKHASH_LIFE = 15_000;
 
 export class SealedOrders {
   #key: Buffer;
+  #confirmations: Confirmations;
+  #blockhash = { at: 0, blockhash: "" };
   #connection: Connection;
 
   constructor(connection: Connection, secret: Uint8Array) {
+    this.#confirmations = new Confirmations(connection);
     this.#connection = connection;
     this.#key = createHash("sha256").update("tap-raid-order-seal").update(secret).digest();
   }
 
   #sealOf = (bytes: Buffer) => createHmac("sha256", this.#key).update(bytes).digest();
+
+  async #freshBlockhash() {
+    if (Date.now() - this.#blockhash.at > BLOCKHASH_LIFE) {
+      const { blockhash } = await this.#connection.getLatestBlockhash("confirmed");
+      this.#blockhash = { at: Date.now(), blockhash };
+    }
+    return this.#blockhash.blockhash;
+  }
 
   async prepare(
     transaction: Transaction,
@@ -54,9 +44,7 @@ export class SealedOrders {
       ComputeBudgetProgram.setComputeUnitPrice({ microLamports: tip }),
     );
     transaction.feePayer = owner;
-    transaction.recentBlockhash = (
-      await this.#connection.getLatestBlockhash("confirmed")
-    ).blockhash;
+    transaction.recentBlockhash = await this.#freshBlockhash();
     if (cosigners.length > 0) transaction.partialSign(...cosigners);
     const bytes = transaction.serialize({ requireAllSignatures: false });
     return {
@@ -82,9 +70,10 @@ export class SealedOrders {
   }
 
   async send(transaction: Transaction): Promise<Outcome> {
-    let signature: string;
+    if (!transaction.signature) return { status: "refused", reason: "failed" };
+    const signature = encodeBase58(transaction.signature);
     try {
-      signature = await this.#connection.sendRawTransaction(transaction.serialize(), {
+      await this.#connection.sendRawTransaction(transaction.serialize(), {
         preflightCommitment: "confirmed",
       });
     } catch (error) {
@@ -92,6 +81,6 @@ export class SealedOrders {
       const details = [error.message, ...(error.logs ?? [])].join(" ");
       return { status: "refused", reason: isPriceFailure(details) ? "price" : "failed" };
     }
-    return confirm(this.#connection, signature);
+    return this.#confirmations.waitFor(signature);
   }
 }

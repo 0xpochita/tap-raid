@@ -25,13 +25,17 @@ import { planTap } from "../../domain/live-tap.ts";
 import { picturePath, pictureUri, readPicture } from "../../domain/pictures.ts";
 import { ChainReader, toUnits } from "./chain-reader.ts";
 import type { PoolState } from "./chain-reader.ts";
+import { buildSwap } from "./dbc-swap.ts";
 import { buildGraduation, buildPool } from "./launch.ts";
 import { assertNetwork } from "./networks.ts";
+import { RpcBudget } from "./rpc-budget.ts";
 import { QUOTE_DECIMALS, TOKEN_DECIMALS } from "./raid-config.ts";
-import { SealedOrders, confirm } from "./sealed-orders.ts";
+import { SealedOrders } from "./sealed-orders.ts";
 
-const STATE_LIFE = 900;
-const LIST_LIFE = 5_000;
+const STATE_LIFE = 1_400;
+const LIST_LIFE = 8_000;
+const MILLISECONDS = 1_000;
+const SPARE_FOR_TAPS = 10;
 const UNIT = 10 ** TOKEN_DECIMALS;
 const SLIPPAGE_BPS = 100;
 const SOL_DECIMALS = QUOTE_DECIMALS.SOL;
@@ -55,10 +59,18 @@ export type DevnetSettings = {
   raidConfig: string;
 };
 
-type Cached<Value> = { at: number; value: Promise<Value> };
+type Cached<Value> = { at: number; readAt: number; value: Promise<Value> };
+
+const keepTime = (state: LiveRaidState, readAt: number): LiveRaidState => ({
+  ...state,
+  now: state.now + (Date.now() - readAt) / MILLISECONDS,
+});
+
+type Raid = { pool: PoolState; config: PoolConfig; now: number };
 
 export class DevnetRaids {
   #connection: Connection;
+  #budget: RpcBudget;
   #reader: ChainReader;
   #client: DynamicBondingCurveClient;
   #orders: SealedOrders;
@@ -72,8 +84,13 @@ export class DevnetRaids {
   #gifts: number[] = [];
 
   constructor({ rpc, wallet, raidConfig }: DevnetSettings) {
-    this.#connection = new Connection(rpc, "confirmed");
-    this.#reader = new ChainReader(this.#connection);
+    this.#budget = new RpcBudget(rpc);
+    this.#connection = new Connection(rpc, {
+      commitment: "confirmed",
+      disableRetryOnRateLimit: true,
+      fetch: this.#budget.fetch,
+    });
+    this.#reader = new ChainReader(this.#connection, this.#budget);
     this.#client = new DynamicBondingCurveClient(this.#connection, "confirmed");
     this.#wallet = Keypair.fromSecretKey(wallet);
     this.#orders = new SealedOrders(this.#connection, wallet);
@@ -115,38 +132,54 @@ export class DevnetRaids {
     };
   }
 
-  list() {
-    if (!this.#list || Date.now() - this.#list.at > LIST_LIFE) {
-      this.#list = { at: Date.now(), value: this.#readList() };
-      this.#list.value.catch(() => {
-        this.#list = null;
+  async list() {
+    const isOld = !this.#list || Date.now() - this.#list.at > LIST_LIFE;
+    if (!this.#list || (isOld && this.#budget.left() > SPARE_FOR_TAPS)) {
+      const before = this.#list;
+      const value = this.#readList();
+      this.#list = { at: Date.now(), readAt: Date.now(), value };
+      value.catch(() => {
+        if (this.#list?.value === value) this.#list = before;
       });
     }
-    return this.#list.value;
+    const { value, readAt } = this.#list;
+    return (await value).map((state) => keepTime(state, readAt));
   }
 
   async #readList() {
-    await this.#prepare();
-    const pools = await this.#client.state.getPoolsByConfig(this.#configKey);
-    const newest = pools
-      .sort(
-        (first, second) =>
-          Number(second.account.poolState.activationPoint) -
-          Number(first.account.poolState.activationPoint),
-      )
-      .slice(0, LISTED_RAIDS);
-    return Promise.all(newest.map(({ publicKey }) => this.read(publicKey)));
+    const { config } = await this.#prepare();
+    const [pools, now] = await Promise.all([
+      this.#client.state.getPoolsByConfig(this.#configKey),
+      this.#reader.readClock(),
+    ]);
+    const startOf = ({ account }: (typeof pools)[number]) =>
+      Number(account.poolState.activationPoint);
+    const newest = pools.sort((first, second) => startOf(second) - startOf(first));
+    return Promise.all(
+      newest
+        .slice(0, LISTED_RAIDS)
+        .map(({ publicKey, account }) =>
+          this.#stateOf(publicKey, account.poolState, config, now),
+        ),
+    );
   }
 
-  read(pool: PublicKey) {
+  async read(pool: PublicKey) {
     const key = pool.toBase58();
     const finished = this.#finished.get(key);
-    if (finished) return Promise.resolve(finished);
+    if (finished) return finished;
     const cached = this.#states.get(key);
-    if (cached && Date.now() - cached.at < STATE_LIFE) return cached.value;
+    const isFresh = cached && Date.now() - cached.at < STATE_LIFE;
+    if (cached && (isFresh || this.#budget.left() <= SPARE_FOR_TAPS)) {
+      return keepTime(await cached.value, cached.readAt);
+    }
     const value = this.#readState(pool);
-    this.#states.set(key, { at: Date.now(), value });
-    value.catch(() => this.#states.delete(key));
+    this.#states.set(key, { at: Date.now(), readAt: Date.now(), value });
+    value.catch(() => {
+      if (this.#states.get(key)?.value !== value) return;
+      if (cached) this.#states.set(key, cached);
+      else this.#states.delete(key);
+    });
     return value;
   }
 
@@ -157,13 +190,30 @@ export class DevnetRaids {
     return { ...read, pool: read.pool, config };
   }
 
+  #remember(address: PublicKey, { pool, config, now }: Raid) {
+    const key = address.toBase58();
+    const value = this.#stateOf(address, pool, config, now);
+    this.#states.set(key, { at: Date.now(), readAt: Date.now(), value });
+    value.catch(() => this.#states.delete(key));
+  }
+
   async #readState(address: PublicKey): Promise<LiveRaidState> {
     const raid = await this.#readRaid(address);
     if (!raid) throw new UnknownRaidError();
-    const { pool, config, now } = raid;
-    const [summary, swaps] = await Promise.all([
+    return this.#stateOf(address, raid.pool, raid.config, raid.now);
+  }
+
+  async #stateOf(
+    address: PublicKey,
+    pool: PoolState,
+    config: PoolConfig,
+    now: number,
+  ): Promise<LiveRaidState> {
+    const known = this.#finished.get(address.toBase58());
+    if (known) return known;
+    const [summary, { swaps, isComplete }] = await Promise.all([
       this.#describe(address, pool, config),
-      this.#reader.readSwaps(address),
+      this.#reader.readSwaps(address, pool),
     ]);
     const finished = Number(pool.finishCurveTimestamp.toString());
     const state = {
@@ -173,7 +223,7 @@ export class DevnetRaids {
       normalPool: pool.isMigrated ? this.#reader.normalPoolOf(pool, config) : null,
       swaps,
     };
-    if (state.normalPool) this.#finished.set(state.pool, state);
+    if (state.normalPool && isComplete) this.#finished.set(state.pool, state);
     return state;
   }
 
@@ -191,6 +241,7 @@ export class DevnetRaids {
     const raid = await this.#readRaid(address, [owner]);
     if (!raid) return refuse("failed");
     const { pool, now, others } = raid;
+    this.#remember(address, raid);
     if (pool.isMigrated) return refuse("over");
     const plan = planTap(this.#curveOf(config), {
       row,
@@ -219,10 +270,10 @@ export class DevnetRaids {
       ...swap,
     });
     if (quote.outputAmount.lt(minimumAmountOut)) return refuse("price");
-    const transaction = await this.#client.pool.swap2({
+    const transaction = await buildSwap(this.#reader.program, {
       owner,
-      pool: address,
-      referralTokenAccount: null,
+      address,
+      pool,
       minimumAmountOut,
       ...swap,
     });
@@ -254,10 +305,10 @@ export class DevnetRaids {
       ...swap,
     });
     if (!minimumAmountOut || minimumAmountOut.isZero()) return refuse("price");
-    const transaction = await this.#client.pool.swap2({
+    const transaction = await buildSwap(this.#reader.program, {
       owner,
-      pool: address,
-      referralTokenAccount: null,
+      address,
+      pool,
       minimumAmountOut,
       ...swap,
     });
@@ -355,14 +406,19 @@ export class DevnetRaids {
   }
 
   #forget() {
-    this.#states.clear();
-    this.#list = null;
+    for (const state of this.#states.values()) state.at = 0;
+    if (this.#list) this.#list.at = 0;
   }
 
   async submit(order: SignedOrder): Promise<Outcome> {
     await this.#prepare();
     const outcome = await this.#orders.submit(order);
-    if (outcome.status === "done") this.#forget();
+    if (outcome.status === "done") {
+      await this.#reader
+        .noteTransaction(outcome.signature)
+        .catch((error: unknown) => console.warn("A new trade is not readable yet", error));
+      this.#forget();
+    }
     return outcome;
   }
 
@@ -384,8 +440,12 @@ export class DevnetRaids {
         lamports: GIFT_SOL * LAMPORTS_PER_SOL,
       }),
     );
-    const signature = await this.#connection.sendTransaction(transaction, [this.#wallet]);
-    return confirm(this.#connection, signature);
+    transaction.feePayer = this.#wallet.publicKey;
+    transaction.recentBlockhash = (
+      await this.#connection.getLatestBlockhash("confirmed")
+    ).blockhash;
+    transaction.sign(this.#wallet);
+    return this.#orders.send(transaction);
   }
 }
 

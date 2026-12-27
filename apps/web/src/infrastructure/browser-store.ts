@@ -26,7 +26,7 @@ export function createBrowserStore<Value>(
   }
 
   function refresh() {
-    if (isStorageBlocked) return;
+    if (isStorageBlocked || typeof window === "undefined") return;
     try {
       const latest = localStorage.getItem(key);
       if (latest === text) return;

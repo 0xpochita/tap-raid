@@ -4,6 +4,7 @@ import { NATIVE_MINT } from "@solana/spl-token";
 import { Connection, Keypair, LAMPORTS_PER_SOL, PublicKey } from "@solana/web3.js";
 import { miniBoss } from "../src/domain/curve.ts";
 import { pictureUri, pictures, readPicture } from "../src/domain/pictures.ts";
+import { Confirmations } from "../src/infrastructure/meteora/confirmations.ts";
 import { readSecret } from "../src/infrastructure/meteora/devnet-settings.ts";
 import {
   buildConfig,
@@ -11,10 +12,10 @@ import {
   buildPool,
 } from "../src/infrastructure/meteora/launch.ts";
 import type { Launch } from "../src/infrastructure/meteora/launch.ts";
+import { encodeBase58 } from "../src/infrastructure/base58.ts";
 import { exploreOn } from "../src/infrastructure/explorer.ts";
 import { assertNetwork } from "../src/infrastructure/meteora/networks.ts";
 import { raidConfig } from "../src/infrastructure/meteora/raid-config.ts";
-import { confirm } from "../src/infrastructure/meteora/sealed-orders.ts";
 
 const SETTINGS = new URL("../.env.local", import.meta.url);
 const PUBLIC_RPC = "https://api.devnet.solana.com";
@@ -95,8 +96,10 @@ async function run(step: string) {
       console.log("Nothing was sent. Add --send to do this for real on devnet.");
       return false;
     }
-    const signature = await connection.sendRawTransaction(transaction.serialize());
-    const outcome = await confirm(connection, signature);
+    if (!transaction.signature) throw new Error("The transaction is not signed");
+    const signature = encodeBase58(transaction.signature);
+    await connection.sendRawTransaction(transaction.serialize());
+    const outcome = await new Confirmations(connection).waitFor(signature);
     console.log(exploreOn("devnet", "tx", signature));
     if (outcome.status !== "done") throw new Error("The transaction did not go through");
     return true;

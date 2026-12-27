@@ -8,6 +8,7 @@ const nextConfig: NextConfig = {
   serverExternalPackages: [
     "@meteora-ag/cp-amm-sdk",
     "@meteora-ag/dynamic-bonding-curve-sdk",
+    "@solana/web3.js",
   ],
   turbopack: {
     rules: {

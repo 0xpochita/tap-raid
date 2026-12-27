@@ -2,16 +2,17 @@ import { createDbcProgram, deriveDammV2PoolAddress, DAMM_V2_MIGRATION_FEE_ADDRES
 import type { PoolConfig, VirtualPool } from "@meteora-ag/dynamic-bonding-curve-sdk";
 import { LAMPORTS_PER_SOL, PublicKey, SYSVAR_CLOCK_PUBKEY } from "@solana/web3.js";
 import type { AccountInfo, Connection } from "@solana/web3.js";
-import type { Swap } from "../../domain/live-raid.ts";
 import { decodeBase58 } from "../base58.ts";
 import { TOKEN_DECIMALS } from "./raid-config.ts";
+import type { RpcBudget } from "./rpc-budget.ts";
+import { TradeHistory } from "./trade-history.ts";
 
 const METADATA_PROGRAM = new PublicKey("metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s");
 const NAME_OFFSET = 65;
 const CLOCK_TIME_OFFSET = 32;
 const EVENT_TAG_BYTES = 8;
 const SIGNATURES_PER_READ = 1_000;
-const TRANSACTIONS_PER_BATCH = 20;
+const HISTORY_PAUSE = 1_500;
 const NEWEST_TRANSACTION_VERSION = 1;
 const UNIT = 10 ** TOKEN_DECIMALS;
 
@@ -51,13 +52,18 @@ function readText(data: Buffer, offset: number) {
 
 export type PoolState = VirtualPool["poolState"];
 
+const fingerprintOf = (pool: PoolState) =>
+  [pool.quoteReserve, pool.baseReserve, pool.sqrtPrice, pool.protocolQuoteFee, pool.isMigrated].join(":");
+
 export class ChainReader {
   readonly connection: Connection;
   readonly program: ReturnType<typeof createDbcProgram>;
+  #budget: RpcBudget;
   #names = new Map<string, { name: string; symbol: string; uri: string }>();
-  #histories = new Map<string, { swaps: Swap[]; last?: string }>();
+  #histories = new Map<string, TradeHistory>();
 
-  constructor(connection: Connection) {
+  constructor(connection: Connection, budget: RpcBudget) {
+    this.#budget = budget;
     this.connection = connection;
     this.program = createDbcProgram(connection, "confirmed");
   }
@@ -80,6 +86,12 @@ export class ChainReader {
       now: Number(clock.data.readBigInt64LE(CLOCK_TIME_OFFSET)),
       others: rest,
     };
+  }
+
+  async readClock() {
+    const clock = await this.connection.getAccountInfo(SYSVAR_CLOCK_PUBKEY);
+    if (!clock) throw new Error("The network clock is not readable");
+    return Number(clock.data.readBigInt64LE(CLOCK_TIME_OFFSET));
   }
 
   readConfig(address: PublicKey): Promise<PoolConfig> {
@@ -108,61 +120,87 @@ export class ChainReader {
     ).toBase58();
   }
 
-  async readSwaps(pool: PublicKey) {
-    const key = pool.toBase58();
-    const history = this.#histories.get(key) ?? { swaps: [] };
+  async readSwaps(pool: PublicKey, state: PoolState) {
+    const history = this.#historyOf(pool.toBase58());
+    const fingerprint = fingerprintOf(state);
+    const raised = toUnits(state.quoteReserve, LAMPORTS_PER_SOL);
+    const isCaughtUp = (history.swaps.at(-1)?.raised ?? 0) === raised;
+    const isCurrent = isCaughtUp || history.fingerprint === fingerprint;
+    const isTooSoon = Date.now() - history.readAt < HISTORY_PAUSE;
+    if (isCurrent || isTooSoon) return { swaps: history.swaps, isComplete: isCurrent };
+    history.readAt = Date.now();
+    try {
+      const isComplete = await this.#extend(pool, history);
+      if (isComplete) history.fingerprint = fingerprint;
+      return { swaps: history.swaps, isComplete };
+    } catch (error) {
+      console.warn("The trade history is late", error instanceof Error ? error.message : error);
+      return { swaps: history.swaps, isComplete: false };
+    }
+  }
+
+  async noteTransaction(signature: string) {
+    const transaction = await this.#readTransaction(signature);
+    if (!transaction) return;
+    for (const { pool, ...swap } of this.#swapsIn(transaction, signature)) {
+      this.#historyOf(pool).add([swap]);
+    }
+  }
+
+  #historyOf(key: string) {
+    const known = this.#histories.get(key);
+    if (known) return known;
+    const created = new TradeHistory(key);
+    this.#histories.set(key, created);
+    return created;
+  }
+
+  async #extend(pool: PublicKey, history: TradeHistory) {
+    if (!this.#budget.take("getSignaturesForAddress")) return false;
     const found = await this.connection.getSignaturesForAddress(
       pool,
       { until: history.last, limit: SIGNATURES_PER_READ },
       "confirmed",
     );
-    if (found.length === 0) return history.swaps;
-    const signatures = found
-      .filter(({ err }) => err === null)
-      .map(({ signature }) => signature)
-      .reverse();
-    const swaps = [...history.swaps];
-    for (let start = 0; start < signatures.length; start += TRANSACTIONS_PER_BATCH) {
-      const batch = signatures.slice(start, start + TRANSACTIONS_PER_BATCH);
-      const transactions = await this.#readTransactions(batch);
-      transactions.forEach((transaction, index) => {
-        swaps.push(...this.#swapsIn(transaction, batch[index], key));
-      });
+    for (const { signature, err } of found.toReversed()) {
+      if (err === null && !history.has(signature)) {
+        const transaction = await this.#readTransaction(signature);
+        if (!transaction) return false;
+        const inside = this.#swapsIn(transaction, signature);
+        history.add(
+          inside.flatMap(({ pool: owner, ...swap }) => (owner === pool.toBase58() ? [swap] : [])),
+        );
+      }
+      history.readUpTo(signature);
     }
-    this.#histories.set(key, { swaps, last: found[0].signature });
-    return swaps;
+    return true;
   }
 
-  async #readTransactions(signatures: string[]) {
-    const response = await fetch(this.connection.rpcEndpoint, {
+  async #readTransaction(signature: string): Promise<RawTransaction | null> {
+    if (!this.#budget.take("getTransaction")) return null;
+    const response = await this.#budget.fetch(this.connection.rpcEndpoint, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify(
-        signatures.map((signature, id) => ({
-          jsonrpc: "2.0",
-          id,
-          method: "getTransaction",
-          params: [
-            signature,
-            {
-              encoding: "json",
-              commitment: "confirmed",
-              maxSupportedTransactionVersion: NEWEST_TRANSACTION_VERSION,
-            },
-          ],
-        })),
-      ),
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "getTransaction",
+        params: [
+          signature,
+          {
+            encoding: "json",
+            commitment: "confirmed",
+            maxSupportedTransactionVersion: NEWEST_TRANSACTION_VERSION,
+          },
+        ],
+      }),
     });
-    if (!response.ok) throw new Error(`The RPC answered ${response.status}`);
-    const answers: { id: number; result?: RawTransaction | null }[] = await response.json();
-    return signatures.map((_, id) => {
-      const transaction = answers.find((answer) => answer.id === id)?.result;
-      if (!transaction) throw new Error("A confirmed transaction is not readable yet");
-      return transaction;
-    });
+    if (!response.ok) return null;
+    const answer: { result?: RawTransaction | null } = await response.json();
+    return answer.result ?? null;
   }
 
-  #swapsIn({ meta, transaction }: RawTransaction, signature: string, pool: string): Swap[] {
+  #swapsIn({ meta, transaction }: RawTransaction, signature: string) {
     const { accountKeys } = transaction.message;
     const { writable = [], readonly = [] } = meta.loadedAddresses ?? {};
     const keys = [...accountKeys, ...writable, ...readonly];
@@ -175,11 +213,11 @@ export class ChainReader {
         const event = this.program.coder.events.decode(bytes.toString("base64"));
         if (event?.name !== "evtSwap2") return [];
         const swap: SwapEvent = event.data;
-        if (swap.pool.toBase58() !== pool) return [];
         const isBuy = swap.tradeDirection === 1;
         const { includedFeeInputAmount: paid, outputAmount: received } = swap.swapResult;
         return [
           {
+            pool: swap.pool.toBase58(),
             signature,
             trader: accountKeys[0],
             isBuy,
