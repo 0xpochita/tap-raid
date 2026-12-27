@@ -1,13 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import {
-  TARGET_USD,
-  feeAt,
-  minimumTokens,
-  raisedAfterSelling,
-  rowCosts,
-  tokensBetween,
-} from "../domain/curve.ts";
+import { createCurve, feeAt, mainCurve, miniBoss } from "../domain/curve.ts";
 import { LARGEST_TAP, Raid, readTapAmount, tapSizes } from "../domain/raid.ts";
 import { CROWD_SIZE, Crowd, seededRandom } from "./crowd.ts";
 import { COPY_LIMIT, PLAYER, RaidSession } from "./raid-session.ts";
@@ -17,7 +10,7 @@ const near = (actual: number, expected: number, tolerance: number) =>
 
 test("row costs match the reference curve", () => {
   const expected = [13, 14, 15, 65, 17, 19, 20, 86, 23, 25, 27, 115, 31, 33, 36, 306];
-  rowCosts.forEach((cost, row) => near(cost, expected[row], 0.51));
+  mainCurve.rowCosts.forEach((cost, row) => near(cost, expected[row], 0.51));
 });
 
 test("box minimums match the full raid reference table", () => {
@@ -31,14 +24,14 @@ test("box minimums match the full raid reference table", () => {
   ];
   for (const [row, values] of reference) {
     values.forEach((value, index) => {
-      const minimum = minimumTokens(row - 1, feeAt(steps[index], 60)) / 1e6;
+      const minimum = mainCurve.minimumTokens(row - 1, feeAt(steps[index], 60)) / 1e6;
       near(minimum, value, 0.006);
     });
   }
 });
 
 test("selling reverses buying across rows", () => {
-  near(raisedAfterSelling(500, tokensBetween(40, 500)), 40, 1e-6);
+  near(mainCurve.raisedAfterSelling(500, mainCurve.tokensBetween(40, 500)), 40, 1e-6);
 });
 
 test("buying and selling at second zero returns about 64 cents", () => {
@@ -73,7 +66,7 @@ test("simulated quick raids end in two to four minutes", () => {
       crowd.act(raid, 0.05);
       raid.advance(0.05);
     }
-    assert.equal(raid.raised, TARGET_USD);
+    assert.equal(raid.raised, mainCurve.target);
     assert.ok(raid.elapsed >= 120 && raid.elapsed <= 240, `${raid.elapsed}s`);
     assert.ok(raid.bestChain >= 3, `chain ${raid.bestChain}`);
   }
@@ -171,7 +164,7 @@ test("a tap of any size keeps its minimum and stops at the end of its row", () =
       assert.ok(tap.tokens >= tap.minimum * tap.spent * (1 - 1e-9));
       near(cash - raid.wallets[0].cash, tap.spent, 1e-6);
     }
-    near(raid.raised, TARGET_USD, 1e-6);
+    near(raid.raised, mainCurve.target, 1e-6);
   }
 });
 
@@ -199,4 +192,21 @@ test("a raid refuses amounts outside the limits and takes no money", () => {
   }
   assert.equal(raid.wallets[0].cash, 500);
   assert.equal(raid.taps.length, 0);
+});
+
+test("the mini boss is the main boss at a tenth of the size", () => {
+  const mini = createCurve(miniBoss);
+  mini.rowCosts.forEach((cost, row) => near(cost * 10, mainCurve.rowCosts[row], 1e-9));
+  near(mini.valueAt(0), 30, 1e-9);
+  near(mini.rowTopValue(15), 300, 1e-9);
+  near(mini.tokensBetween(0, 10), mainCurve.tokensBetween(0, 100), 1e-3);
+});
+
+test("a mini boss can be beaten with taps of any size", () => {
+  for (const size of tapSizes) {
+    const raid = new Raid([500], createCurve(miniBoss));
+    while (!raid.isDefeated) assert.equal(raid.tap(0, raid.row, raid.column, size), "strike");
+    near(raid.raised, miniBoss.target, 1e-6);
+    assert.ok(raid.taps.every(({ tokens, spent, minimum }) => tokens >= minimum * spent * (1 - 1e-9)));
+  }
 });

@@ -1,8 +1,8 @@
 import type { Coin } from "../domain/coin.ts";
-import { ROWS, TARGET_USD, rowTopValue, valueAt } from "../domain/curve.ts";
+import { ROWS, mainCurve } from "../domain/curve.ts";
 import { RaidSession } from "./raid-session.ts";
 
-const START_VALUE = valueAt(0);
+const START_VALUE = mainCurve.valueAt(0);
 
 export type CoinIdentity = Pick<
   Coin,
@@ -11,14 +11,14 @@ export type CoinIdentity = Pick<
 
 export function describeCoin(identity: CoinIdentity): Coin {
   const { raid } = new RaidSession(identity.seed, identity.startedSeconds);
-  const marketCap = raid.isDefeated ? rowTopValue(ROWS - 1) : valueAt(raid.raised);
+  const marketCap = raid.isDefeated ? mainCurve.rowTopValue(ROWS - 1) : mainCurve.valueAt(raid.raised);
   return {
     ...identity,
     marketCap,
     volume: raid.volume,
     holders: raid.wallets.filter((wallet) => wallet.tokens > 0).length,
     change: marketCap / START_VALUE - 1,
-    health: 1 - raid.raised / TARGET_USD,
+    health: 1 - raid.raised / mainCurve.target,
     row: raid.row + 1,
     fee: raid.fee,
     isGraduated: raid.isDefeated,

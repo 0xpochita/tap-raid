@@ -1,56 +1,34 @@
 export const ROWS = 16;
-export const TARGET_USD = 844;
 export const COLUMN_SECONDS = 5;
 export const FEE_COLUMNS = 36;
 
 const SUPPLY = 1_000_000_000;
-const START_VALUE = 300;
-const END_VALUE = 3000;
 const START_FEE = 0.2;
 const END_FEE = 0.01;
-const SAFETY_CUT = 0.01;
-const ROW_WEIGHTS = [1, 1, 1, 4, 1, 1, 1, 4, 1, 1, 1, 4, 1, 1, 1, 8];
+export const ROW_WEIGHTS = [1, 1, 1, 4, 1, 1, 1, 4, 1, 1, 1, 4, 1, 1, 1, 8];
 
-const sqrtPrices = Array.from({ length: ROWS + 1 }, (_, row) =>
-  Math.sqrt((START_VALUE * (END_VALUE / START_VALUE) ** (row / ROWS)) / SUPPLY),
-);
-const relativeCosts = ROW_WEIGHTS.map(
-  (weight, row) => weight * (sqrtPrices[row + 1] - sqrtPrices[row]),
-);
-const liquidityUnit =
-  TARGET_USD / relativeCosts.reduce((total, cost) => total + cost, 0);
-const liquidity = ROW_WEIGHTS.map((weight) => weight * liquidityUnit);
+export type BossSize = {
+  startValue: number;
+  endValue: number;
+  target: number;
+  safetyCut: number;
+};
 
-export const rowCosts = relativeCosts.map((cost) => cost * liquidityUnit);
+export const mainBoss: BossSize = {
+  startValue: 300,
+  endValue: 3000,
+  target: 844,
+  safetyCut: 0.01,
+};
 
-const rowStarts = rowCosts.map((_, row) =>
-  rowCosts.slice(0, row).reduce((total, cost) => total + cost, 0),
-);
-
-export const rowEnd = (row: number) => rowStarts[row] + rowCosts[row];
+export const miniBoss: BossSize = {
+  startValue: 30,
+  endValue: 300,
+  target: 84.4,
+  safetyCut: 0.06,
+};
 
 export const isArmoured = (row: number) => ROW_WEIGHTS[row] > 1;
-
-export const rowAt = (raised: number) =>
-  Math.max(
-    0,
-    rowStarts.findLastIndex((start) => raised >= start),
-  );
-
-export function positionAt(raised: number) {
-  const row = rowAt(raised);
-  return row + Math.min(1, (raised - rowStarts[row]) / rowCosts[row]);
-}
-
-const sqrtPriceAt = (raised: number, row: number) =>
-  sqrtPrices[row] + (raised - rowStarts[row]) / liquidity[row];
-
-export const priceAt = (raised: number) =>
-  sqrtPriceAt(raised, rowAt(raised)) ** 2;
-
-export const valueAt = (raised: number) => priceAt(raised) * SUPPLY;
-
-export const rowTopValue = (row: number) => sqrtPrices[row + 1] ** 2 * SUPPLY;
 
 export const columnAt = (seconds: number) =>
   Math.floor(seconds / COLUMN_SECONDS);
@@ -58,31 +36,102 @@ export const columnAt = (seconds: number) =>
 export const feeAt = (column: number, columns = FEE_COLUMNS) =>
   START_FEE * (END_FEE / START_FEE) ** (Math.min(column, columns) / columns);
 
-export const minimumTokens = (row: number, fee: number) =>
-  ((1 - fee) / sqrtPrices[row + 1] ** 2) * (1 - SAFETY_CUT);
+type Purchase = { raised: number; fee: number; amount: number; minimum: number };
 
-export function tokensBetween(from: number, to: number) {
-  let tokens = 0;
-  for (let row = rowAt(from); row < ROWS && rowStarts[row] < to; row++) {
-    const low = sqrtPriceAt(Math.max(from, rowStarts[row]), row);
-    const high = sqrtPriceAt(Math.min(to, rowStarts[row] + rowCosts[row]), row);
-    tokens += liquidity[row] * (1 / low - 1 / high);
+export function createCurve(size: BossSize) {
+  const { startValue, endValue, target, safetyCut } = size;
+  const sqrtPrices = Array.from({ length: ROWS + 1 }, (_, row) =>
+    Math.sqrt((startValue * (endValue / startValue) ** (row / ROWS)) / SUPPLY),
+  );
+  const relativeCosts = ROW_WEIGHTS.map(
+    (weight, row) => weight * (sqrtPrices[row + 1] - sqrtPrices[row]),
+  );
+  const liquidityUnit = target / relativeCosts.reduce((total, cost) => total + cost, 0);
+  const liquidity = ROW_WEIGHTS.map((weight) => weight * liquidityUnit);
+  const rowCosts = relativeCosts.map((cost) => cost * liquidityUnit);
+  const rowStarts = rowCosts.map((_, row) =>
+    rowCosts.slice(0, row).reduce((total, cost) => total + cost, 0),
+  );
+
+  const rowEnd = (row: number) => rowStarts[row] + rowCosts[row];
+
+  const rowAt = (raised: number) =>
+    Math.max(
+      0,
+      rowStarts.findLastIndex((start) => raised >= start),
+    );
+
+  function positionAt(raised: number) {
+    const row = rowAt(raised);
+    return row + Math.min(1, (raised - rowStarts[row]) / rowCosts[row]);
   }
-  return tokens;
-}
 
-export function raisedAfterSelling(raised: number, tokens: number) {
-  let left = tokens;
-  let level = raised;
-  for (let row = rowAt(raised); row >= 0; row--) {
-    const current = sqrtPriceAt(level, row);
-    const available = liquidity[row] * (1 / sqrtPrices[row] - 1 / current);
-    if (left <= available) {
-      const next = 1 / (1 / current + left / liquidity[row]);
-      return rowStarts[row] + liquidity[row] * (next - sqrtPrices[row]);
+  const sqrtPriceAt = (raised: number, row: number) =>
+    sqrtPrices[row] + (raised - rowStarts[row]) / liquidity[row];
+
+  const priceAt = (raised: number) => sqrtPriceAt(raised, rowAt(raised)) ** 2;
+
+  const valueAt = (raised: number) => priceAt(raised) * SUPPLY;
+
+  const rowTopValue = (row: number) => sqrtPrices[row + 1] ** 2 * SUPPLY;
+
+  const minimumTokens = (row: number, fee: number) =>
+    ((1 - fee) / sqrtPrices[row + 1] ** 2) * (1 - safetyCut);
+
+  function tokensBetween(from: number, to: number) {
+    let tokens = 0;
+    for (let row = rowAt(from); row < ROWS && rowStarts[row] < to; row++) {
+      const low = sqrtPriceAt(Math.max(from, rowStarts[row]), row);
+      const high = sqrtPriceAt(Math.min(to, rowEnd(row)), row);
+      tokens += liquidity[row] * (1 / low - 1 / high);
     }
-    left -= available;
-    level = rowStarts[row];
+    return tokens;
   }
-  return 0;
+
+  function fill({ raised, fee, amount, minimum }: Purchase) {
+    const fillUpTo = (next: number) => ({
+      next,
+      spent: Math.min(amount, (next - raised) / (1 - fee)),
+      tokens: tokensBetween(raised, next),
+    });
+    const full = fillUpTo(Math.min(target, raised + amount * (1 - fee)));
+    const keepsMinimum = full.tokens >= minimum * full.spent;
+    return keepsMinimum ? full : fillUpTo(rowEnd(rowAt(raised)));
+  }
+
+  function raisedAfterSelling(raised: number, tokens: number) {
+    let left = tokens;
+    let level = raised;
+    for (let row = rowAt(raised); row >= 0; row--) {
+      const current = sqrtPriceAt(level, row);
+      const available = liquidity[row] * (1 / sqrtPrices[row] - 1 / current);
+      if (left <= available) {
+        const next = 1 / (1 / current + left / liquidity[row]);
+        return rowStarts[row] + liquidity[row] * (next - sqrtPrices[row]);
+      }
+      left -= available;
+      level = rowStarts[row];
+    }
+    return 0;
+  }
+
+  return {
+    size,
+    target,
+    rowCosts,
+    rowEnd,
+    rowAt,
+    positionAt,
+    priceAt,
+    valueAt,
+    rowTopValue,
+    minimumTokens,
+    tokensBetween,
+    fill,
+    raisedAfterSelling,
+  };
 }
+
+export type Curve = ReturnType<typeof createCurve>;
+
+export const mainCurve = createCurve(mainBoss);

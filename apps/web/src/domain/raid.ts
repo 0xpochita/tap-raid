@@ -1,17 +1,5 @@
-import {
-  COLUMN_SECONDS,
-  TARGET_USD,
-  columnAt,
-  feeAt,
-  isArmoured,
-  minimumTokens,
-  positionAt,
-  priceAt,
-  raisedAfterSelling,
-  rowAt,
-  rowEnd,
-  tokensBetween,
-} from "./curve.ts";
+import { COLUMN_SECONDS, columnAt, feeAt, isArmoured, mainCurve } from "./curve.ts";
+import type { Curve } from "./curve.ts";
 
 export const tapSizes = [1, 2, 5, 10, 25];
 export const SMALLEST_TAP = 1;
@@ -68,10 +56,12 @@ export class Raid {
   readonly taps: Tap[] = [];
   readonly trail: { time: number; position: number }[] = [];
   readonly wallets: Wallet[];
+  readonly curve: Curve;
   #lastTrapAt = -Infinity;
   #highestRow = 0;
 
-  constructor(balances: number[]) {
+  constructor(balances: number[], curve = mainCurve) {
+    this.curve = curve;
     this.wallets = balances.map((cash) => ({
       cash,
       tokens: 0,
@@ -82,7 +72,7 @@ export class Raid {
   }
 
   get row() {
-    return rowAt(this.raised);
+    return this.curve.rowAt(this.raised);
   }
 
   get column() {
@@ -94,15 +84,15 @@ export class Raid {
   }
 
   get position() {
-    return positionAt(this.raised);
+    return this.curve.positionAt(this.raised);
   }
 
   get price() {
-    return priceAt(this.raised);
+    return this.curve.priceAt(this.raised);
   }
 
   get isDefeated() {
-    return TARGET_USD - this.raised < DUST_USD;
+    return this.curve.target - this.raised < DUST_USD;
   }
 
   tap(
@@ -124,7 +114,7 @@ export class Raid {
       isTrap: !isStrike,
       status: "waiting",
       amount,
-      minimum: minimumTokens(row, feeAt(column)),
+      minimum: this.curve.minimumTokens(row, feeAt(column)),
       spent: 0,
       tokens: 0,
       placedAt: this.elapsed,
@@ -152,7 +142,7 @@ export class Raid {
     const wallet = this.wallets[trader];
     const tokens = wallet.tokens * share;
     if (this.isDefeated || tokens <= 0) return 0;
-    const next = raisedAfterSelling(this.raised, tokens);
+    const next = this.curve.raisedAfterSelling(this.raised, tokens);
     const received = (this.raised - next) * (1 - this.fee);
     this.raised = next;
     this.volume += received;
@@ -199,7 +189,12 @@ export class Raid {
   }
 
   #buy(tap: Tap) {
-    const { next, spent, tokens } = this.#fill(tap);
+    const { next, spent, tokens } = this.curve.fill({
+      raised: this.raised,
+      fee: this.fee,
+      amount: tap.amount,
+      minimum: tap.minimum,
+    });
     const wallet = this.wallets[tap.trader];
     wallet.cash += tap.amount - spent;
     wallet.spent += spent;
@@ -212,17 +207,6 @@ export class Raid {
     tap.status = "hit";
     tap.settledAt = this.elapsed;
     this.#recordBrokenRows();
-  }
-
-  #fill({ amount, minimum }: Tap) {
-    const fillUpTo = (next: number) => ({
-      next,
-      spent: Math.min(amount, (next - this.raised) / (1 - this.fee)),
-      tokens: tokensBetween(this.raised, next),
-    });
-    const full = fillUpTo(Math.min(TARGET_USD, this.raised + amount * (1 - this.fee)));
-    const keepsMinimum = full.tokens >= minimum * full.spent;
-    return keepsMinimum ? full : fillUpTo(rowEnd(this.row));
   }
 
   #recordBrokenRows() {
@@ -241,6 +225,13 @@ export class Raid {
     tap.settledAt = this.elapsed;
   }
 }
+
+export type RaidView = Pick<
+  Raid,
+  | "curve" | "elapsed" | "raised" | "volume" | "chain" | "bestChain"
+  | "lastSaleAt" | "lastArmourBreakAt" | "taps" | "trail" | "wallets"
+  | "row" | "column" | "fee" | "position" | "price" | "isDefeated"
+>;
 
 export const secondsLeft = (elapsed: number, columns: number) =>
   Math.max(0, columns * COLUMN_SECONDS - elapsed);

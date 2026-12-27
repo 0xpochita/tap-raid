@@ -1,5 +1,5 @@
 import type { Victory } from "@/application/victory";
-import { COLUMN_SECONDS, ROWS, isArmoured, rowTopValue } from "@/domain/curve";
+import { COLUMN_SECONDS, ROWS, isArmoured, mainCurve } from "@/domain/curve";
 import { formatClock, formatUsd } from "../market/format";
 
 const LABEL_EVERY = 4;
@@ -71,7 +71,7 @@ export function BoxMap({ victory, time, onPick }: BoxMapProps) {
           <div aria-hidden className="w-12 text-right text-xs text-muted">
             {rows.map((row) => (
               <span key={row} className="block h-6">
-                {(row + 1) % LABEL_EVERY === 0 ? formatUsd(rowTopValue(row)) : ""}
+                {(row + 1) % LABEL_EVERY === 0 ? formatUsd(mainCurve.rowTopValue(row)) : ""}
               </span>
             ))}
           </div>

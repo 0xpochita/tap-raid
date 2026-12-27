@@ -1,6 +1,6 @@
 import { PLAYER } from "@/application/raid-session";
 import type { BossMood, RaidSession } from "@/application/raid-session";
-import { COLUMN_SECONDS, ROWS, TARGET_USD, columnAt, feeAt } from "@/domain/curve";
+import { COLUMN_SECONDS, ROWS, columnAt, feeAt } from "@/domain/curve";
 import type { Tap } from "@/domain/raid";
 import { pictureAt } from "./avatars";
 import { palette } from "./palette";
@@ -208,6 +208,7 @@ export function drawBoss(scene: BossScene) {
 
 export function drawSnowballs(scene: BossScene) {
   const { pen, bottom, left, family, isWide } = scene;
+  const { raid } = scene.session;
   const { x, size, floor } = placeBoss(scene);
   for (const { tap, age } of recentHits(scene)) {
     const isOwn = tap.trader === PLAYER;
@@ -252,7 +253,7 @@ export function drawSnowballs(scene: BossScene) {
     }
     if (isOwn) {
       const progress = sinceImpact / DAMAGE_SECONDS;
-      const damage = (tap.spent * (1 - feeAt(columnAt(tap.settledAt)))) / TARGET_USD;
+      const damage = (tap.spent * (1 - feeAt(columnAt(tap.settledAt)))) / raid.curve.target;
       pen.globalAlpha = 1 - progress ** 3;
       const text = `-${(damage * 100).toFixed(1)}% HP`;
       const middle = floor - size * (isWide ? 1.02 : 0.6) - progress * 24;

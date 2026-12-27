@@ -5,9 +5,6 @@ import {
   ROWS,
   feeAt,
   isArmoured,
-  minimumTokens,
-  rowTopValue,
-  valueAt,
 } from "@/domain/curve";
 import type { Tap } from "@/domain/raid";
 import { drawSnowfall } from "../snow/draw-snowfall";
@@ -200,7 +197,7 @@ export function drawBoard(pen: Pen, view: View, session: RaidSession) {
         ? 0.62
         : clamp(1 - (row - raid.row) * 0.05, 0.8, 1);
     write(
-      formatTokens(bought || minimumTokens(row, feeAt(column))),
+      formatTokens(bought || raid.curve.minimumTokens(row, feeAt(column))),
       left(column) + cellWidth - 9,
       bottom(row) - 11,
       { size: isWide ? 15 : 14, color, align: "right", outline: isSolid ? palette.red : palette.panel },
@@ -364,7 +361,7 @@ export function drawBoard(pen: Pen, view: View, session: RaidSession) {
     for (let row = lowestRow; row <= highestRow; row++) {
       const labelY = bottom(row + 1) + 4;
       if (labelY < view.controlsHeight) continue;
-      write(`$${Math.round(rowTopValue(row))}`, width - 8, labelY, {
+      write(`$${Math.round(raid.curve.rowTopValue(row))}`, width - 8, labelY, {
         size: 11, color: palette.muted, align: "right",
       });
     }
@@ -373,7 +370,7 @@ export function drawBoard(pen: Pen, view: View, session: RaidSession) {
     pen.beginPath();
     pen.roundRect(boardRight, y - 10, AXIS_WIDTH - 4, 20, 10);
     pen.fill();
-    write(`$${Math.round(valueAt(raid.raised))}`, boardRight + AXIS_WIDTH / 2 - 2, y + 4, {
+    write(`$${Math.round(raid.curve.valueAt(raid.raised))}`, boardRight + AXIS_WIDTH / 2 - 2, y + 4, {
       size: 11, weight: 500, color: palette.panel, align: "center",
     });
   };

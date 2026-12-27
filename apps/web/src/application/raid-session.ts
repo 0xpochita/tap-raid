@@ -1,4 +1,4 @@
-import { FEE_COLUMNS, ROWS, TARGET_USD, minimumTokens } from "../domain/curve.ts";
+import { FEE_COLUMNS, ROWS } from "../domain/curve.ts";
 import { LARGEST_TAP, Raid, SMALLEST_TAP, secondsLeft } from "../domain/raid.ts";
 import type { Tap, TapResult } from "../domain/raid.ts";
 import { CROWD_SIZE, Crowd, seededRandom } from "./crowd.ts";
@@ -318,11 +318,11 @@ export class RaidSession {
     const wallet = raid.wallets[PLAYER];
     return {
       mood: this.#mood(),
-      health: 1 - raid.raised / TARGET_USD,
+      health: 1 - raid.raised / raid.curve.target,
       row: raid.row + 1,
       fee: raid.fee,
       secondsLeft: secondsLeft(raid.elapsed, FEE_COLUMNS),
-      strikeMinimum: minimumTokens(raid.row, raid.fee),
+      strikeMinimum: raid.curve.minimumTokens(raid.row, raid.fee),
       chain: raid.chain,
       bestChain: raid.bestChain,
       size: this.#size,
