@@ -1,5 +1,5 @@
 import { encodeBase58 } from "./base58";
-import { fromBase64, toBase64 } from "./bytes";
+import { toBase64 } from "./bytes";
 
 const DATABASE = "tap-raid-devnet";
 const STORE = "wallet";
@@ -44,9 +44,9 @@ export async function walletAddress() {
   return encodeBase58(new Uint8Array(await crypto.subtle.exportKey("raw", publicKey)));
 }
 
-export async function signMessage(message: string) {
+export async function signBytes(message: Uint8Array<ArrayBuffer>) {
   const { privateKey } = await walletKeys();
   return toBase64(
-    new Uint8Array(await crypto.subtle.sign("Ed25519", privateKey, fromBase64(message))),
+    new Uint8Array(await crypto.subtle.sign("Ed25519", privateKey, message)),
   );
 }

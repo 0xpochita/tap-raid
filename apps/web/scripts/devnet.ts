@@ -3,6 +3,7 @@ import { parseArgs } from "node:util";
 import { NATIVE_MINT } from "@solana/spl-token";
 import { Connection, Keypair, LAMPORTS_PER_SOL, PublicKey } from "@solana/web3.js";
 import { miniBoss } from "../src/domain/curve.ts";
+import { pictureUri, pictures, readPicture } from "../src/domain/pictures.ts";
 import { readSecret } from "../src/infrastructure/meteora/devnet-settings.ts";
 import {
   buildConfig,
@@ -22,7 +23,7 @@ const usage = `pnpm devnet <step> [--send]
 
   wallet                 create a test wallet in apps/web/.env.local
   config                 create the raid config, paid in SOL
-  raid --symbol --name   start a raid, its clock runs at once
+  raid --symbol --name --picture   start a raid, its clock runs at once
   graduate --pool        move a won raid to DAMM v2
 
 Every step only simulates unless --send is given.`;
@@ -31,8 +32,9 @@ const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
     send: { type: "boolean", default: false },
-    symbol: { type: "string", default: "GIFT" },
-    name: { type: "string", default: "Stolen Gift" },
+    symbol: { type: "string", default: "CANE" },
+    name: { type: "string", default: "Candy Cane" },
+    picture: { type: "string", default: "cane" },
     pool: { type: "string" },
   },
 });
@@ -111,13 +113,15 @@ async function run(step: string) {
   const config = new PublicKey(needSetting("DEVNET_RAID_CONFIG", "config --send"));
   if (step === "raid") {
     const { name, symbol } = values;
+    const picture = readPicture(values.picture);
+    if (!picture) throw new Error(`Pick a picture: ${pictures.join(", ")}`);
     const launch = await buildPool(connection, payer, {
       config,
       quoteMint: NATIVE_MINT,
-      coin: { name, symbol, uri: "" },
+      coin: { name, symbol, uri: pictureUri(picture) },
     });
     const isSent = await execute(`start the $${symbol} raid`, launch);
-    if (isSent) console.log(`Play it at /devnet/${launch.pool.toBase58()}`);
+    if (isSent) console.log(`Play it at /raids/${launch.pool.toBase58()}`);
     return;
   }
 

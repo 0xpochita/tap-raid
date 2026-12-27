@@ -54,7 +54,7 @@ export type PoolState = VirtualPool["poolState"];
 export class ChainReader {
   readonly connection: Connection;
   readonly program: ReturnType<typeof createDbcProgram>;
-  #names = new Map<string, { name: string; symbol: string }>();
+  #names = new Map<string, { name: string; symbol: string; uri: string }>();
   #histories = new Map<string, { swaps: Swap[]; last?: string }>();
 
   constructor(connection: Connection) {
@@ -91,9 +91,11 @@ export class ChainReader {
     const known = this.#names.get(key);
     if (known) return known;
     const account = await this.connection.getAccountInfo(metadataAddress(mint));
-    if (!account) return { name: "Unnamed coin", symbol: "COIN" };
+    if (!account) return { name: "Unnamed coin", symbol: "COIN", uri: "" };
     const name = readText(account.data, NAME_OFFSET);
-    const described = { name: name.text, symbol: readText(account.data, name.end).text };
+    const symbol = readText(account.data, name.end);
+    const { text: uri } = readText(account.data, symbol.end);
+    const described = { name: name.text, symbol: symbol.text, uri };
     this.#names.set(key, described);
     return described;
   }

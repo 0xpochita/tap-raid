@@ -1,13 +1,11 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import {
   ComputeBudgetProgram,
-  Message,
   SendTransactionError,
   Transaction,
 } from "@solana/web3.js";
-import type { Connection, PublicKey } from "@solana/web3.js";
+import type { Connection, Keypair, PublicKey } from "@solana/web3.js";
 import type { Outcome, SignedOrder, UnsignedOrder } from "../../application/live-raid.ts";
-import { encodeBase58 } from "../base58.ts";
 
 const CONFIRM_ATTEMPTS = 40;
 const CONFIRM_PAUSE = 400;
@@ -44,9 +42,13 @@ export class SealedOrders {
     this.#key = createHash("sha256").update("tap-raid-order-seal").update(secret).digest();
   }
 
-  #sealOf = (message: Buffer) => createHmac("sha256", this.#key).update(message).digest();
+  #sealOf = (bytes: Buffer) => createHmac("sha256", this.#key).update(bytes).digest();
 
-  async prepare(transaction: Transaction, owner: PublicKey): Promise<UnsignedOrder> {
+  async prepare(
+    transaction: Transaction,
+    owner: PublicKey,
+    cosigners: Keypair[] = [],
+  ): Promise<UnsignedOrder> {
     const tip = Math.floor(Math.random() * LARGEST_TIP) + 1;
     transaction.instructions.unshift(
       ComputeBudgetProgram.setComputeUnitPrice({ microLamports: tip }),
@@ -55,26 +57,34 @@ export class SealedOrders {
     transaction.recentBlockhash = (
       await this.#connection.getLatestBlockhash("confirmed")
     ).blockhash;
-    const message = transaction.serializeMessage();
+    if (cosigners.length > 0) transaction.partialSign(...cosigners);
+    const bytes = transaction.serialize({ requireAllSignatures: false });
     return {
       status: "ready",
-      message: message.toString("base64"),
-      seal: this.#sealOf(message).toString("base64"),
+      transaction: bytes.toString("base64"),
+      seal: this.#sealOf(bytes).toString("base64"),
     };
   }
 
   async submit(order: SignedOrder): Promise<Outcome> {
-    const message = Buffer.from(order.message, "base64");
+    const bytes = Buffer.from(order.transaction, "base64");
     const seal = Buffer.from(order.seal, "base64");
-    const expected = this.#sealOf(message);
+    const expected = this.#sealOf(bytes);
     if (seal.length !== expected.length || !timingSafeEqual(seal, expected)) {
       return { status: "refused", reason: "failed" };
     }
-    const signature = encodeBase58(Buffer.from(order.signature, "base64"));
-    const transaction = Transaction.populate(Message.from(message), [signature]);
+    const transaction = Transaction.from(bytes);
+    const { feePayer } = transaction;
+    if (!feePayer) return { status: "refused", reason: "failed" };
+    transaction.addSignature(feePayer, Buffer.from(order.signature, "base64"));
     if (!transaction.verifySignatures()) return { status: "refused", reason: "failed" };
+    return this.send(transaction);
+  }
+
+  async send(transaction: Transaction): Promise<Outcome> {
+    let signature: string;
     try {
-      await this.#connection.sendRawTransaction(transaction.serialize(), {
+      signature = await this.#connection.sendRawTransaction(transaction.serialize(), {
         preflightCommitment: "confirmed",
       });
     } catch (error) {

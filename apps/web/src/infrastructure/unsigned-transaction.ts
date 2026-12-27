@@ -1,15 +1,16 @@
 const SIGNATURE_BYTES = 64;
-const ONE_SIGNATURE = 1;
 
-export const wrapMessage = (message: Uint8Array) =>
-  Uint8Array.from([ONE_SIGNATURE, ...new Uint8Array(SIGNATURE_BYTES), ...message]);
+const messageStart = (transaction: Uint8Array) => 1 + transaction[0] * SIGNATURE_BYTES;
 
-export function readSignature(signed: Uint8Array, message: Uint8Array) {
-  const start = 1 + SIGNATURE_BYTES;
-  const kept = signed.subarray(start);
+export const messageOf = (transaction: Uint8Array) =>
+  transaction.subarray(messageStart(transaction));
+
+export function readSignature(signed: Uint8Array, original: Uint8Array) {
+  const kept = messageOf(signed);
+  const message = messageOf(original);
   const isSameMessage =
-    signed[0] === ONE_SIGNATURE &&
+    signed[0] === original[0] &&
     kept.length === message.length &&
     kept.every((byte, index) => byte === message[index]);
-  return isSameMessage ? signed.slice(1, start) : null;
+  return isSameMessage ? signed.slice(1, 1 + SIGNATURE_BYTES) : null;
 }

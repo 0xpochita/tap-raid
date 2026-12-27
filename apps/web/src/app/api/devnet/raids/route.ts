@@ -1,7 +1,17 @@
-import { connection } from "next/server";
-import { respond } from "../respond";
+import { findLaunchProblem } from "@/domain/launch";
+import { readPicture } from "@/domain/pictures";
+import { BadRequestError, readFields, readOwner, readString, respond } from "../respond";
 
-export async function GET() {
-  await connection();
-  return respond((raids) => raids.list());
+export async function POST(request: Request) {
+  return respond(async (raids) => {
+    const fields = await readFields(request);
+    const name = readString(fields.name).trim();
+    const symbol = readString(fields.symbol);
+    const picture = readPicture(readString(fields.picture));
+    const taken = (await raids.list()).map((raid) => raid.symbol);
+    const problem = findLaunchProblem({ name, symbol }, taken);
+    if (problem) throw new BadRequestError(problem);
+    if (!picture) throw new BadRequestError("Pick one of the pictures");
+    return raids.launch(readOwner(fields), { name, symbol, picture });
+  });
 }

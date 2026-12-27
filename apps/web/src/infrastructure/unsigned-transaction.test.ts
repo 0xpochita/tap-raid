@@ -1,33 +1,37 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Keypair, SystemProgram, Transaction } from "@solana/web3.js";
-import { readSignature, wrapMessage } from "./unsigned-transaction.ts";
+import { messageOf, readSignature } from "./unsigned-transaction.ts";
 
 const owner = Keypair.generate();
-const transaction = new Transaction({
-  feePayer: owner.publicKey,
-  recentBlockhash: Keypair.generate().publicKey.toBase58(),
-}).add(
-  SystemProgram.transfer({
-    fromPubkey: owner.publicKey,
-    toPubkey: Keypair.generate().publicKey,
-    lamports: 1,
-  }),
-);
-const message = Uint8Array.from(transaction.serializeMessage());
+const mint = Keypair.generate();
 
-test("a wrapped message is a transaction a wallet can sign", () => {
-  const opened = Transaction.from(wrapMessage(message));
-  opened.sign(owner);
-  const signature = readSignature(Uint8Array.from(opened.serialize()), message);
+function prepare() {
+  const transaction = new Transaction({
+    feePayer: owner.publicKey,
+    recentBlockhash: Keypair.generate().publicKey.toBase58(),
+  }).add(
+    SystemProgram.createAccount({
+      fromPubkey: owner.publicKey,
+      newAccountPubkey: mint.publicKey,
+      lamports: 1,
+      space: 0,
+      programId: SystemProgram.programId,
+    }),
+  );
+  transaction.partialSign(mint);
+  return Uint8Array.from(transaction.serialize({ requireAllSignatures: false }));
+}
+
+test("the player's signature is read next to the server's own", () => {
+  const original = prepare();
+  const opened = Transaction.from(original);
+  assert.deepEqual(messageOf(original), Uint8Array.from(opened.serializeMessage()));
+  opened.partialSign(owner);
+  const signature = readSignature(Uint8Array.from(opened.serialize()), original);
   assert.deepEqual(signature, Uint8Array.from(opened.signature ?? []));
 });
 
 test("a transaction the wallet changed gives no signature", () => {
-  const changed = Transaction.from(wrapMessage(message));
-  changed.add(SystemProgram.transfer({
-    fromPubkey: owner.publicKey, toPubkey: owner.publicKey, lamports: 2,
-  }));
-  changed.sign(owner);
-  assert.equal(readSignature(Uint8Array.from(changed.serialize()), message), null);
+  assert.equal(readSignature(prepare(), prepare()), null);
 });

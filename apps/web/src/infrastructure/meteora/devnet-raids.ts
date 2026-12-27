@@ -1,3 +1,4 @@
+import { CpAmm, SwapMode as DammSwapMode, getCurrentPoint, getTokenProgram } from "@meteora-ag/cp-amm-sdk";
 import { DynamicBondingCurveClient, SwapMode } from "@meteora-ag/dynamic-bonding-curve-sdk";
 import type { PoolConfig } from "@meteora-ag/dynamic-bonding-curve-sdk";
 import { AccountLayout, NATIVE_MINT, getAssociatedTokenAddressSync } from "@solana/spl-token";
@@ -12,7 +13,7 @@ import {
 import BN from "bn.js";
 import type {
   LiveRaidState,
-  LiveRaidSummary,
+  LaunchOrder,
   Outcome,
   Refusal,
   SignedOrder,
@@ -21,16 +22,22 @@ import type {
 } from "../../application/live-raid.ts";
 import { columnAt, createCurve, miniBoss } from "../../domain/curve.ts";
 import { planTap } from "../../domain/live-tap.ts";
+import { picturePath, pictureUri, readPicture } from "../../domain/pictures.ts";
 import { ChainReader, toUnits } from "./chain-reader.ts";
 import type { PoolState } from "./chain-reader.ts";
+import { buildGraduation, buildPool } from "./launch.ts";
 import { assertNetwork } from "./networks.ts";
-import { TOKEN_DECIMALS } from "./raid-config.ts";
+import { QUOTE_DECIMALS, TOKEN_DECIMALS } from "./raid-config.ts";
 import { SealedOrders, confirm } from "./sealed-orders.ts";
 
 const STATE_LIFE = 900;
 const LIST_LIFE = 5_000;
 const UNIT = 10 ** TOKEN_DECIMALS;
 const SLIPPAGE_BPS = 100;
+const SOL_DECIMALS = QUOTE_DECIMALS.SOL;
+const DEFAULT_PICTURE = "gift";
+const LISTED_RAIDS = 24;
+const LAUNCH_COST_SOL = 0.02;
 const FEE_RESERVE_SOL = 0.005;
 const GIFT_SOL = 0.05;
 const ENOUGH_SOL = 0.02;
@@ -59,7 +66,9 @@ export class DevnetRaids {
   #configKey: PublicKey;
   #ready: Promise<{ config: PoolConfig }> | null = null;
   #states = new Map<string, Cached<LiveRaidState>>();
-  #list: Cached<LiveRaidSummary[]> | null = null;
+  #list: Cached<LiveRaidState[]> | null = null;
+  #finished = new Map<string, LiveRaidState>();
+  #graduations = new Map<string, Promise<Outcome>>();
   #gifts: number[] = [];
 
   constructor({ rpc, wallet, raidConfig }: DevnetSettings) {
@@ -90,7 +99,7 @@ export class DevnetRaids {
     createCurve({ ...miniBoss, target: toUnits(config.migrationQuoteThreshold, LAMPORTS_PER_SOL) });
 
   async #describe(address: PublicKey, pool: PoolState, config: PoolConfig) {
-    const { name, symbol } = await this.#reader.readName(pool.baseMint);
+    const { name, symbol, uri } = await this.#reader.readName(pool.baseMint);
     const target = toUnits(config.migrationQuoteThreshold, LAMPORTS_PER_SOL);
     const raised = Math.min(target, toUnits(pool.quoteReserve, LAMPORTS_PER_SOL));
     const isMigrated = Boolean(pool.isMigrated);
@@ -98,7 +107,7 @@ export class DevnetRaids {
       pool: address.toBase58(),
       name,
       symbol,
-      picture: `/coins/${symbol.toLowerCase()}.webp`,
+      picture: picturePath(readPicture(uri) ?? DEFAULT_PICTURE),
       startedAt: Number(pool.activationPoint.toString()),
       raised: isMigrated ? target : raised,
       target,
@@ -117,18 +126,22 @@ export class DevnetRaids {
   }
 
   async #readList() {
-    const { config } = await this.#prepare();
+    await this.#prepare();
     const pools = await this.#client.state.getPoolsByConfig(this.#configKey);
-    const raids = await Promise.all(
-      pools.map(({ publicKey, account }) =>
-        this.#describe(publicKey, account.poolState, config),
-      ),
-    );
-    return raids.sort((first, second) => second.startedAt - first.startedAt);
+    const newest = pools
+      .sort(
+        (first, second) =>
+          Number(second.account.poolState.activationPoint) -
+          Number(first.account.poolState.activationPoint),
+      )
+      .slice(0, LISTED_RAIDS);
+    return Promise.all(newest.map(({ publicKey }) => this.read(publicKey)));
   }
 
   read(pool: PublicKey) {
     const key = pool.toBase58();
+    const finished = this.#finished.get(key);
+    if (finished) return Promise.resolve(finished);
     const cached = this.#states.get(key);
     if (cached && Date.now() - cached.at < STATE_LIFE) return cached.value;
     const value = this.#readState(pool);
@@ -153,13 +166,15 @@ export class DevnetRaids {
       this.#reader.readSwaps(address),
     ]);
     const finished = Number(pool.finishCurveTimestamp.toString());
-    return {
+    const state = {
       ...summary,
       now,
       finishedAt: finished > 0 ? finished : null,
       normalPool: pool.isMigrated ? this.#reader.normalPoolOf(pool, config) : null,
       swaps,
     };
+    if (state.normalPool) this.#finished.set(state.pool, state);
+    return state;
   }
 
   async balance(owner: PublicKey) {
@@ -222,13 +237,12 @@ export class DevnetRaids {
     ]);
     if (!raid) return refuse("failed");
     const { pool, config, now, others } = raid;
-    if (pool.isMigrated || pool.quoteReserve.gte(config.migrationQuoteThreshold)) {
-      return refuse("over");
-    }
     const amountIn = others[0]
       ? new BN(AccountLayout.decode(others[0].data).amount.toString())
       : new BN(0);
     if (amountIn.isZero()) return refuse("nothing");
+    if (pool.isMigrated) return this.#sellOnNormalPool(owner, pool, config, amountIn);
+    if (pool.quoteReserve.gte(config.migrationQuoteThreshold)) return refuse("over");
     const swap = { swapBaseForQuote: true, swapMode: SwapMode.ExactIn, amountIn } as const;
     const { minimumAmountOut } = this.#client.pool.swapQuote2({
       virtualPool: { poolState: pool },
@@ -250,10 +264,105 @@ export class DevnetRaids {
     return this.#orders.prepare(transaction, owner);
   }
 
+  async #sellOnNormalPool(
+    owner: PublicKey,
+    pool: PoolState,
+    config: PoolConfig,
+    amountIn: BN,
+  ): Promise<UnsignedOrder> {
+    const address = new PublicKey(this.#reader.normalPoolOf(pool, config));
+    const market = new CpAmm(this.#connection);
+    const poolState = await market.fetchPoolState(address);
+    const isCoinA = poolState.tokenAMint.equals(pool.baseMint);
+    const swap = { swapMode: DammSwapMode.ExactIn, amountIn } as const;
+    const { minimumAmountOut } = market.getQuote2({
+      inputTokenMint: pool.baseMint,
+      slippage: SLIPPAGE_BPS,
+      currentPoint: await getCurrentPoint(this.#connection, poolState.activationType),
+      poolState,
+      tokenADecimal: isCoinA ? TOKEN_DECIMALS : SOL_DECIMALS,
+      tokenBDecimal: isCoinA ? SOL_DECIMALS : TOKEN_DECIMALS,
+      hasReferral: false,
+      ...swap,
+    });
+    if (!minimumAmountOut || minimumAmountOut.isZero()) return refuse("price");
+    const transaction = await market.swap2({
+      payer: owner,
+      pool: address,
+      inputTokenMint: pool.baseMint,
+      outputTokenMint: config.quoteMint,
+      tokenAMint: poolState.tokenAMint,
+      tokenBMint: poolState.tokenBMint,
+      tokenAVault: poolState.tokenAVault,
+      tokenBVault: poolState.tokenBVault,
+      tokenAProgram: getTokenProgram(poolState.tokenAFlag),
+      tokenBProgram: getTokenProgram(poolState.tokenBFlag),
+      referralTokenAccount: null,
+      minimumAmountOut,
+      ...swap,
+    });
+    return this.#orders.prepare(transaction, owner);
+  }
+
+  async holding(address: PublicKey, owner: PublicKey) {
+    const raid = await this.#readRaid(address);
+    if (!raid) throw new UnknownRaidError();
+    const account = await this.#connection.getAccountInfo(
+      getAssociatedTokenAddressSync(raid.pool.baseMint, owner),
+    );
+    return account ? toUnits(AccountLayout.decode(account.data).amount) : 0;
+  }
+
+  async launch(owner: PublicKey, { name, symbol, picture }: LaunchOrder) {
+    await this.#prepare();
+    const balance = await this.balance(owner);
+    if (balance < LAUNCH_COST_SOL) return { pool: "", order: refuse("no-cash") };
+    const launch = await buildPool(this.#connection, owner, {
+      config: this.#configKey,
+      quoteMint: NATIVE_MINT,
+      coin: { name, symbol, uri: pictureUri(picture) },
+    });
+    return {
+      pool: launch.pool.toBase58(),
+      order: await this.#orders.prepare(launch.transaction, owner, launch.signers),
+    };
+  }
+
+  graduate(address: PublicKey) {
+    const key = address.toBase58();
+    const running = this.#graduations.get(key);
+    if (running) return running;
+    const graduation = this.#graduate(address).finally(() => this.#graduations.delete(key));
+    this.#graduations.set(key, graduation);
+    return graduation;
+  }
+
+  async #graduate(address: PublicKey): Promise<Outcome> {
+    const raid = await this.#readRaid(address);
+    if (!raid) return refuse("failed");
+    if (raid.pool.isMigrated) return refuse("nothing");
+    if (raid.pool.quoteReserve.lt(raid.config.migrationQuoteThreshold)) return refuse("failed");
+    const payer = this.#wallet.publicKey;
+    const { transaction, signers } = await buildGraduation(this.#connection, payer, address);
+    transaction.feePayer = payer;
+    transaction.recentBlockhash = (
+      await this.#connection.getLatestBlockhash("confirmed")
+    ).blockhash;
+    transaction.sign(this.#wallet, ...signers);
+    const outcome = await this.#orders.send(transaction);
+    this.#forget();
+    return outcome;
+  }
+
+  #forget() {
+    this.#states.clear();
+    this.#list = null;
+  }
+
   async submit(order: SignedOrder): Promise<Outcome> {
     await this.#prepare();
     const outcome = await this.#orders.submit(order);
-    if (outcome.status === "done") this.#states.clear();
+    if (outcome.status === "done") this.#forget();
     return outcome;
   }
 

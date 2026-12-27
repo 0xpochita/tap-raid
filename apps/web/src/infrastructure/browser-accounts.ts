@@ -1,9 +1,9 @@
 import { LoginError, loggedOut } from "@/application/account";
 import type { Account, AccountGateway, AccountState } from "@/application/account";
 import { createBrowserStore } from "./browser-store";
-import { signMessage, walletAddress } from "./browser-wallet";
+import { signBytes, walletAddress } from "./browser-wallet";
 import { fromBase64, toBase64 } from "./bytes";
-import { readSignature, wrapMessage } from "./unsigned-transaction";
+import { messageOf, readSignature } from "./unsigned-transaction";
 import {
   connectWallet,
   disconnectWallet,
@@ -87,11 +87,11 @@ export const accounts: AccountGateway = {
     change({ account: null });
     if (wallet) await disconnectWallet(wallet);
   },
-  sign: async (message) => {
-    if (!connected) return signMessage(message);
-    const bytes = fromBase64(message);
+  sign: async (transaction) => {
+    const bytes = fromBase64(transaction);
+    if (!connected) return signBytes(messageOf(bytes).slice());
     const { wallet, account } = connected;
-    const signed = await signWith(wallet, account, wrapMessage(bytes));
+    const signed = await signWith(wallet, account, bytes);
     const signature = readSignature(signed, bytes);
     if (!signature) throw new LoginError(`${wallet.name} changed the transaction`);
     return toBase64(signature);
