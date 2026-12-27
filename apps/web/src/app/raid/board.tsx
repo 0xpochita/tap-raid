@@ -1,14 +1,15 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
 import type { RaidSession } from "@/application/raid-session";
 import { ROWS } from "@/domain/curve";
-import { cellAt, drawBoard, followPrice } from "./draw-board";
+import { cellAt, createView } from "./draw-board";
 import type { View } from "./draw-board";
 import type { RaidSound } from "./raid-sound";
+import { useBoardCanvas } from "./use-board-canvas";
 
-const LONGEST_FRAME = 0.1;
+const CONTROLS_HEIGHT = 80;
 
 const moves: Record<string, [number, number]> = {
   ArrowUp: [1, 0],
@@ -21,55 +22,18 @@ type BoardProps = { session: RaidSession; sound: RaidSound };
 
 export function Board({ session, sound }: BoardProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const viewRef = useRef<View>({
-    width: 0,
-    height: 0,
-    camera: 0,
-    isStill: false,
-    pointer: null,
-    target: null,
-  });
+  const viewRef = useRef<View>(createView(session.raid.position, CONTROLS_HEIGHT));
 
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    const pen = canvas?.getContext("2d");
-    if (!canvas || !pen) return;
-    const view = viewRef.current;
-    const motion = matchMedia("(prefers-reduced-motion: reduce)");
-    view.camera = session.raid.position;
-
-    const resize = new ResizeObserver(() => {
-      view.width = canvas.clientWidth;
-      view.height = canvas.clientHeight;
-      canvas.width = view.width * devicePixelRatio;
-      canvas.height = view.height * devicePixelRatio;
-    });
-    resize.observe(canvas);
-
-    let last = performance.now();
-    let frame = requestAnimationFrame(function render(now) {
-      const seconds = Math.min(LONGEST_FRAME, (now - last) / 1000);
-      last = now;
+  const advance = useCallback(
+    (seconds: number, isStill: boolean) => {
       session.advance(seconds);
-      view.isStill = motion.matches;
-      sound.follow(session, view.isStill);
-      if (view.width > 0) {
-        followPrice(view, session.raid.position, seconds);
-        pen.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
-        if (view.pointer) {
-          const { x, y } = view.pointer;
-          view.target = cellAt(view, session.raid.elapsed, x, y);
-        }
-        drawBoard(pen, view, session);
-      }
-      frame = requestAnimationFrame(render);
-    });
-    return () => {
-      cancelAnimationFrame(frame);
-      resize.disconnect();
-      sound.close();
-    };
-  }, [session, sound]);
+      sound.follow(session, isStill);
+      return session;
+    },
+    [session, sound],
+  );
+  useBoardCanvas(canvasRef, viewRef, advance);
+  useEffect(() => () => sound.close(), [sound]);
 
   const pointerIn = (event: PointerEvent<HTMLCanvasElement>) => {
     const { left, top } = event.currentTarget.getBoundingClientRect();

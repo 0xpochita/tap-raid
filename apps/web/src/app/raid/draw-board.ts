@@ -25,7 +25,18 @@ export type View = {
   isStill: boolean;
   pointer: { x: number; y: number } | null;
   target: Cell | null;
+  controlsHeight: number;
 };
+
+export const createView = (camera: number, controlsHeight = 0): View => ({
+  width: 0,
+  height: 0,
+  camera,
+  isStill: false,
+  pointer: null,
+  target: null,
+  controlsHeight,
+});
 
 const WIDE = 640;
 const AXIS_WIDTH = 52;
@@ -35,7 +46,6 @@ const OUTCOME_SECONDS = 1.2;
 const SHAKE_SECONDS = 0.5;
 const TICK = 10;
 const QUIET_LINE = 0.35;
-const CONTROLS_HEIGHT = 80;
 const CAP_END = 80;
 const CAP_RATIO = 0.55;
 const SANTA_SIZE = 40;
@@ -348,7 +358,7 @@ export function drawBoard(pen: Pen, view: View, session: RaidSession) {
     pen.fillRect(boardRight, 0, AXIS_WIDTH, height);
     for (let row = lowestRow; row <= highestRow; row++) {
       const labelY = bottom(row + 1) + 4;
-      if (labelY < CONTROLS_HEIGHT) continue;
+      if (labelY < view.controlsHeight) continue;
       write(`$${Math.round(rowTopValue(row))}`, width - 8, labelY, {
         size: 11, color: palette.muted, align: "right",
       });

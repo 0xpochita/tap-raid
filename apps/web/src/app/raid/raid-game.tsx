@@ -8,6 +8,7 @@ import { PLAYER, PLAYER_CASH, RaidSession, formatCents } from "@/application/rai
 import type { Coin } from "@/domain/coin";
 import { ROWS } from "@/domain/curve";
 import { recordStore } from "@/infrastructure/browser-record-store";
+import { formatClock } from "../market/format";
 import { CoinLogo } from "../market/coin-logo";
 import { PoolBadge } from "../market/pool-badge";
 import { SnowCap } from "../snow/snow-cap";
@@ -23,11 +24,6 @@ import { TapSizePicker } from "./tap-size";
 
 const isTappable = (target: EventTarget) =>
   target instanceof Element && target.closest("button:enabled, canvas") !== null;
-
-const clock = (seconds: number) => {
-  const whole = Math.ceil(seconds);
-  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
-};
 
 const UPLOADED = "blob:";
 const UPLOADED_STAND_IN = "/coins/gift.webp";
@@ -122,7 +118,7 @@ export function RaidGame({ coin, onExit }: RaidGameProps) {
               <p>{Math.ceil(health * 100)}% HP</p>
               <p className="text-ink">Shield fee {(fee * 100).toFixed(1)}%</p>
               <p className="text-muted">
-                {snapshot.secondsLeft > 0 ? clock(snapshot.secondsLeft) : "Overtime"}
+                {snapshot.secondsLeft > 0 ? formatClock(Math.ceil(snapshot.secondsLeft)) : "Overtime"}
               </p>
             </div>
           </div>

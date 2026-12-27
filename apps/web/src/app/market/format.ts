@@ -21,3 +21,6 @@ export const percent = (share: number) => `${Math.round(share * 100)}%`;
 
 export const countOf = (count: number, one: string, many = `${one}s`) =>
   `${count} ${count === 1 ? one : many}`;
+
+export const formatClock = (seconds: number) =>
+  `${Math.floor(seconds / MINUTE)}:${String(Math.floor(seconds % MINUTE)).padStart(2, "0")}`;
