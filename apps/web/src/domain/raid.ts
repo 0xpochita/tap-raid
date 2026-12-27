@@ -43,6 +43,7 @@ export type TapResult = "strike" | "trap" | "cancelled" | "no-cash" | "closed";
 export class Raid {
   elapsed = 0;
   raised = 0;
+  volume = 0;
   chain = 0;
   bestChain = 0;
   lastSaleAt = -Infinity;
@@ -129,6 +130,7 @@ export class Raid {
     const next = raisedAfterSelling(this.raised, tokens);
     const received = (this.raised - next) * (1 - this.fee);
     this.raised = next;
+    this.volume += received;
     wallet.tokens -= tokens;
     wallet.cash += received;
     this.lastSaleAt = this.elapsed;
@@ -183,6 +185,7 @@ export class Raid {
     const wallet = this.wallets[tap.trader];
     wallet.cash += TAP_USD - spent;
     wallet.spent += spent;
+    this.volume += spent;
     wallet.tokens += tokens;
     wallet.hits += 1;
     this.raised = next;
