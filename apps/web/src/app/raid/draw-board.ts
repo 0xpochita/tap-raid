@@ -64,6 +64,10 @@ const TAG_ROOM = 64;
 const CHEER_SIZE = 64;
 const HOP_HEIGHT = 16;
 const CLOSING_SECONDS = 0.8;
+const COIN_SIZE = 17;
+const AXIS_TITLE = ["Market", "cap, SOL"];
+const AXIS_TITLE_LINE = 13;
+const AXIS_TITLE_GAP = 26;
 const CIRCLE = Math.PI * 2;
 
 const clamp = (value: number, low: number, high: number) =>
@@ -154,6 +158,8 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
   const lowestRow = Math.max(0, Math.floor(view.camera - reach));
   const highestRow = Math.min(ROWS - 1, Math.floor(view.camera + reach));
   const boardRight = width - AXIS_WIDTH;
+  const isCardBelow = view.controlsHeight > 0 && width < ROOMY;
+  const controlsBottom = isCardBelow ? CARD_HEIGHT : Math.max(0, view.controlsHeight - EDGE);
   const family = getComputedStyle(pen.canvas).fontFamily;
   const radius = isWide ? 11 : 9;
 
@@ -237,6 +243,9 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
     drawLine(palette.ink, 1, [right, y - TICK, right, base + TICK]);
   };
 
+  const isTarget = ({ row, column }: Cell) =>
+    view.target?.row === row && view.target.column === column;
+
   const drawValue = (row: number, column: number, own: Tap[]) => {
     const isSolid = own.length > 0;
     const bought = sumOf(own, (tap) => tap.tokens);
@@ -250,12 +259,20 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
     if (!isSolid) {
       pen.globalAlpha *= clamp(secondsOpen(column, raid.elapsed) / CLOSING_SECONDS, 0, 1);
     }
+    const text = formatTokens(
+      bought || raid.curve.minimumTokens(row, feeAt(column)) * raid.curve.stakes.lot,
+    );
     write(
-      formatTokens(bought || raid.curve.minimumTokens(row, feeAt(column)) * raid.curve.stakes.lot),
+      text,
       left(column) + cellWidth - 9,
       bottom(row) - 11,
       { size: isWide ? 15 : 14, color, align: "right", outline: isSolid ? palette.red : palette.panel },
     );
+    const coin = isTarget({ row, column }) && !isSolid ? pictureAt(session.picture) : null;
+    if (coin) {
+      const x = left(column) + cellWidth - 14 - pen.measureText(text).width - COIN_SIZE;
+      pen.drawImage(coin, x, bottom(row) - 25, COIN_SIZE, COIN_SIZE);
+    }
     pen.globalAlpha = 1;
   };
 
@@ -272,6 +289,19 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
       naturalWidth - CAP_END, 0, CAP_END, naturalHeight,
       x - 3 + half, top, half, capHeight,
     );
+  };
+
+  const drawCancelMark = (x: number, y: number) => {
+    const arm = radius * 0.4;
+    pen.fillStyle = palette.panel;
+    pen.beginPath();
+    pen.arc(x, y, radius, 0, CIRCLE);
+    pen.strokeStyle = palette.red;
+    pen.lineWidth = 3;
+    pen.stroke();
+    pen.fill();
+    drawLine(palette.red, 1, [x - arm, y - arm, x + arm, y + arm]);
+    drawLine(palette.red, 1, [x - arm, y + arm, x + arm, y - arm]);
   };
 
   const drawOwnTile = (own: Tap[], others: number) => {
@@ -294,6 +324,9 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
     pen.font = `500 ${stakeSize}px ${family}`;
     const stakeEnd = 11 + pen.measureText(stake).width;
     const avatarX = cellWidth - radius - 11;
+    const canCancel = own.some(
+      (tap) => tap.status === "waiting" && tap.column > raid.column && tap.touchedAt === Infinity,
+    );
     if (stakeEnd < avatarX - radius * HAT_REACH) {
       drawAvatar(pen, session.avatarOf(PLAYER), {
         x: x + avatarX,
@@ -309,6 +342,7 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
       });
     }
     labels.push(() => {
+      if (canCancel && isTarget({ row, column })) drawCancelMark(x + cellWidth - 5, y + 5);
       write(stake, x + 11, y + 32, {
         size: stakeSize, weight: 500, color: palette.panel, outline: palette.red,
       });
@@ -401,6 +435,7 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
     if (tap.status === "hit") {
       drawGiftTag(pen, {
         text: `+${formatTokens(tap.tokens)}`,
+        coin: pictureAt(session.picture),
         x: clamp(x, TAG_ROOM, boardRight - TAG_ROOM),
         y: y - 44,
         size: isWide ? 22 : 18,
@@ -431,7 +466,7 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
   };
 
   const drawOpening = (tap: Tap) => {
-    if (view.isStill) return;
+    if (view.isStill || raid.isDefeated) return;
     const isOwn = tap.trader === PLAYER;
     drawPresentBurst(pen, {
       x: left(tap.column) + cellWidth / 2,
@@ -446,9 +481,13 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
   const drawAxis = () => {
     pen.fillStyle = palette.snow;
     pen.fillRect(boardRight, 0, AXIS_WIDTH, height);
+    const titleTop = controlsBottom + AXIS_TITLE_GAP;
+    AXIS_TITLE.forEach((line, index) =>
+      write(line, width - 8, titleTop + index * AXIS_TITLE_LINE, { size: 11, align: "right" }),
+    );
     for (let row = lowestRow; row <= highestRow; row++) {
       const labelY = bottom(row + 1) + 4;
-      if (labelY < view.controlsHeight) continue;
+      if (labelY < titleTop + AXIS_TITLE_GAP + AXIS_TITLE_LINE) continue;
       write(formatValue(raid.curve.rowTopValue(row), raid.curve.stakes.unit), width - 8, labelY, {
         size: 11, color: palette.muted, align: "right",
       });
@@ -468,7 +507,7 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
     session,
     width: boardRight,
     height,
-    ceiling: view.controlsHeight > 0 && width < ROOMY ? CARD_HEIGHT : EDGE,
+    ceiling: isCardBelow ? CARD_HEIGHT : EDGE,
     cellHeight,
     isWide,
     isStill: view.isStill,

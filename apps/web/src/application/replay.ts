@@ -36,6 +36,10 @@ export class RaidReplay implements BoardScene {
     return moodOf(this.raid);
   }
 
+  get picture() {
+    return this.#state.picture;
+  }
+
   avatarOf = (trader: number) => avatarFor(this.raid.traders[trader]);
 
   isSpotlit = () => false;

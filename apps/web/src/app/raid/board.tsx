@@ -65,7 +65,7 @@ export function Board({ session, sound }: BoardProps) {
       ref={canvasRef}
       tabIndex={0}
       role="application"
-      aria-label="Raid board. Rows are price, columns are time. Use arrow keys to pick a box and Enter to tap it."
+      aria-label="Raid board. Rows are price, columns are time. Use arrow keys to pick a box and Enter to tap it. Tap your own box again to cancel it."
       className="absolute inset-0 size-full cursor-pointer touch-none font-sans outline-offset-[-3px] focus-visible:outline-2 focus-visible:outline-ink"
       onPointerDown={(event) => {
         const { x, y } = pointerIn(event);

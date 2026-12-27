@@ -106,13 +106,14 @@ Replace it with a database adapter when raids must persist.
 - Every tap buys the coin of its raid, paid in SOL or USDC. There is no play token to buy first.
 - A Meteora pool takes one quote token, so a raid has one unit. Devnet raids are in SOL. `Stakes`
   holds the unit, presets and limits. `mainBoss` is the planned USDC raid for mainnet.
-- Boxes show the minimum per `lot`, 0.001 SOL on devnet.
+- Boxes show the least coins per `lot`, 0.001 SOL on devnet. The coin's logo marks coin amounts; the
+  right axis is the market cap in SOL and says so.
 
 ## Social trading
 
 - Boxes open two columns ahead of Santa, so there is room between him and the first box. The empty
   columns cannot be tapped; Strike is the only way to buy at once.
-- Tapping an open box always trades. Profiles open from the raiders button or a past box.
+- Tapping an open box sets a trap; tapping it again before Santa touches it cancels it, never adds. Profiles open from the raiders button or a past box.
 - Show skill, never wealth: rank by hits, and show no balances or amounts spent for other people.
 - Raiders are wallets. Show a shortened address, never a guessed identity.
 

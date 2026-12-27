@@ -79,6 +79,10 @@ export class LiveRaidSession implements RaidControls {
     return moodOf(this.raid);
   }
 
+  get picture() {
+    return this.#state.picture;
+  }
+
   isSpotlit = (trader: number) => this.#desk.isFollowing(trader);
 
   avatarOf = (trader: number) =>
@@ -130,6 +134,13 @@ export class LiveRaidSession implements RaidControls {
   }
 
   tap(row: number, column: number) {
+    const placed = this.#traps().filter(
+      (trap) => trap.row === row && trap.column === column && trap.touchedAt === Infinity,
+    );
+    if (placed.length > 0) {
+      for (const trap of placed) this.#remove(trap);
+      return this.#announce(`Trap removed. ${formatSol(this.#sum(placed))} is back`);
+    }
     if (column < firstOpenColumn(this.raid.elapsed)) {
       return this.#announce("Too close to Santa. Tap a box further ahead, or strike");
     }
@@ -170,7 +181,7 @@ export class LiveRaidSession implements RaidControls {
     this.#announce(
       isStrike
         ? `Strike sent with ${formatSol(amount)}`
-        : `${formatSol(amount)} trap set. Keep this page open`,
+        : `${formatSol(amount)} trap set. Tap it again to cancel`,
     );
   }
 

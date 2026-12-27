@@ -16,6 +16,7 @@ type Present = {
 
 type GiftTag = {
   text: string;
+  coin: HTMLImageElement | null;
   x: number;
   y: number;
   size: number;
@@ -221,7 +222,7 @@ function popScale(age: number, lasts: number) {
 }
 
 export function drawGiftTag(pen: Pen, tag: GiftTag) {
-  const { text, x, y, size, age, lasts, isStill, family } = tag;
+  const { text, coin, x, y, size, age, lasts, isStill, family } = tag;
   const scale = isStill ? 1 : popScale(age, lasts);
   const swing = isStill ? 0 : Math.sin(age * 9) * 0.2 * Math.exp(-age * 1.4);
   pen.save();
@@ -231,7 +232,10 @@ export function drawGiftTag(pen: Pen, tag: GiftTag) {
   pen.font = `500 ${size}px ${family}`;
   pen.textAlign = "center";
   pen.lineJoin = "round";
-  const half = pen.measureText(text).width / 2 + size * 0.6;
+  const coinSize = coin ? size * 1.05 : 0;
+  const coinRoom = coin ? coinSize + size * 0.25 : 0;
+  const textWidth = pen.measureText(text).width;
+  const half = (textWidth + coinRoom) / 2 + size * 0.6;
   const height = size * 2.05;
   const corner = size * 0.55;
 
@@ -261,6 +265,10 @@ export function drawGiftTag(pen: Pen, tag: GiftTag) {
   pen.arc(0, TAG_STRING + size * 0.38, 3, 0, CIRCLE);
   pen.fillStyle = palette.red;
   pen.fill();
-  pen.fillText(text, 0, TAG_STRING + height - size * 0.45);
+  const base = TAG_STRING + height - size * 0.45;
+  pen.fillText(text, coinRoom / 2, base);
+  if (coin) {
+    pen.drawImage(coin, -(textWidth + coinRoom) / 2, base - coinSize * 0.86, coinSize, coinSize);
+  }
   pen.restore();
 }

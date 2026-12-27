@@ -43,7 +43,7 @@ export const raidTour: TourStep[] = [
   {
     target: "board",
     title: "Set a trap for later",
-    text: "Tap a box ahead of Santa, on his row or higher up. If he touches it, you buy. If not, nothing is spent. Keep this page open.",
+    text: "Tap a box ahead of Santa, on his row or higher up. If he touches it, you buy. If not, nothing is spent. Tap it again to cancel. Keep this page open.",
   },
   {
     target: "boss",

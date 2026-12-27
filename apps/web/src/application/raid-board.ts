@@ -29,6 +29,7 @@ export function moodOf(raid: RaidView): BossMood {
 export type BoardScene = {
   readonly raid: RaidView;
   readonly mood: BossMood;
+  readonly picture: string;
   avatarOf(trader: number): number;
   isSpotlit(trader: number): boolean;
 };
