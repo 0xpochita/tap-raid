@@ -23,8 +23,11 @@ SDK on 2026-12-27:
 | Raise target, main boss | 843.834 | 844 |
 | First $1 at a 20% fee | 2.654483M tokens | 2.654486M tokens |
 
-Keep a test that compares both. On a live pool the chain decides: use the SDK quote for
-`minimumAmountOut`, never the domain number.
+Keep a test that compares both.
+
+On a live pool, send the number shown on the box as `minimumAmountOut`: it is the promise made to the
+player. Take a fresh SDK quote first, and send nothing when the quote is below that number. The safety
+cut is 1% for the main boss and 6% for the mini boss.
 
 ## Curve
 
@@ -157,11 +160,14 @@ Rules for the tabs:
 | Boss health | `1 - quoteReserve / migrationQuoteThreshold` |
 | Row | Position of the pool's square root price between the curve points |
 | Shield fee | Fee scheduler at `getCurrentPoint` |
-| Strike | `swap2` with `PartialFill` and the quoted minimum |
+| Strike | `swap2` with `PartialFill` and the box minimum |
 | Trap | Held in the open page. Send only when row and column both match, after a fresh read |
 | Sell all | `swap2` with `swapBaseForQuote: true` for the full balance |
 | Boss down | `isReady`, then `isMigrated` |
 | Finished coin | DAMM v2 pool from `readProgress` |
+
+The raid clock starts when the pool is created. There is no delayed start, so create the pool when the
+players are ready. One config serves every raid of the same size; each raid needs a new pool.
 
 The chain does not know about columns. A late tap at a lower price would still succeed, so check the
 row and the time before sending.
