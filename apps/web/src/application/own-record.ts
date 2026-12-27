@@ -3,7 +3,7 @@ import { ROWS } from "../domain/curve.ts";
 import { totalsOf } from "./career.ts";
 import { CROWD_SIZE } from "./crowd.ts";
 import { PLAYER, playerAvatar } from "./raid-session.ts";
-import type { RaidSession } from "./raid-session.ts";
+import type { RaidControls } from "./raid-session.ts";
 import { describeProfile, ownStyle } from "./social.ts";
 import type { Store } from "./store.ts";
 
@@ -38,7 +38,7 @@ export const addRaid = (record: OwnRecord, raid: OwnRaid): OwnRecord => ({
 });
 
 export function keepOwnRecord(
-  session: RaidSession,
+  session: RaidControls,
   { symbol, name, picture }: RaidedCoin,
   store: RecordStore,
   now: () => number,

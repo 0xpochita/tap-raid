@@ -27,6 +27,7 @@ export const demoExchange = (
 ): RaidExchange => ({
   accepts: ["USDC", "SOL"],
   isDemo: true,
+  presets: { USDC: [5, 10, 25, 50], SOL: [0.01, 0.05, 0.1, 0.25] },
   quote: async (currency, paid) => paid * rates[currency],
   buy: async (currency, paid) => {
     const trade = { currency, paid, received: paid * rates[currency] };

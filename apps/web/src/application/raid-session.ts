@@ -5,8 +5,8 @@ import { formatAmount, formatRaid } from "./format-raid.ts";
 import { LOT, PLAY_TOKEN } from "../domain/play-token.ts";
 import { CROWD_SIZE, Crowd, seededRandom } from "./crowd.ts";
 import { PLAYER, raiderName } from "./raiders.ts";
-import { byAccuracy, describeProfile, describeRaider, tradersIn } from "./social.ts";
-import type { SocialView } from "./social.ts";
+import { SocialDesk } from "./social-desk.ts";
+import { bots, tradersIn } from "./social.ts";
 
 export { PLAYER };
 export const PLAYER_AVATARS = 8;
@@ -47,6 +47,7 @@ function describeTap(result: TapResult, { amount, spent }: Pick<Tap, "amount" | 
 }
 
 export class RaidSession {
+  readonly areBots: boolean = true;
   raid: Raid;
   #choice = 0;
   #size = SMALLEST_TAP;
@@ -58,8 +59,7 @@ export class RaidSession {
   #restartIn = RESTART_SECONDS;
   #hasTapped = false;
   #seed: number;
-  #view: SocialView | null = null;
-  #following = new Set<number>();
+  #desk = new SocialDesk(bots);
   #copying: { trader: number; left: number; seen: WeakSet<Tap> } | null = null;
   #snapshot;
 
@@ -149,36 +149,35 @@ export class RaidSession {
   }
 
   openRaider(trader: number) {
-    const view = this.#view;
-    const isOpen = view?.kind === "raider" && view.trader === trader;
-    if (isOpen) this.closeRaider();
-    else this.#show({ kind: "raider", trader, from: view });
+    this.#desk.toggleRaider(trader);
+    this.#publish();
   }
 
   showRaider(trader: number) {
-    this.#show({ kind: "raider", trader, from: null });
+    this.#desk.showRaider(trader);
+    this.#publish();
   }
 
   closeRaider() {
-    this.#show(this.#view?.kind === "raider" ? this.#view.from : null);
+    this.#desk.back();
+    this.#publish();
   }
 
   closeSocial() {
-    this.#show(null);
+    this.#desk.close();
+    this.#publish();
   }
 
   isSpotlit = (trader: number) =>
-    this.#following.has(trader) || this.#copying?.trader === trader;
+    this.#desk.isFollowing(trader) || this.#copying?.trader === trader;
 
   toggleFollow(trader: number) {
-    const isFollowing = this.#following.delete(trader);
-    if (!isFollowing) this.#following.add(trader);
-    this.#announce(`${isFollowing ? "Unfollowed" : "Following"} ${raiderName(trader)}`);
+    this.#announce(this.#desk.toggleFollow(trader));
   }
 
   startCopying(trader: number) {
     this.#copying = { trader, left: COPY_LIMIT, seen: new WeakSet(this.raid.taps) };
-    this.#view = null;
+    this.#desk.close();
     this.#announce(`Copying ${raiderName(trader)}`);
   }
 
@@ -198,30 +197,13 @@ export class RaidSession {
     this.#crowd = new Crowd(seededRandom(this.#seed), PLAYER + 1);
     this.#restartIn = RESTART_SECONDS;
     this.#copying = null;
-    this.#view = null;
+    this.#desk.close();
     this.#publish();
   }
 
   #openList(title: string, traders: number[]) {
-    const others = traders.filter((trader) => trader !== PLAYER);
-    if (others.length === 0) {
-      this.#announce(refusals.closed);
-      return;
-    }
-    const ordered = others
-      .map((trader) => describeRaider(this.raid, trader))
-      .sort(
-        (a, b) =>
-          Number(this.#following.has(b.trader)) - Number(this.#following.has(a.trader)) ||
-          byAccuracy(a, b),
-      )
-      .map(({ trader }) => trader);
-    this.#show({ kind: "list", title, traders: ordered });
-  }
-
-  #show(view: SocialView | null) {
-    this.#view = view;
-    this.#publish();
+    if (this.#desk.openList(this.raid, title, traders)) this.#publish();
+    else this.#announce(refusals.closed);
   }
 
   #copyNewTaps() {
@@ -257,39 +239,12 @@ export class RaidSession {
   }
 
   #describeSocial() {
-    const view = this.#view;
-    const { raid } = this;
-    const copying = this.#copying;
-    const follows = (trader: number) => this.#following.has(trader);
-    return {
-      copying: copying && { name: raiderName(copying.trader), left: copying.left },
-      raiders:
-        view?.kind === "list"
-          ? {
-              title: view.title,
-              people: view.traders.map((trader) => ({
-                ...describeRaider(raid, trader),
-                avatar: this.avatarOf(trader),
-                isFollowing: follows(trader),
-              })),
-            }
-          : null,
-      profile:
-        view?.kind === "raider"
-          ? {
-              ...describeProfile(raid, view.trader, ROWS),
-              avatar: this.avatarOf(view.trader),
-              isPlayer: view.trader === PLAYER,
-              hasList: view.from !== null,
-              avatarChoices: Array.from(
-                { length: PLAYER_AVATARS },
-                (_, choice) => playerAvatar(choice),
-              ),
-              isFollowing: follows(view.trader),
-              isCopying: copying?.trader === view.trader,
-            }
-          : null,
-    };
+    return this.#desk.describe({
+      raid: this.raid,
+      avatarOf: this.avatarOf,
+      avatarChoices: Array.from({ length: PLAYER_AVATARS }, (_, choice) => playerAvatar(choice)),
+      copying: this.#copying,
+    });
   }
 
   #createRaid(balance = 0) {
@@ -350,7 +305,7 @@ export class RaidSession {
 
 export type RaidControls = Pick<
   RaidSession,
-  | "subscribe" | "getSnapshot" | "avatarOf" | "isSpotlit" | "advance"
+  | "areBots" | "subscribe" | "getSnapshot" | "avatarOf" | "isSpotlit" | "advance"
   | "tap" | "strike" | "sellAll" | "cancelTraps" | "chooseSize" | "chooseAvatar"
   | "openRaiders" | "openBox" | "openRaider" | "closeRaider" | "closeSocial"
   | "toggleFollow" | "startCopying" | "stopCopying"
