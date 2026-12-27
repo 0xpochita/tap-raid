@@ -16,7 +16,7 @@ import type { PoolState } from "./chain-reader.ts";
 type SwapOrder = {
   owner: PublicKey;
   address: PublicKey;
-  pool: PoolState;
+  pool: Pick<PoolState, "baseMint" | "baseVault" | "quoteVault" | "config">;
   swapBaseForQuote: boolean;
   swapMode: SwapMode;
   amountIn: BN;

@@ -3,8 +3,18 @@
 import { AnimatePresence } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { formatMoney } from "@/application/format-money";
 import type { Refusal } from "@/application/live-raid";
-import { NAME_LENGTH, SYMBOL_LENGTH, cleanSymbol, findLaunchProblem } from "@/domain/launch";
+import { miniCurve } from "@/domain/curve";
+import {
+  NAME_LENGTH,
+  OPENING_ROWS,
+  SYMBOL_LENGTH,
+  cleanSymbol,
+  findLaunchProblem,
+  launchCost,
+  planOpeningBuy,
+} from "@/domain/launch";
 import { picturePath, pictures } from "@/domain/pictures";
 import type { Picture } from "@/domain/pictures";
 import { LiveRaidError, liveRaids } from "@/infrastructure/http-live-raids";
@@ -28,11 +38,15 @@ const settings = [
 const field =
   "h-12 w-full rounded-xl border border-line bg-snow px-4 text-base text-ink placeholder:text-muted";
 
-const COST_SOL = 0.02;
+const opening = planOpeningBuy(miniCurve);
+const openingCost = formatMoney(opening.spent, "SOL");
 
-const refusals: Partial<Record<Refusal, string>> = {
-  "no-cash": `A launch needs about ${COST_SOL} devnet SOL, and the faucet is empty for now.`,
-};
+function explainRefusal(reason: Refusal, hasOpeningBuy: boolean) {
+  if (reason !== "no-cash") return "Devnet did not take the launch. Try again.";
+  const cost = formatMoney(launchCost(miniCurve, hasOpeningBuy), "SOL");
+  const advice = hasOpeningBuy ? "Turn off the opening buy or add test SOL." : "Add test SOL first.";
+  return `This launch needs about ${cost}. ${advice}`;
+}
 
 export function LaunchForm() {
   const router = useRouter();
@@ -40,6 +54,7 @@ export function LaunchForm() {
   const [name, setName] = useState("");
   const [symbol, setSymbol] = useState("");
   const [picture, setPicture] = useState<Picture>(pictures[0]);
+  const [hasOpeningBuy, setHasOpeningBuy] = useState(true);
   const [problem, setProblem] = useState<string | null>(null);
   const [isLaunching, setIsLaunching] = useState(false);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
@@ -47,7 +62,7 @@ export function LaunchForm() {
   const launch = async () => {
     setIsLaunching(true);
     try {
-      const coin = { name: name.trim(), symbol, picture };
+      const coin = { name: name.trim(), symbol, picture, hasOpeningBuy };
       let { outcome, pool } = await liveRaids.launch(coin);
       if (outcome.status === "refused" && outcome.reason === "no-cash") {
         const gift = await liveRaids.fund();
@@ -57,7 +72,7 @@ export function LaunchForm() {
         router.push(raidPath(pool));
         return;
       }
-      setProblem(refusals[outcome.reason] ?? "Devnet did not take the launch. Try again.");
+      setProblem(explainRefusal(outcome.reason, hasOpeningBuy));
     } catch (error) {
       setProblem(
         error instanceof LiveRaidError ? error.message : "The launch was cancelled. Nothing was spent.",
@@ -130,6 +145,25 @@ export function LaunchForm() {
           </div>
         </fieldset>
 
+        <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-line p-4 hover:border-red">
+          <input
+            type="checkbox"
+            checked={hasOpeningBuy}
+            onChange={(event) => {
+              setHasOpeningBuy(event.target.checked);
+              setProblem(null);
+            }}
+            className="mt-0.5 size-5 shrink-0 accent-red"
+          />
+          <span className="text-sm">
+            <span className="block font-semibold">Opening buy, {openingCost}</span>
+            <span className="block text-pretty text-muted">
+              You buy the first {OPENING_ROWS} rows, so raiders can also set boxes below Santa from
+              the first second. The coins are yours, and everyone sees this buy on the board.
+            </span>
+          </span>
+        </label>
+
         <p role="alert" className="text-sm font-semibold text-red empty:hidden">
           {problem}
         </p>
@@ -142,7 +176,7 @@ export function LaunchForm() {
           {isLaunching ? "Launching on devnet..." : account ? "Launch and start the raid" : "Login to launch"}
         </button>
         <p className="text-sm text-muted">
-          Costs about {COST_SOL} test SOL. The name stays on-chain for good, so only use names you
+          Costs about {formatMoney(launchCost(miniCurve, hasOpeningBuy), "SOL")} in test money. The name stays on-chain for good, so only use names you
           have the right to use. The clock starts right away.
         </p>
       </form>
@@ -163,7 +197,10 @@ export function LaunchForm() {
               <PoolBadge kind="DBC" />
             </span>
           </div>
-          <BossHealth health={1} row={1} />
+          <BossHealth
+            health={hasOpeningBuy ? 1 - opening.raised / miniCurve.target : 1}
+            row={hasOpeningBuy ? OPENING_ROWS + 1 : 1}
+          />
         </section>
         <section className="rounded-2xl border border-line bg-panel p-4">
           <h2 className="mb-1 font-semibold">Raid settings</h2>

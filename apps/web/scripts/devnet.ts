@@ -2,7 +2,7 @@ import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { NATIVE_MINT } from "@solana/spl-token";
 import { Connection, Keypair, LAMPORTS_PER_SOL, PublicKey } from "@solana/web3.js";
-import { miniBoss } from "../src/domain/curve.ts";
+import { miniBoss, miniCurve } from "../src/domain/curve.ts";
 import { pictureUri, pictures, readPicture } from "../src/domain/pictures.ts";
 import { Confirmations } from "../src/infrastructure/meteora/confirmations.ts";
 import { readSecret } from "../src/infrastructure/meteora/devnet-settings.ts";
@@ -24,7 +24,8 @@ const usage = `pnpm devnet <step> [--send]
 
   wallet                 create a test wallet in apps/web/.env.local
   config                 create the raid config, paid in SOL
-  raid --symbol --name --picture   start a raid, its clock runs at once
+  raid --symbol --name --picture --opening   start a raid, its clock runs at once.
+                         --opening also buys its first rows
   graduate --pool        move a won raid to DAMM v2
 
 Every step only simulates unless --send is given.`;
@@ -37,6 +38,7 @@ const { values, positionals } = parseArgs({
     name: { type: "string", default: "Candy Cane" },
     picture: { type: "string", default: "cane" },
     pool: { type: "string" },
+    opening: { type: "boolean", default: false },
   },
 });
 
@@ -122,6 +124,7 @@ async function run(step: string) {
       config,
       quoteMint: NATIVE_MINT,
       coin: { name, symbol, uri: pictureUri(picture) },
+      openingOn: values.opening ? miniCurve : null,
     });
     const isSent = await execute(`start the $${symbol} raid`, launch);
     if (isSent) console.log(`Play it at /raids/${launch.pool.toBase58()}`);

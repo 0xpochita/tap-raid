@@ -32,7 +32,11 @@ const facts = [
   ],
   [
     "What do I pay with?",
-    "SOL. Every tap buys the coin of that raid straight from its Meteora pool. On devnet the SOL is free test money.",
+    "SOL. Every tap buys the coin of that raid straight from its Meteora pool. On devnet the SOL is free test money. Market caps are shown in dollars at the SOL price of the moment.",
+  ],
+  [
+    "What is an opening buy?",
+    "The coin's creator can buy the first 3 rows while launching. The raid then starts in row 4, with boxes below Santa from the first second. The creator holds the cheapest coins and may sell them, so check the first box of a raid.",
   ],
   [
     "Can I sell?",

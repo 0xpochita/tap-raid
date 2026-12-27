@@ -17,7 +17,12 @@ export type LiveRaidState = {
   swaps: Swap[];
 };
 
-export type LaunchOrder = { name: string; symbol: string; picture: Picture };
+export type LaunchOrder = {
+  name: string;
+  symbol: string;
+  picture: Picture;
+  hasOpeningBuy: boolean;
+};
 
 export type TapOrder = { row: number; column: number; amount: number; isStrike: boolean };
 

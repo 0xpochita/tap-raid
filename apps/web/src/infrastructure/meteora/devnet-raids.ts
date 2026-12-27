@@ -21,6 +21,7 @@ import type {
   UnsignedOrder,
 } from "../../application/live-raid.ts";
 import { columnAt, createCurve, miniBoss } from "../../domain/curve.ts";
+import { launchCost } from "../../domain/launch.ts";
 import { planTap } from "../../domain/live-tap.ts";
 import { picturePath, pictureUri, readPicture } from "../../domain/pictures.ts";
 import { ChainReader, toUnits } from "./chain-reader.ts";
@@ -31,8 +32,8 @@ import { assertNetwork } from "./networks.ts";
 import { RpcBudget } from "./rpc-budget.ts";
 import { QUOTE_DECIMALS, TOKEN_DECIMALS } from "./raid-config.ts";
 import { SealedOrders } from "./sealed-orders.ts";
-
 import { SolPrice } from "../sol-price.ts";
+
 const STATE_LIFE = 1_400;
 const LIST_LIFE = 8_000;
 const MILLISECONDS = 1_000;
@@ -42,7 +43,6 @@ const SLIPPAGE_BPS = 100;
 const SOL_DECIMALS = QUOTE_DECIMALS.SOL;
 const DEFAULT_PICTURE = "gift";
 const LISTED_RAIDS = 24;
-const LAUNCH_COST_SOL = 0.02;
 const FEE_RESERVE_SOL = 0.005;
 const GIFT_SOL = 0.05;
 const ENOUGH_SOL = 0.02;
@@ -373,14 +373,16 @@ export class DevnetRaids {
     return account ? toUnits(AccountLayout.decode(account.data).amount) : 0;
   }
 
-  async launch(owner: PublicKey, { name, symbol, picture }: LaunchOrder) {
-    await this.#prepare();
+  async launch(owner: PublicKey, { name, symbol, picture, hasOpeningBuy }: LaunchOrder) {
+    const { config } = await this.#prepare();
+    const curve = this.#curveOf(config);
     const balance = await this.balance(owner);
-    if (balance < LAUNCH_COST_SOL) return { pool: "", order: refuse("no-cash") };
+    if (balance < launchCost(curve, hasOpeningBuy)) return { pool: "", order: refuse("no-cash") };
     const launch = await buildPool(this.#connection, owner, {
       config: this.#configKey,
       quoteMint: NATIVE_MINT,
       coin: { name, symbol, uri: pictureUri(picture) },
+      openingOn: hasOpeningBuy ? curve : null,
     });
     return {
       pool: launch.pool.toBase58(),

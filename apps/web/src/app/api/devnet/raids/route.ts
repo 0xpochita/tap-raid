@@ -12,6 +12,11 @@ export async function POST(request: Request) {
     const problem = findLaunchProblem({ name, symbol }, taken);
     if (problem) throw new BadRequestError(problem);
     if (!picture) throw new BadRequestError("Pick one of the pictures");
-    return raids.launch(readOwner(fields), { name, symbol, picture });
+    return raids.launch(readOwner(fields), {
+      name,
+      symbol,
+      picture,
+      hasOpeningBuy: fields.hasOpeningBuy === true,
+    });
   });
 }

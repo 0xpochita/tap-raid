@@ -107,9 +107,13 @@ Replace it with a database adapter when raids must persist.
 - A Meteora pool takes one quote token, so a raid has one unit. Devnet raids are in SOL. `Stakes`
   holds the unit, presets and limits. `mainBoss` is the planned USDC raid for mainnet.
 - Boxes show the least coins per `lot`, 0.001 SOL on devnet. The coin's logo marks coin amounts; the
-  right axis is the market cap in SOL and says so, and every open box repeats it as MC.
+  right axis is the market cap and every open box repeats it as MC.
+- Market caps are real dollars: the pool's value in SOL times the live SOL price from
+  `src/infrastructure/sol-price.ts`. Without a price they fall back to SOL. Never scale them up.
 - Row 1 starts at the price the pool opened with. A bonding curve cannot trade below it, so the board
   draws snowy ground there. Never offer boxes that cannot be hit.
+- A launch may include an opening buy of the first 3 rows by its creator, in the same transaction.
+  It is optional and the form and How it works say who holds those coins.
 
 ## Social trading
 
