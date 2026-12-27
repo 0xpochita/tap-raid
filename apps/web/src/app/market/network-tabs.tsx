@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
-import { formatRaid } from "@/application/format-raid";
+import { formatMoney } from "@/application/format-money";
 import type { LiveRaidSummary } from "@/application/live-raid";
 import { liveRaids } from "@/infrastructure/http-live-raids";
 import { SnowCap } from "../snow/snow-cap";
@@ -37,7 +37,7 @@ function LiveCard({ raid }: { raid: LiveRaidSummary }) {
       <BossHealth health={health} />
       <span className="flex items-center justify-between gap-2 text-sm">
         <span className="text-muted">
-          {formatRaid(raid.raised)} of {formatRaid(raid.target)}
+          {formatMoney(raid.raised, "SOL")} of {formatMoney(raid.target, "SOL")}
         </span>
         <RaidAction isOver={raid.isOver} />
       </span>

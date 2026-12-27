@@ -1,16 +1,22 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import { formatAmount } from "@/application/format-raid";
+import { formatAmount, formatMoney } from "@/application/format-money";
 import type { RaidControls } from "@/application/raid-session";
-import { PLAY_TICKER } from "@/domain/play-token";
-import { LARGEST_TAP, SMALLEST_TAP, readTapAmount, tapSizes } from "@/domain/raid";
+import { readStake } from "@/domain/money";
+import type { Currency, Stakes } from "@/domain/money";
 import { popUp } from "../motion";
-import { RaidMark } from "../purse/raid-mark";
+import { CurrencyMark } from "../purse/currency-mark";
+import { PayWith } from "../purse/pay-with";
 
-type CustomAmountProps = { size: number; onChoose: (size: number) => void };
+type CustomAmountProps = {
+  size: number;
+  stakes: Stakes;
+  pay: Currency;
+  onChoose: (size: number) => void;
+};
 
-function CustomAmount({ size, onChoose }: CustomAmountProps) {
-  const isCustom = !tapSizes.includes(size);
+function CustomAmount({ size, stakes, pay, onChoose }: CustomAmountProps) {
+  const isCustom = !stakes.presets.includes(size);
   const [text, setText] = useState(isCustom ? String(size) : "");
   const [hasProblem, setHasProblem] = useState(false);
 
@@ -19,7 +25,7 @@ function CustomAmount({ size, onChoose }: CustomAmountProps) {
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
-        const amount = readTapAmount(text);
+        const amount = readStake(text, stakes);
         setHasProblem(amount === null);
         if (amount !== null) onChoose(amount);
       }}
@@ -30,14 +36,14 @@ function CustomAmount({ size, onChoose }: CustomAmountProps) {
           isCustom ? "border-red" : "border-line"
         }`}
       >
-        <RaidMark size={24} />
+        <CurrencyMark currency={pay} size={24} />
         <input
           value={text}
           onChange={(event) => {
             setText(event.target.value);
             setHasProblem(false);
           }}
-          inputMode="numeric"
+          inputMode="decimal"
           autoComplete="off"
           placeholder="Custom"
           aria-label="Custom amount per tap"
@@ -54,15 +60,22 @@ function CustomAmount({ size, onChoose }: CustomAmountProps) {
         role={hasProblem ? "alert" : undefined}
         className={`px-3 pt-1.5 pb-1 text-xs ${hasProblem ? "font-semibold text-red" : "text-muted"}`}
       >
-        {hasProblem ? "Use" : "From"} {SMALLEST_TAP} to {formatAmount(LARGEST_TAP)} {PLAY_TICKER}
+        {hasProblem ? "Use" : "From"} {formatAmount(stakes.smallest, stakes.unit)} to{" "}
+        {formatMoney(stakes.largest, stakes.unit)}
       </p>
     </form>
   );
 }
 
-type TapSizePickerProps = { size: number; session: RaidControls };
+type TapSizePickerProps = {
+  size: number;
+  session: RaidControls;
+  pay: Currency;
+  onPay?: (currency: Currency) => void;
+};
 
-export function TapSizePicker({ size, session }: TapSizePickerProps) {
+export function TapSizePicker({ size, session, pay, onPay }: TapSizePickerProps) {
+  const { stakes } = session.raid.curve;
   const [isOpen, setIsOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -76,7 +89,7 @@ export function TapSizePicker({ size, session }: TapSizePickerProps) {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (event.key === "Escape") setIsOpen(false);
       if (event.target instanceof HTMLInputElement) return;
-      const picked = tapSizes.find((_, index) => event.key === String(index + 1));
+      const picked = stakes.presets.find((_, index) => event.key === String(index + 1));
       if (picked) session.chooseSize(picked);
     };
     const closeOutside = (event: PointerEvent) => {
@@ -90,7 +103,7 @@ export function TapSizePicker({ size, session }: TapSizePickerProps) {
       window.removeEventListener("keydown", chooseByKey);
       window.removeEventListener("pointerdown", closeOutside);
     };
-  }, [session]);
+  }, [session, stakes]);
 
   return (
     <div ref={ref} className="pointer-events-auto relative">
@@ -102,8 +115,9 @@ export function TapSizePicker({ size, session }: TapSizePickerProps) {
             aria-label="Amount per tap"
             className="absolute bottom-full left-0 mb-3 origin-bottom-left w-56 rounded-2xl border border-line bg-panel p-1.5"
           >
-            <p className="px-3 pt-1.5 pb-1 text-xs text-muted">{PLAY_TICKER} per tap</p>
-            {tapSizes.map((option, index) => (
+            {onPay && <PayWith current={pay} onChange={onPay} />}
+            <p className="px-3 pt-2 pb-1 text-xs text-muted">Amount per tap</p>
+            {stakes.presets.map((option, index) => (
               <button
                 key={option}
                 onClick={() => choose(option)}
@@ -111,26 +125,26 @@ export function TapSizePicker({ size, session }: TapSizePickerProps) {
                 className="group flex h-11 w-full items-center justify-between rounded-xl px-3 font-semibold hover:bg-snow aria-pressed:bg-red aria-pressed:text-panel"
               >
                 <span className="flex items-center gap-2.5">
-                  <RaidMark size={24} isOnRed={option === size} />
-                  {formatAmount(option)}
+                  <CurrencyMark currency={pay} size={24} />
+                  {formatAmount(option, stakes.unit)}
                 </span>
                 <kbd className="grid size-6 place-items-center rounded-md border border-line font-sans text-xs text-muted group-aria-pressed:border-panel group-aria-pressed:text-panel max-md:hidden">
                   {index + 1}
                 </kbd>
               </button>
             ))}
-            <CustomAmount size={size} onChoose={choose} />
+            <CustomAmount size={size} stakes={stakes} pay={pay} onChoose={choose} />
           </motion.div>
         )}
       </AnimatePresence>
       <button
         onClick={() => setIsOpen(!isOpen)}
-        aria-label={`Amount per tap, ${formatAmount(size)}`}
+        aria-label={`Amount per tap, ${formatMoney(size, stakes.unit)}`}
         aria-expanded={isOpen}
         className="flex h-13 min-w-20 items-center justify-center gap-2 rounded-full border border-line bg-panel px-4 font-semibold hover:border-red aria-expanded:border-red"
       >
-        <RaidMark size={24} />
-        {formatAmount(size)}
+        <CurrencyMark currency={pay} size={24} />
+        {formatAmount(size, stakes.unit)}
       </button>
     </div>
   );

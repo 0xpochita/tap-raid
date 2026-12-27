@@ -1,8 +1,9 @@
 import { AnimatePresence, motion } from "motion/react";
-import { formatAmount, formatRaid } from "@/application/format-raid";
+import { formatAmount, formatMoney } from "@/application/format-money";
 import { COPY_LIMIT } from "@/application/raid-session";
 import type { RaidControls, RaidSnapshot } from "@/application/raid-session";
-import { LOT, PLAY_TICKER } from "@/domain/play-token";
+import { dollarStakes } from "@/domain/money";
+import type { Unit } from "@/domain/money";
 import { percent } from "../market/format";
 import { popUp } from "../motion";
 import { SnowCap } from "../snow/snow-cap";
@@ -59,14 +60,15 @@ type OwnActionsProps = {
   profile: Profile;
   wallet: Wallet;
   session: RaidControls;
-  onBuy: () => void;
+  unit: Unit;
+  onFund: () => void;
 };
 
-function OwnActions({ profile, wallet, session, onBuy }: OwnActionsProps) {
+function OwnActions({ profile, wallet, session, unit, onFund }: OwnActionsProps) {
   const money = [
-    [PLAY_TICKER, formatAmount(wallet.cash)],
+    ["Test money", formatAmount(wallet.cash, unit)],
     ["Coins", formatTokens(wallet.tokens)],
-    [`Worth in ${PLAY_TICKER}`, formatAmount(wallet.value)],
+    ["Worth now", formatAmount(wallet.value, unit)],
   ];
   return (
     <>
@@ -79,11 +81,11 @@ function OwnActions({ profile, wallet, session, onBuy }: OwnActionsProps) {
         ))}
       </dl>
       <button
-        onClick={onBuy}
+        onClick={onFund}
         className="relative h-12 rounded-full bg-red text-sm font-semibold text-panel"
       >
         <SnowCap size="wide" />
-        Get more {PLAY_TICKER}
+        Get more test money
       </button>
       <div>
         <h4 className="mb-1.5 text-xs text-muted">Choose your avatar</h4>
@@ -112,14 +114,14 @@ function OwnActions({ profile, wallet, session, onBuy }: OwnActionsProps) {
 
 type RaiderProfileProps = OwnActionsProps;
 
-function RaiderProfile({ profile, wallet, session, onBuy }: RaiderProfileProps) {
+function RaiderProfile({ profile, wallet, session, unit, onFund }: RaiderProfileProps) {
   const { trader, isCopying, isFollowing, averagePrice, rowHits, recent, titles } = profile;
   const busiest = Math.max(1, ...rowHits);
   const stats = [
     ["Hits", profile.hits],
     ["Misses", profile.misses],
     ["Hit rate", percent(profile.accuracy)],
-    ["Avg per 1M", averagePrice === null ? "-" : formatAmount(averagePrice)],
+    ["Avg per 1M", averagePrice === null ? "-" : formatAmount(averagePrice, unit)],
   ];
 
   return (
@@ -156,7 +158,7 @@ function RaiderProfile({ profile, wallet, session, onBuy }: RaiderProfileProps) 
       )}
 
       {profile.isPlayer ? (
-        <OwnActions profile={profile} wallet={wallet} session={session} onBuy={onBuy} />
+        <OwnActions profile={profile} wallet={wallet} session={session} unit={unit} onFund={onFund} />
       ) : (
         <>
           <div className="flex gap-2 pt-1">
@@ -178,7 +180,7 @@ function RaiderProfile({ profile, wallet, session, onBuy }: RaiderProfileProps) 
             </button>
           </div>
           {profile.isBot && <p className="text-xs text-muted">
-            Each copy uses {formatRaid(LOT)}. A miss costs nothing. Past hits do not promise
+            Each copy uses {formatMoney(dollarStakes.lot, unit)} of your test money. A miss costs nothing. Past hits do not promise
             future ones.
           </p>}
         </>
@@ -231,7 +233,8 @@ type SocialPanelProps = {
   social: Social;
   wallet: Wallet;
   session: RaidControls;
-  onBuy: () => void;
+  unit: Unit;
+  onFund: () => void;
 };
 
 export const SocialPanel = (props: SocialPanelProps) => (
@@ -240,7 +243,7 @@ export const SocialPanel = (props: SocialPanelProps) => (
   </AnimatePresence>
 );
 
-function OpenPanel({ social, wallet, session, onBuy }: SocialPanelProps) {
+function OpenPanel({ social, wallet, session, unit, onFund }: SocialPanelProps) {
   const { raiders, profile } = social;
 
   return (
@@ -275,7 +278,7 @@ function OpenPanel({ social, wallet, session, onBuy }: SocialPanelProps) {
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-2">
         {profile ? (
-          <RaiderProfile profile={profile} wallet={wallet} session={session} onBuy={onBuy} />
+          <RaiderProfile profile={profile} wallet={wallet} session={session} unit={unit} onFund={onFund} />
         ) : (
           raiders && <RaiderList raiders={raiders} session={session} />
         )}

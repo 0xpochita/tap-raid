@@ -1,27 +1,28 @@
 "use client";
 
 import Link from "next/link";
-import { formatAmount } from "@/application/format-raid";
 import { describeRecord } from "@/application/own-record";
 import type { OwnRaid } from "@/application/own-record";
-import { addTestFunds, demoExchange, receiveInto } from "@/application/purse";
+import { addTestFunds } from "@/application/purse";
 import { PLAYER_AVATARS, playerAvatar } from "@/application/raid-session";
-import { PLAY_TICKER } from "@/domain/play-token";
+import { currencies } from "@/domain/money";
 import { purseStore } from "@/infrastructure/browser-purse-store";
 import { recordStore } from "@/infrastructure/browser-record-store";
-import { demoRates } from "@/infrastructure/demo-rates";
 import { CoinLogo } from "../market/coin-logo";
 import { coinPath, countOf, percent } from "../market/format";
 import { RaidAction } from "../market/raid-action";
-import { BuyRaid } from "../purse/buy-raid";
-import { RaidMark } from "../purse/raid-mark";
+import { CurrencyMark } from "../purse/currency-mark";
 import { usePurse } from "../purse/use-purse";
 import { Avatar } from "../raid/avatar";
 import { palette } from "../raid/palette";
 import { RecordBanner, RowChart } from "../raiders/record-parts";
+import { SnowCap } from "../snow/snow-cap";
 import { useOwnRecord } from "./use-own-record";
 
 const SHOWN_RAIDS = 10;
+
+const formatBalance = (amount: number) =>
+  amount.toLocaleString("en-US", { maximumFractionDigits: 3 });
 
 const playedOn = new Intl.DateTimeFormat("en-US", {
   month: "short",
@@ -103,27 +104,34 @@ function RaidHistory({ raids, listed }: { raids: OwnRaid[]; listed: string[] }) 
   );
 }
 
-const exchange = demoExchange(purseStore, demoRates, receiveInto(purseStore));
-
-function OwnRaidTokens() {
+function TestMoney() {
   const purse = usePurse();
   return (
-    <section className="grid gap-6 rounded-2xl border border-line bg-panel p-5 md:grid-cols-2">
-      <div>
-        <h2 className="text-2xl font-normal tracking-tight">Your {PLAY_TICKER}</h2>
-        <p className="mt-4 flex items-center gap-3 text-5xl tracking-tight">
-          <RaidMark size={52} />
-          {formatAmount(purse.raid)}
-        </p>
-        <p className="mt-4 max-w-xs text-pretty text-muted">
-          One balance for every raid. Spend it on taps, and get it back when you sell a coin.
-        </p>
+    <section className="flex flex-wrap items-center gap-x-8 gap-y-5 rounded-2xl border border-line bg-panel p-5">
+      <div className="min-w-56 flex-1">
+        <h2 className="text-2xl font-normal tracking-tight">Test money</h2>
+        <p className="text-muted">For practice raids. Every tap buys the coin you raid.</p>
       </div>
-      <BuyRaid
-        exchange={exchange}
-        balances={purse}
-        onAddFunds={() => purseStore.write(addTestFunds(purseStore.read()))}
-      />
+      <dl className="flex gap-6">
+        {currencies.map((currency) => (
+          <div key={currency} className="flex items-center gap-2.5">
+            <CurrencyMark currency={currency} size={40} />
+            <div className="flex flex-col-reverse">
+              <dt className="text-xs text-muted">{currency}</dt>
+              <dd className="text-2xl leading-tight tracking-tight">
+                {formatBalance(purse[currency])}
+              </dd>
+            </div>
+          </div>
+        ))}
+      </dl>
+      <button
+        onClick={() => purseStore.write(addTestFunds(purseStore.read()))}
+        className="relative h-12 rounded-full bg-red px-6 font-semibold text-panel"
+      >
+        <SnowCap size="button" />
+        Get more
+      </button>
     </section>
   );
 }
@@ -161,7 +169,7 @@ export function OwnProfile({ listed }: { listed: string[] }) {
       >
         {record.style}. {record.about}.
       </RecordBanner>
-      <OwnRaidTokens />
+      <TestMoney />
       {!hasPlayed && <FirstRaid />}
       <AvatarPicker chosen={saved.avatar} />
       {record.hits > 0 && <RowChart rowHits={record.rowHits} />}

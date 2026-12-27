@@ -15,9 +15,9 @@ const LARGEST_PICTURE = 2_000_000;
 const PICTURE_TYPES = ["image/png", "image/jpeg", "image/webp"];
 
 const settings = [
-  ["Starting value", "30,000 $RAID"],
-  ["Finish value", "300,000 $RAID"],
-  ["Raised to beat the boss", "84,400 $RAID"],
+  ["Starting value", "$300"],
+  ["Finish value", "$3,000"],
+  ["Raised to beat the boss", "$844"],
   ["Price rows", "16, four with ice armour"],
   ["Launch fee", "20% down to 1% in 3 minutes"],
   ["Move to a normal pool", "No extra fee, liquidity locked"],

@@ -9,19 +9,14 @@ export const metadata: Metadata = { title: "How it works | Tap Raid" };
 
 const steps = [
   {
-    picture: "/raid-token.svg",
-    title: "Get $RAID",
-    text: "$RAID is the token you play with. Buy it with SOL or USDC. Every raid is paid in $RAID, so playing is what the token is for.",
-  },
-  {
     picture: "/coins/gift.webp",
     title: "Tap a box",
-    text: "Rows are the price, columns are time. The number in a box is the least you get for 100 $RAID there. Pick an amount, then tap the glowing box to buy now, or a later box to set a trap. Tap the same box again to add more.",
+    text: "Rows are the price, columns are time. The number in a box is the least you get for $1 there. Pick an amount and pay with SOL or USDC, then tap the glowing box to buy now, or a later box to set a trap. Tap the same box again to add more.",
   },
   {
     picture: "/coins/snow.webp",
     title: "Hit or miss",
-    text: "If the price enters your box in time, you buy the coin. If it does not, nothing is bought and your $RAID comes back. A big tap stops at the top of its row and returns the rest.",
+    text: "If the price enters your box in time, you buy the coin. If it does not, nothing is bought and your money comes back. A big tap stops at the top of its row and returns the rest.",
   },
   {
     picture: "/mascots/krampus-furious.webp",
@@ -33,11 +28,11 @@ const steps = [
 const facts = [
   [
     "Why is there a fee?",
-    "The launch fee starts at 20% and melts to 1% in 3 minutes. It makes rushing in at the first second expensive. Spending 100 $RAID at the start and selling at once returns about 64 $RAID.",
+    "The launch fee starts at 20% and melts to 1% in 3 minutes. It makes rushing in at the first second expensive. Spending $1 at the start and selling at once returns about $0.64.",
   ],
   [
-    "What is $RAID for?",
-    "It pays for every tap in every raid. Selling a coin gives you $RAID back. The price of $RAID can fall, and we promise no return from holding it.",
+    "What do I pay with?",
+    "Every tap buys the coin of that raid. Practice raids take test SOL or test USDC. Devnet raids take devnet SOL. There is no other token to buy first.",
   ],
   [
     "Can I sell?",
@@ -62,9 +57,9 @@ export default function HowItWorksPage() {
     <PageShell
       current="How it works"
       title="A token launch you play together"
-      intro="Four steps, one boss, and no odds or random payouts."
+      intro="Three steps, one boss, and no odds or random payouts."
     >
-      <ol className="grid gap-x-4 gap-y-7 md:grid-cols-2 lg:grid-cols-4">
+      <ol className="grid gap-x-4 gap-y-7 md:grid-cols-3">
         {steps.map(({ picture, title, text }, index) => (
           <li
             key={title}

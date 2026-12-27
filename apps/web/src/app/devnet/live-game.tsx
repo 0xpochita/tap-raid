@@ -2,7 +2,7 @@
 
 import { AnimatePresence } from "motion/react";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import type { Account } from "@/application/account";
 import type { LiveRaidState } from "@/application/live-raid";
 import { LiveRaidSession } from "@/application/live-raid-session";
@@ -11,11 +11,9 @@ import { recordStore } from "@/infrastructure/browser-record-store";
 import { liveRaids } from "@/infrastructure/http-live-raids";
 import { LoginDialog } from "../login/login-dialog";
 import { useAccount } from "../login/use-account";
-import { BuyDialog } from "../purse/buy-dialog";
 import { RaidScreen } from "../raid/raid-screen";
 import { RaidSound } from "../raid/raid-sound";
 import { LiveResult } from "./live-result";
-import { liveExchange } from "./live-exchange";
 
 const MILLISECONDS = 1_000;
 
@@ -79,10 +77,7 @@ function LiveRaidLoader({ pool, account, onLogin }: LiveRaidLoaderProps) {
 function LiveTable({ session, state, account, onLogin }: Loaded & { onLogin: () => void }) {
   const { symbol, name, picture, startedAt } = state;
   const [sound] = useState(() => new RaidSound());
-  const [isBuying, setIsBuying] = useState(false);
-  const [isFunding, setIsFunding] = useState(false);
   const snapshot = useSyncExternalStore(session.subscribe, session.getSnapshot, session.getSnapshot);
-  const exchange = useMemo(() => liveExchange(liveRaids), []);
   const explore = useCallback((address: string) => liveRaids.explore("account", address), []);
 
   useEffect(() => session.start(), [session]);
@@ -97,26 +92,19 @@ function LiveTable({ session, state, account, onLogin }: Loaded & { onLogin: () 
     [session, symbol, name, picture, startedAt],
   );
 
-  const addFunds = async () => {
-    setIsFunding(true);
-    try {
-      await liveRaids.fund();
-      await session.refreshBalance();
-    } catch (error) {
-      console.error("The devnet faucet did not answer", error);
-    } finally {
-      setIsFunding(false);
-    }
-  };
-
   return (
     <RaidScreen
       session={session}
       sound={sound}
       coin={{ symbol, name, picture }}
       label="DEVNET: test money"
-      onBuy={() => (account ? setIsBuying(true) : onLogin())}
-      invitation={account ? undefined : { action: "Login", hint: "to raid on devnet" }}
+      pay="SOL"
+      onFund={() => (account ? session.fund() : onLogin())}
+      invitation={
+        account
+          ? { action: "Get test SOL", hint: "it is free" }
+          : { action: "Login", hint: "to raid on devnet" }
+      }
       receipt={session.getReceipt()}
       result={
         <LiveResult
@@ -126,20 +114,6 @@ function LiveTable({ session, state, account, onLogin }: Loaded & { onLogin: () 
           explore={explore}
         />
       }
-    >
-      <AnimatePresence>
-        {isBuying && (
-          <BuyDialog
-            key="buy"
-            exchange={exchange}
-            balances={{ SOL: session.getBalance().sol }}
-            onAddFunds={addFunds}
-            isAddingFunds={isFunding}
-            onBought={() => void session.refreshBalance()}
-            onClose={() => setIsBuying(false)}
-          />
-        )}
-      </AnimatePresence>
-    </RaidScreen>
+    />
   );
 }

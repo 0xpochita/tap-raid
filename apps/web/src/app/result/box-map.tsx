@@ -1,4 +1,4 @@
-import { shortenAmount } from "@/application/format-raid";
+import { formatValue } from "@/application/format-money";
 import type { Victory } from "@/application/victory";
 import { COLUMN_SECONDS, ROWS, isArmoured, mainCurve } from "@/domain/curve";
 import { formatClock } from "../market/format";
@@ -72,7 +72,7 @@ export function BoxMap({ victory, time, onPick }: BoxMapProps) {
           <div aria-hidden className="w-12 text-right text-xs text-muted">
             {rows.map((row) => (
               <span key={row} className="block h-6">
-                {(row + 1) % LABEL_EVERY === 0 ? shortenAmount(mainCurve.rowTopValue(row)) : ""}
+                {(row + 1) % LABEL_EVERY === 0 ? formatValue(mainCurve.rowTopValue(row), mainCurve.stakes.unit) : ""}
               </span>
             ))}
           </div>

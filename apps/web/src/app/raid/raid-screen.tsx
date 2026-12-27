@@ -2,17 +2,17 @@ import Link from "next/link";
 import { AnimatePresence } from "motion/react";
 import { useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
-import { formatAmount, formatRaid } from "@/application/format-raid";
+import { formatAmount, formatMoney } from "@/application/format-money";
 import type { RaidedCoin } from "@/application/own-record";
 import { PLAYER } from "@/application/raid-session";
 import type { RaidControls } from "@/application/raid-session";
 import { ROWS } from "@/domain/curve";
-import { LOT, PLAY_TICKER } from "@/domain/play-token";
+import type { Currency } from "@/domain/money";
 import { formatClock } from "../market/format";
 import { CoinLogo } from "../market/coin-logo";
 import { PoolBadge } from "../market/pool-badge";
 import { PopUp } from "../motion";
-import { RaidMark } from "../purse/raid-mark";
+import { CurrencyMark } from "../purse/currency-mark";
 import { SnowCap } from "../snow/snow-cap";
 import { Board } from "./board";
 import { Boss } from "./boss";
@@ -26,7 +26,7 @@ import { TapSizePicker } from "./tap-size";
 const isTappable = (target: EventTarget) =>
   target instanceof Element && target.closest("button:enabled, canvas") !== null;
 
-const buyFirst = { action: `Get ${PLAY_TICKER}`, hint: "pay with SOL or USDC" };
+const fundFirst = { action: "Get test money", hint: "it is free" };
 
 type RaidScreenProps = {
   session: RaidControls;
@@ -34,7 +34,9 @@ type RaidScreenProps = {
   coin: RaidedCoin;
   label: string;
   onExit?: () => void;
-  onBuy: () => void;
+  pay: Currency;
+  onPay?: (currency: Currency) => void;
+  onFund: () => void;
   result: ReactNode;
   receipt?: string | null;
   invitation?: { action: string; hint: string };
@@ -42,7 +44,7 @@ type RaidScreenProps = {
 };
 
 export function RaidScreen({
-  session, sound, coin, label, onExit, onBuy, result, receipt, invitation = buyFirst, children,
+  session, sound, coin, label, onExit, pay, onPay, onFund, result, receipt, invitation = fundFirst, children,
 }: RaidScreenProps) {
   const [isMuted, setIsMuted] = useState(false);
   const snapshot = useSyncExternalStore(
@@ -53,6 +55,7 @@ export function RaidScreen({
 
   const { wallet, mood, health, fee, chain, social, size, inTraps } = snapshot;
   const message = snapshot.notice || (snapshot.hasTapped ? "" : "Tap a box. Miss = no purchase.");
+  const { unit, lot } = session.raid.curve.stakes;
   const canPay = wallet.cash >= size;
 
   return (
@@ -70,7 +73,7 @@ export function RaidScreen({
       }}
     >
       <Board session={session} sound={sound} />
-      <SocialPanel social={social} wallet={wallet} session={session} onBuy={onBuy} />
+      <SocialPanel social={social} wallet={wallet} session={session} unit={unit} onFund={onFund} />
 
       <header className="pointer-events-none absolute inset-x-2 top-3 z-10 flex flex-wrap items-start gap-1.5 sm:gap-2 sm:inset-x-5 sm:top-5">
         <Link
@@ -159,9 +162,9 @@ export function RaidScreen({
             <Avatar avatar={snapshot.avatar} size={46} ring={palette.red} hasHat />
             <span>
               <span className="flex items-center gap-1.5 text-sm font-semibold whitespace-nowrap">
-                <RaidMark size={16} />
-                {formatAmount(wallet.cash)}
-                <span className="max-sm:hidden">{PLAY_TICKER}</span>
+                <CurrencyMark currency={pay} size={16} />
+                {formatAmount(wallet.cash, unit)}
+                {unit === "SOL" && <span className="max-sm:hidden">SOL</span>}
               </span>
               <span className="whitespace-nowrap text-muted">
                 {wallet.hits} hit<span className="max-sm:hidden">, {wallet.misses} miss</span>
@@ -205,20 +208,20 @@ export function RaidScreen({
                 onClick={() => session.cancelTraps()}
                 className="pointer-events-auto rounded-full border border-red bg-panel px-4 py-1.5 text-sm font-semibold text-red hover:bg-red hover:text-panel"
               >
-                {formatRaid(inTraps)} in traps. Take back
+                {formatMoney(inTraps, unit)} in traps. Take back
               </button>
             </PopUp>
             <div className="flex w-full gap-2">
-              <TapSizePicker size={size} session={session} />
+              <TapSizePicker size={size} session={session} pay={pay} onPay={onPay} />
               <button
-                onClick={() => (canPay ? session.strike() : onBuy())}
+                onClick={() => (canPay ? session.strike() : onFund())}
                 className="pointer-events-auto relative flex h-13 flex-1 items-center justify-center gap-3 rounded-full bg-red px-5 font-semibold max-sm:flex-col max-sm:gap-0 max-sm:leading-tight whitespace-nowrap text-panel md:w-64 md:flex-none lg:w-72"
               >
                 <SnowCap size="wide" />
-                {canPay ? `Strike ${formatRaid(size)}` : invitation.action}
+                {canPay ? `Strike ${formatMoney(size, unit)}` : invitation.action}
                 <span className="text-xs font-medium sm:text-sm">
                   {canPay
-                    ? `min ${formatTokens(snapshot.strikeMinimum)} per ${LOT}`
+                    ? `min ${formatTokens(snapshot.strikeMinimum)} per ${formatAmount(lot, unit)}`
                     : invitation.hint}
                 </span>
               </button>
@@ -241,9 +244,9 @@ export function RaidScreen({
               disabled={wallet.tokens === 0}
               className="group pointer-events-auto h-13 rounded-full bg-[url(/candy-stripe.svg)] p-[3px] text-sm font-semibold disabled:bg-line disabled:bg-none"
             >
-              <span className="flex h-full items-center gap-2 rounded-full bg-panel px-4.5 group-enabled:group-hover:text-red group-disabled:text-muted">
+              <span className="flex h-full items-center gap-2 rounded-full bg-panel px-4.5 group-enabled:group-hover:text-red group-disabled:text-muted whitespace-nowrap">
                 Sell all
-                <span className="font-medium text-muted">{formatAmount(wallet.value)}</span>
+                <span className="font-medium text-muted">{formatAmount(wallet.value, unit)}</span>
               </span>
             </button>
           </div>

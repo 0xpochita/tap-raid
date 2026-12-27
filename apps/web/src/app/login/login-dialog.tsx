@@ -2,13 +2,16 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 import { LoginError } from "@/application/account";
 import type { Account, WalletOption } from "@/application/account";
-import { formatRaid } from "@/application/format-raid";
-import type { Balance } from "@/application/live-raid";
+import { formatMoney } from "@/application/format-money";
 import { accounts } from "@/infrastructure/browser-accounts";
 import { liveRaids } from "@/infrastructure/http-live-raids";
 import { Dialog } from "../dialog";
-import { RaidMark } from "../purse/raid-mark";
+import { CurrencyMark } from "../purse/currency-mark";
 import { useAccount } from "./use-account";
+
+const QuickPlayMark = ({ size }: { size: number }) => (
+  <Image src="/mark.svg" alt="" width={size} height={size} unoptimized className="shrink-0" />
+);
 
 function WalletIcon({ icon, size }: { icon: string | null; size: number }) {
   if (!icon) {
@@ -52,7 +55,7 @@ function LoginChoices({ options, onDone }: LoginChoicesProps) {
         disabled={isBusy}
         className="flex w-full items-center gap-3 rounded-2xl border border-line p-3 text-left enabled:hover:border-red disabled:opacity-60"
       >
-        <RaidMark size={40} />
+        <QuickPlayMark size={40} />
         <span>
           <span className="block font-semibold">Quick play</span>
           <span className="block text-sm text-muted">
@@ -96,7 +99,7 @@ function LoginChoices({ options, onDone }: LoginChoicesProps) {
 }
 
 function LoggedIn({ account, onDone }: { account: Account; onDone: () => void }) {
-  const [balance, setBalance] = useState<Balance | null>(null);
+  const [balance, setBalance] = useState<number | null>(null);
   const [isCopied, setIsCopied] = useState(false);
 
   useEffect(() => {
@@ -115,22 +118,19 @@ function LoggedIn({ account, onDone }: { account: Account; onDone: () => void })
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center gap-3">
-        {account.kind === "quick" ? <RaidMark size={48} /> : <WalletIcon icon={account.icon} size={48} />}
+        {account.kind === "quick" ? <QuickPlayMark size={48} /> : <WalletIcon icon={account.icon} size={48} />}
         <div className="min-w-0">
           <p className="font-semibold">{account.name}</p>
           <p className="text-sm break-all text-muted">{account.address}</p>
         </div>
       </div>
-      <dl className="grid grid-cols-2 gap-2 text-center">
-        <div className="flex flex-col-reverse rounded-xl bg-snow py-2.5">
-          <dt className="text-xs text-muted">to play with</dt>
-          <dd className="font-semibold">{balance ? formatRaid(balance.raid) : "..."}</dd>
-        </div>
-        <div className="flex flex-col-reverse rounded-xl bg-snow py-2.5">
-          <dt className="text-xs text-muted">for fees and buying</dt>
-          <dd className="font-semibold">{balance ? `${balance.sol.toFixed(4)} SOL` : "..."}</dd>
-        </div>
-      </dl>
+      <p className="flex items-center justify-between rounded-2xl bg-snow px-4 py-3">
+        <span className="text-sm text-muted">Devnet balance</span>
+        <span className="flex items-center gap-2 font-semibold">
+          <CurrencyMark currency="SOL" size={20} />
+          {balance === null ? "..." : formatMoney(balance, "SOL")}
+        </span>
+      </p>
       <div className="flex gap-2">
         <button
           onClick={() =>

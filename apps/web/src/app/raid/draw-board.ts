@@ -1,5 +1,5 @@
 import type { RaidControls } from "@/application/raid-session";
-import { shortenAmount } from "@/application/format-raid";
+import { formatAmount, formatValue } from "@/application/format-money";
 import { PLAYER } from "@/application/raid-session";
 import {
   COLUMN_SECONDS,
@@ -7,7 +7,6 @@ import {
   feeAt,
   isArmoured,
 } from "@/domain/curve";
-import { LOT } from "@/domain/play-token";
 import type { Tap } from "@/domain/raid";
 import { drawSnowfall } from "../snow/draw-snowfall";
 import { drawAvatar, pictureAt } from "./avatars";
@@ -239,7 +238,7 @@ export function drawBoard(pen: Pen, view: View, session: RaidControls) {
         ? 0.62
         : clamp(1 - (row - raid.row) * 0.05, 0.8, 1);
     write(
-      formatTokens(bought || raid.curve.minimumTokens(row, feeAt(column)) * LOT),
+      formatTokens(bought || raid.curve.minimumTokens(row, feeAt(column)) * raid.curve.stakes.lot),
       left(column) + cellWidth - 9,
       bottom(row) - 11,
       { size: isWide ? 15 : 14, color, align: "right", outline: isSolid ? palette.red : palette.panel },
@@ -274,7 +273,7 @@ export function drawBoard(pen: Pen, view: View, session: RaidControls) {
     pen.fill();
     drawSnowCap(x + inset, y + inset, cellWidth - inset * 2);
     const staked = sumOf(own, (tap) => (tap.status === "hit" ? tap.spent : tap.amount));
-    const stake = shortenAmount(staked);
+    const stake = formatAmount(staked, raid.curve.stakes.unit);
     const stakeSize = isWide ? 19 : 16;
     pen.font = `500 ${stakeSize}px ${family}`;
     const stakeEnd = 11 + pen.measureText(stake).width;
@@ -405,7 +404,7 @@ export function drawBoard(pen: Pen, view: View, session: RaidControls) {
     for (let row = lowestRow; row <= highestRow; row++) {
       const labelY = bottom(row + 1) + 4;
       if (labelY < view.controlsHeight) continue;
-      write(shortenAmount(raid.curve.rowTopValue(row)), width - 8, labelY, {
+      write(formatValue(raid.curve.rowTopValue(row), raid.curve.stakes.unit), width - 8, labelY, {
         size: 11, color: palette.muted, align: "right",
       });
     }
@@ -414,7 +413,7 @@ export function drawBoard(pen: Pen, view: View, session: RaidControls) {
     pen.beginPath();
     pen.roundRect(boardRight, y - 10, AXIS_WIDTH - 4, 20, 10);
     pen.fill();
-    write(shortenAmount(raid.curve.valueAt(raid.raised)), boardRight + AXIS_WIDTH / 2 - 2, y + 4, {
+    write(formatValue(raid.curve.valueAt(raid.raised), raid.curve.stakes.unit), boardRight + AXIS_WIDTH / 2 - 2, y + 4, {
       size: 11, weight: 500, color: palette.panel, align: "center",
     });
   };

@@ -1,7 +1,7 @@
 import { motion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
-import { formatRaid } from "@/application/format-raid";
+import { formatMoney } from "@/application/format-money";
 import type { LiveRaidState } from "@/application/live-raid";
 import type { RaidSnapshot } from "@/application/raid-session";
 import { formatClock } from "../market/format";
@@ -24,7 +24,7 @@ export function LiveResult({ state, snapshot, raiders, explore }: LiveResultProp
     ["Raiders", String(raiders)],
     ["Time", finishedAt ? formatClock(finishedAt - startedAt) : "-"],
     ["Your coins", `${formatTokens(wallet.tokens)} ${symbol}`],
-    ["You spent", formatRaid(wallet.spent)],
+    ["You spent", formatMoney(wallet.spent, "SOL")],
     ["Hits / misses", `${wallet.hits} / ${wallet.misses}`],
   ];
   return (
