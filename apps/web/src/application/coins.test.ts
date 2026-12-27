@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Coin } from "../domain/coin.ts";
-import { leadingRaid, selectCoins } from "./coins.ts";
+import { coinTabs, countInTab, leadingRaid, selectCoins } from "./coins.ts";
 
 const coin = (symbol: string, changes: Partial<Coin>): Coin => ({
   symbol,
@@ -34,6 +34,10 @@ test("tabs separate new, rising and finished raids", () => {
   assert.deepEqual(symbols({ tab: "New" }), ["GIFT"]);
   assert.deepEqual(symbols({ tab: "Rising" }), ["DEER"]);
   assert.deepEqual(symbols({ tab: "Boss down" }), ["COAL"]);
+  assert.deepEqual(
+    coinTabs.map((tab) => countInTab(coins, tab)),
+    [3, 1, 1, 1],
+  );
 });
 
 test("search accepts a dollar sign and ignores case", () => {

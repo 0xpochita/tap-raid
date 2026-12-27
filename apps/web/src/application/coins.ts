@@ -6,7 +6,7 @@ export type CoinCatalog = {
   find(symbol: string): Coin | undefined;
 };
 
-export const coinTabs = ["New", "Rising", "Boss down", "All"] as const;
+export const coinTabs = ["All", "New", "Rising", "Boss down"] as const;
 export const coinSorts = ["Market cap", "Newest", "Volume", "Holders"] as const;
 
 export type CoinQuery = {
@@ -28,6 +28,9 @@ const sortRules: Record<CoinQuery["sort"], (a: Coin, b: Coin) => number> = {
   Volume: (a, b) => b.volume - a.volume,
   Holders: (a, b) => b.holders - a.holders,
 };
+
+export const countInTab = (coins: Coin[], tab: CoinQuery["tab"]) =>
+  coins.filter(tabRules[tab]).length;
 
 export function selectCoins(coins: Coin[], { tab, sort, search }: CoinQuery) {
   const text = search.trim().replace(/^\$/, "").toLowerCase();
