@@ -12,6 +12,8 @@ import {
 import type { Tap } from "@/domain/raid";
 import { drawSnowfall } from "../snow/draw-snowfall";
 import { drawAvatar, pictureAt } from "./avatars";
+import { drawBoss, drawBossShadow, drawSnowballs } from "./draw-boss";
+import type { BossScene } from "./draw-boss";
 import { palette } from "./palette";
 
 type Pen = CanvasRenderingContext2D;
@@ -50,6 +52,9 @@ const CAP_END = 80;
 const CAP_RATIO = 0.55;
 const SANTA_SIZE = 40;
 const HAT_REACH = 1.25;
+const ROOMY = 1000;
+const CARD_HEIGHT = 135;
+const EDGE = 14;
 const CIRCLE = Math.PI * 2;
 
 const clamp = (value: number, low: number, high: number) =>
@@ -373,6 +378,20 @@ export function drawBoard(pen: Pen, view: View, session: RaidSession) {
     });
   };
 
+  const scene: BossScene = {
+    pen,
+    session,
+    width: boardRight,
+    height,
+    ceiling: view.controlsHeight > 0 && width < ROOMY ? CARD_HEIGHT : EDGE,
+    cellHeight,
+    isWide,
+    isStill: view.isStill,
+    family,
+    left,
+    bottom,
+    drawSnowCap,
+  };
   const labels: (() => void)[] = [];
   const boxes = Map.groupBy(
     raid.taps.filter((tap) => tap.column >= firstColumn && tap.column <= lastColumn),
@@ -391,6 +410,8 @@ export function drawBoard(pen: Pen, view: View, session: RaidSession) {
     );
   }
   drawGrid();
+  drawBossShadow(scene);
+  drawBoss(scene);
   if (!raid.isDefeated) {
     pen.globalAlpha = 0.16;
     pen.fillStyle = palette.red;
@@ -406,6 +427,7 @@ export function drawBoard(pen: Pen, view: View, session: RaidSession) {
     for (let row = lowestRow; row <= highestRow; row++) drawBox(row, column);
   }
   drawPrice();
+  drawSnowballs(scene);
   for (const drawLabel of labels) drawLabel();
   for (const tap of raid.taps) if (tap.trader === PLAYER) drawOutcome(tap);
   pen.restore();

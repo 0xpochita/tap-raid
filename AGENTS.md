@@ -75,6 +75,8 @@ Replace it with a database adapter when raids must persist.
   size, quality 80 or lower, and keep each file under 120 KB.
 - The logo is `public/logo.svg`; `src/app/icon.svg`, `apple-icon.png` and `favicon.ico` use
   its mark. It appears only in red on white or white on red.
+- On the board Krampus looms as a flat, faint shadow and shows himself at the finish line. Hits
+  throw snowballs at him. Never show how much another raider's hit was worth.
 - Text must stay readable on whatever is behind it: draw it above lines and faces, outline
   it in white on the board, and never put white text on a light surface.
 - Solid colour marks only what matters now: the player's own taps, the main button and the
