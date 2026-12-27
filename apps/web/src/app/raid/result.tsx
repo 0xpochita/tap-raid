@@ -1,19 +1,21 @@
 import Image from "next/image";
 import type { RaidSnapshot } from "@/application/raid-session";
 import { CROWD_SIZE } from "@/application/crowd";
+import { SnowCap } from "../snow/snow-cap";
+import { MeteoraCredit } from "../market/pool-badge";
 import { Boss } from "./boss";
 import { formatTokens } from "./draw-board";
 import { Avatar } from "./avatar";
 import { palette } from "./palette";
 
-type ResultProps = { snapshot: RaidSnapshot; onRestart: () => void };
+type ResultProps = { snapshot: RaidSnapshot; symbol: string; onRestart: () => void };
 
-export function Result({ snapshot, onRestart }: ResultProps) {
+export function Result({ snapshot, symbol, onRestart }: ResultProps) {
   const { wallet, bestChain, avatar, restartIn } = snapshot;
   const averagePrice =
     wallet.tokens > 0 ? `$${((wallet.spent / wallet.tokens) * 1e6).toFixed(2)}` : "-";
   const stats = [
-    ["Your tokens", formatTokens(wallet.tokens)],
+    ["Your tokens", `${formatTokens(wallet.tokens)} ${symbol}`],
     ["Average per 1M", averagePrice],
     ["Paper value", `$${wallet.value.toFixed(2)}`],
     ["Hits / misses", `${wallet.hits} / ${wallet.misses}`],
@@ -28,12 +30,12 @@ export function Result({ snapshot, onRestart }: ResultProps) {
     >
       <div className="flex w-full max-w-md flex-col items-center gap-4 rounded-3xl border border-line bg-panel p-5 text-center">
           <div className="flex items-end gap-3">
-            <Image src="/santa.svg" alt="Santa" width={80} height={80} unoptimized />
-            <div className="size-14">
+            <Image src="/mascots/santa-cheer.webp" alt="Santa" width={128} height={128} unoptimized />
+            <div className="size-20">
               <Boss mood="defeated" />
             </div>
           </div>
-          <h2 className="text-2xl font-semibold">Santa got the presents back</h2>
+          <h2 className="text-2xl font-normal tracking-tight">Santa got the presents back</h2>
           <div className="flex flex-wrap justify-center" aria-label="Group photo">
             <Avatar avatar={avatar} size={44} ring={palette.red} hasHat />
             {Array.from({ length: CROWD_SIZE }, (_, index) => (
@@ -59,10 +61,12 @@ export function Result({ snapshot, onRestart }: ResultProps) {
           </dl>
           <button
             onClick={onRestart}
-            className="h-13 w-full rounded-full bg-red font-semibold text-panel hover:bg-red/85"
+            className="relative h-13 w-full rounded-full bg-red font-semibold text-panel hover:bg-red/85"
           >
+            <SnowCap size="wide" />
             Raid again ({restartIn})
           </button>
+          <MeteoraCredit />
       </div>
     </section>
   );
