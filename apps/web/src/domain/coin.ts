@@ -5,6 +5,7 @@ export type Coin = {
   picture: string;
   startedSeconds: number;
   marketCap: number;
+  dollarsPerSol: number | null;
   volume: number;
   raiders: number;
   change: number;

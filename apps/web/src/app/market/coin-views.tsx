@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { formatMoney } from "@/application/format-money";
+import { formatMarketCap, formatMoney } from "@/application/format-money";
 import type { Coin } from "@/domain/coin";
 import { CoinLogo } from "./coin-logo";
 import { BossHealth, Stat } from "./coin-stats";
@@ -37,7 +37,7 @@ export function CoinCards({ coins }: { coins: Coin[] }) {
               </span>
             </div>
             <dl className="grid grid-cols-2 gap-3">
-              <Stat label="Market cap">{formatMoney(coin.marketCap, "SOL")}</Stat>
+              <Stat label="Market cap">{formatMarketCap(coin.marketCap, coin.dollarsPerSol)}</Stat>
               <Stat label="Volume">{formatMoney(coin.volume, "SOL")}</Stat>
               <Stat label="Raiders">{coin.raiders}</Stat>
               <Stat label="Since start">{formatChange(coin.change)}</Stat>
@@ -93,7 +93,7 @@ export function CoinLedger({ coins }: { coins: Coin[] }) {
               <td className="text-left">
                 <PoolBadge kind={poolOf(coin)} />
               </td>
-              <td className="font-semibold">{formatMoney(coin.marketCap, "SOL")}</td>
+              <td className="font-semibold">{formatMarketCap(coin.marketCap, coin.dollarsPerSol)}</td>
               <td>{formatMoney(coin.volume, "SOL")}</td>
               <td>{coin.raiders}</td>
               <td>{formatChange(coin.change)}</td>

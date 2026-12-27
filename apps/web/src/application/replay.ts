@@ -40,6 +40,10 @@ export class RaidReplay implements BoardScene {
     return this.#state.picture;
   }
 
+  get dollarsPerSol() {
+    return this.#state.dollarsPerSol;
+  }
+
   avatarOf = (trader: number) => avatarFor(this.raid.traders[trader]);
 
   isSpotlit = () => false;

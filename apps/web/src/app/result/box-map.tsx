@@ -1,4 +1,4 @@
-import { formatValue } from "@/application/format-money";
+import { formatMarketCap } from "@/application/format-money";
 import type { Victory } from "@/application/victory";
 import { COLUMN_SECONDS, ROWS, isArmoured, miniCurve } from "@/domain/curve";
 import { formatClock } from "../market/format";
@@ -17,9 +17,14 @@ function toneOf(share: number) {
   return "bg-red/20 text-ink";
 }
 
-type BoxMapProps = { victory: Victory; time: number; onPick: (time: number) => void };
+type BoxMapProps = {
+  victory: Victory;
+  dollarsPerSol: number | null;
+  time: number;
+  onPick: (time: number) => void;
+};
 
-export function BoxMap({ victory, time, onPick }: BoxMapProps) {
+export function BoxMap({ victory, dollarsPerSol, time, onPick }: BoxMapProps) {
   const { boxes, busiest } = victory;
   const columns = Math.max(FEWEST_COLUMNS, victory.columns);
   const progress = Math.min(1, time / (columns * COLUMN_SECONDS));
@@ -74,7 +79,7 @@ export function BoxMap({ victory, time, onPick }: BoxMapProps) {
           <div aria-hidden className="w-12 text-right text-xs text-muted">
             {rows.map((row) => (
               <span key={row} className="block h-6">
-                {(row + 1) % LABEL_EVERY === 0 ? formatValue(miniCurve.rowTopValue(row), miniCurve.stakes.unit) : ""}
+                {(row + 1) % LABEL_EVERY === 0 ? formatMarketCap(miniCurve.rowTopValue(row), dollarsPerSol) : ""}
               </span>
             ))}
           </div>

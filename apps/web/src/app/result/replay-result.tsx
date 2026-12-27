@@ -110,7 +110,7 @@ export function ReplayResult({ state, victory }: ReplayResultProps) {
         <p className="mb-3 text-muted">
           Each number is how many taps hit that box. Tap a box to jump there.
         </p>
-        <BoxMap victory={victory} time={time} onPick={watchFrom} />
+        <BoxMap victory={victory} dollarsPerSol={state.dollarsPerSol} time={time} onPick={watchFrom} />
       </section>
     </>
   );

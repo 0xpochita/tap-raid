@@ -12,6 +12,7 @@ export type LiveRaidState = {
   raised: number;
   target: number;
   isOver: boolean;
+  dollarsPerSol: number | null;
   normalPool: string | null;
   swaps: Swap[];
 };

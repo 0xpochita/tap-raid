@@ -30,6 +30,7 @@ export type BoardScene = {
   readonly raid: RaidView;
   readonly mood: BossMood;
   readonly picture: string;
+  readonly dollarsPerSol: number | null;
   avatarOf(trader: number): number;
   isSpotlit(trader: number): boolean;
 };

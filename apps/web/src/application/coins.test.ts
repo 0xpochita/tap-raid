@@ -10,6 +10,7 @@ const coin = (symbol: string, changes: Partial<Coin>): Coin => ({
   picture: "",
   startedSeconds: 6_000,
   marketCap: 500,
+  dollarsPerSol: null,
   volume: 100,
   raiders: 10,
   change: 0,

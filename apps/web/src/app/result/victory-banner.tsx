@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { formatMoney } from "@/application/format-money";
+import { formatMarketCap, formatMoney } from "@/application/format-money";
 import type { Victory } from "@/application/victory";
 import type { Coin } from "@/domain/coin";
 import { CoinLogo } from "../market/coin-logo";
@@ -9,7 +9,7 @@ import { SnowCap } from "../snow/snow-cap";
 
 export function VictoryBanner({ coin, victory }: { coin: Coin; victory: Victory }) {
   const stats = [
-    ["Final market cap", formatMoney(coin.marketCap, "SOL")],
+    ["Final market cap", formatMarketCap(coin.marketCap, coin.dollarsPerSol)],
     ["Since start", formatChange(coin.change)],
     ["Volume", formatMoney(coin.volume, "SOL")],
     ["Raiders", coin.raiders],

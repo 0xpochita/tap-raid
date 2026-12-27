@@ -83,6 +83,10 @@ export class LiveRaidSession implements RaidControls {
     return this.#state.picture;
   }
 
+  get dollarsPerSol() {
+    return this.#state.dollarsPerSol;
+  }
+
   isSpotlit = (trader: number) => this.#desk.isFollowing(trader);
 
   avatarOf = (trader: number) =>

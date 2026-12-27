@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { leadingRaid } from "@/application/coins";
-import { formatMoney } from "@/application/format-money";
+import { formatMarketCap } from "@/application/format-money";
 import { describeCoin } from "@/application/read-raid";
 import type { Coin } from "@/domain/coin";
 import { loadRaids } from "./load-raids";
@@ -39,7 +39,7 @@ function LeadingRaid({ coin }: { coin: Coin }) {
         <BossHealth health={coin.health} row={coin.row} />
       </div>
       <dl className="flex gap-6">
-        <Stat label="Market cap">{formatMoney(coin.marketCap, "SOL")}</Stat>
+        <Stat label="Market cap">{formatMarketCap(coin.marketCap, coin.dollarsPerSol)}</Stat>
         <Stat label="Raiders">{coin.raiders}</Stat>
       </dl>
       <RaidAction />

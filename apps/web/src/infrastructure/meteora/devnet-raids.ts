@@ -32,6 +32,7 @@ import { RpcBudget } from "./rpc-budget.ts";
 import { QUOTE_DECIMALS, TOKEN_DECIMALS } from "./raid-config.ts";
 import { SealedOrders } from "./sealed-orders.ts";
 
+import { SolPrice } from "../sol-price.ts";
 const STATE_LIFE = 1_400;
 const LIST_LIFE = 8_000;
 const MILLISECONDS = 1_000;
@@ -82,6 +83,7 @@ export class DevnetRaids {
   #finished = new Map<string, LiveRaidState>();
   #graduations = new Map<string, Promise<Outcome>>();
   #gifts: number[] = [];
+  #price = new SolPrice();
 
   constructor({ rpc, wallet, raidConfig }: DevnetSettings) {
     this.#budget = new RpcBudget(rpc);
@@ -143,7 +145,8 @@ export class DevnetRaids {
       });
     }
     const { value, readAt } = this.#list;
-    return (await value).map((state) => keepTime(state, readAt));
+    const [states, dollarsPerSol] = await Promise.all([value, this.#price.read()]);
+    return states.map((state) => ({ ...keepTime(state, readAt), dollarsPerSol }));
   }
 
   async #readList() {
@@ -165,6 +168,11 @@ export class DevnetRaids {
   }
 
   async read(pool: PublicKey) {
+    const [state, dollarsPerSol] = await Promise.all([this.#readRecent(pool), this.#price.read()]);
+    return { ...state, dollarsPerSol };
+  }
+
+  async #readRecent(pool: PublicKey) {
     const key = pool.toBase58();
     const finished = this.#finished.get(key);
     if (finished) return finished;
@@ -221,6 +229,7 @@ export class DevnetRaids {
       now,
       finishedAt: finished > 0 ? finished : null,
       normalPool: pool.isMigrated ? this.#reader.normalPoolOf(pool, config) : null,
+      dollarsPerSol: null,
       swaps,
     };
     if (state.normalPool && isComplete) this.#finished.set(state.pool, state);

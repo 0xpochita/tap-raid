@@ -1,5 +1,5 @@
 import type { BoardScene } from "@/application/raid-board";
-import { formatAmount, formatValue } from "@/application/format-money";
+import { formatAmount, formatMarketCap } from "@/application/format-money";
 import { PLAYER } from "@/application/raid-board";
 import {
   COLUMN_SECONDS,
@@ -67,7 +67,6 @@ const CLOSING_SECONDS = 0.8;
 const COIN_SIZE = 17;
 const GROUND_GAP = 10;
 const GROUND_STEP = 12;
-const AXIS_TITLE = ["Market", "cap, SOL"];
 const AXIS_TITLE_LINE = 13;
 const AXIS_TITLE_GAP = 26;
 const CIRCLE = Math.PI * 2;
@@ -264,6 +263,8 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
     drawLine(palette.ink, 1, [right, y - TICK, right, base + TICK]);
   };
 
+  const marketCapAt = (value: number) => formatMarketCap(value, session.dollarsPerSol);
+
   const isTarget = ({ row, column }: Cell) =>
     view.target?.row === row && view.target.column === column;
 
@@ -274,7 +275,7 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
     pen.globalAlpha = isSolid ? 1 : clamp(1 - Math.abs(row - raid.row) * 0.05, 0.8, 1);
     if (!isSolid) {
       pen.globalAlpha *= clamp(secondsOpen(column, raid.elapsed) / CLOSING_SECONDS, 0, 1);
-      const marketCap = formatValue(raid.curve.rowTopValue(row), raid.curve.stakes.unit);
+      const marketCap = marketCapAt(raid.curve.rowTopValue(row));
       write(`MC ${marketCap}`, left(column) + 9, bottom(row + 1) + 18, {
         size: isWide ? 11 : 10, color: palette.muted, outline: palette.panel,
       });
@@ -500,15 +501,16 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
 
   const drawAxis = () => {
     pen.fillStyle = palette.snow;
-    pen.fillRect(boardRight, 0, AXIS_WIDTH, clamp(bottom(0), 0, height));
+    pen.fillRect(boardRight, 0, AXIS_WIDTH, clamp(bottom(0) + GROUND_GAP / 2, 0, height));
     const titleTop = controlsBottom + AXIS_TITLE_GAP;
-    AXIS_TITLE.forEach((line, index) =>
+    const unit = session.dollarsPerSol === null ? "cap, SOL" : "cap";
+    ["Market", unit].forEach((line, index) =>
       write(line, width - 8, titleTop + index * AXIS_TITLE_LINE, { size: 11, align: "right" }),
     );
     for (let row = lowestRow; row <= highestRow; row++) {
       const labelY = bottom(row + 1) + 4;
       if (labelY < titleTop + AXIS_TITLE_GAP + AXIS_TITLE_LINE) continue;
-      write(formatValue(raid.curve.rowTopValue(row), raid.curve.stakes.unit), width - 8, labelY, {
+      write(marketCapAt(raid.curve.rowTopValue(row)), width - 8, labelY, {
         size: 11, color: palette.muted, align: "right",
       });
     }
@@ -517,7 +519,7 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
     pen.beginPath();
     pen.roundRect(boardRight, y - 10, AXIS_WIDTH - 4, 20, 10);
     pen.fill();
-    write(formatValue(raid.curve.valueAt(raid.raised), raid.curve.stakes.unit), boardRight + AXIS_WIDTH / 2 - 2, y + 4, {
+    write(marketCapAt(raid.curve.valueAt(raid.raised)), boardRight + AXIS_WIDTH / 2 - 2, y + 4, {
       size: 11, weight: 500, color: palette.panel, align: "center",
     });
   };

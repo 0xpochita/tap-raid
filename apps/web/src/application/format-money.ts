@@ -12,5 +12,15 @@ export const formatAmount = (amount: number, unit: Unit) =>
 export const formatMoney = (amount: number, unit: Unit) =>
   unit === "USD" ? formatAmount(amount, unit) : `${formatAmount(amount, unit)} SOL`;
 
-export const formatValue = (amount: number, unit: Unit) =>
-  unit === "USD" ? `$${Math.round(amount)}` : amount.toFixed(3);
+const MILLION = 1_000_000;
+const THOUSAND = 1_000;
+const HUNDRED = 100;
+
+function formatDollars(dollars: number) {
+  if (dollars >= MILLION) return `$${(dollars / MILLION).toFixed(2)}M`;
+  if (Math.round(dollars) >= THOUSAND) return `$${(dollars / THOUSAND).toFixed(1)}K`;
+  return `$${dollars.toFixed(dollars >= HUNDRED ? 0 : 2)}`;
+}
+
+export const formatMarketCap = (sol: number, dollarsPerSol: number | null) =>
+  dollarsPerSol === null ? sol.toFixed(3) : formatDollars(sol * dollarsPerSol);

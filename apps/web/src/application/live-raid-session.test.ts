@@ -9,7 +9,7 @@ const START = 1_000;
 const state: LiveRaidState = {
   pool: "pool", symbol: "CANE", name: "Candy Cane", picture: "/coins/cane.webp",
   startedAt: START, now: START, finishedAt: null, raised: 0, target: miniBoss.target,
-  isOver: false, normalPool: null, swaps: [],
+  isOver: false, dollarsPerSol: 60, normalPool: null, swaps: [],
 };
 
 async function openSession(states: LiveRaidState[] = [state]) {

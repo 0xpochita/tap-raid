@@ -27,6 +27,7 @@ export function describeCoin(state: LiveRaidState): Coin {
     picture: state.picture,
     startedSeconds: Math.max(0, state.now - state.startedAt),
     marketCap,
+    dollarsPerSol: state.dollarsPerSol,
     volume: raid.volume,
     raiders: raid.wallets.filter(({ hits }) => hits > 0).length,
     change: marketCap / curve.valueAt(0) - 1,

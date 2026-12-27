@@ -33,6 +33,7 @@ const won: LiveRaidState = {
   raised: miniBoss.target,
   target: miniBoss.target,
   isOver: true,
+  dollarsPerSol: null,
   normalPool: "normal",
   swaps,
 };
