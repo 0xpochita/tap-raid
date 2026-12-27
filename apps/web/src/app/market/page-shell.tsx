@@ -4,7 +4,7 @@ import { ChristmasLights } from "./festive";
 import { SiteHeader } from "./site-header";
 import type { PageName } from "./site-header";
 
-type PageFrameProps = { current: PageName; children: ReactNode };
+type PageFrameProps = { current?: PageName; children: ReactNode };
 
 export function PageFrame({ current, children }: PageFrameProps) {
   return (
