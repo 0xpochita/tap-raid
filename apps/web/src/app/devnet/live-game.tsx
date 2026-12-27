@@ -1,5 +1,6 @@
 "use client";
 
+import { AnimatePresence } from "motion/react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { Account } from "@/application/account";
@@ -22,12 +23,21 @@ type Loaded = { session: LiveRaidSession; state: LiveRaidState; account: Account
 
 export function LiveGame({ pool }: { pool: string }) {
   const { account } = useAccount();
-  return <LiveRaidLoader key={account?.address} pool={pool} account={account} />;
+  const [isLoggingIn, setIsLoggingIn] = useState(false);
+  const login = useCallback(() => setIsLoggingIn(true), []);
+  return (
+    <>
+      <LiveRaidLoader key={account?.address} pool={pool} account={account} onLogin={login} />
+      <AnimatePresence>
+        {isLoggingIn && <LoginDialog key="login" onClose={() => setIsLoggingIn(false)} />}
+      </AnimatePresence>
+    </>
+  );
 }
 
-type LiveRaidLoaderProps = { pool: string; account: Account | null };
+type LiveRaidLoaderProps = { pool: string; account: Account | null; onLogin: () => void };
 
-function LiveRaidLoader({ pool, account }: LiveRaidLoaderProps) {
+function LiveRaidLoader({ pool, account, onLogin }: LiveRaidLoaderProps) {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -48,7 +58,7 @@ function LiveRaidLoader({ pool, account }: LiveRaidLoaderProps) {
     };
   }, [pool, account]);
 
-  if (loaded) return <LiveTable {...loaded} />;
+  if (loaded) return <LiveTable {...loaded} onLogin={onLogin} />;
   return (
     <main className="grid h-dvh place-items-center p-6 text-center">
       {problem ? (
@@ -66,9 +76,8 @@ function LiveRaidLoader({ pool, account }: LiveRaidLoaderProps) {
   );
 }
 
-function LiveTable({ session, state, account }: Loaded) {
+function LiveTable({ session, state, account, onLogin }: Loaded & { onLogin: () => void }) {
   const { symbol, name, picture, startedAt } = state;
-  const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [sound] = useState(() => new RaidSound());
   const [isBuying, setIsBuying] = useState(false);
   const [isFunding, setIsFunding] = useState(false);
@@ -106,7 +115,7 @@ function LiveTable({ session, state, account }: Loaded) {
       sound={sound}
       coin={{ symbol, name, picture }}
       label="DEVNET: test money"
-      onBuy={() => (account ? setIsBuying(true) : setIsLoggingIn(true))}
+      onBuy={() => (account ? setIsBuying(true) : onLogin())}
       invitation={account ? undefined : { action: "Login", hint: "to raid on devnet" }}
       receipt={session.getReceipt()}
       result={
@@ -118,17 +127,19 @@ function LiveTable({ session, state, account }: Loaded) {
         />
       }
     >
-      {isLoggingIn && <LoginDialog onClose={() => setIsLoggingIn(false)} />}
-      {isBuying && (
-        <BuyDialog
-          exchange={exchange}
-          balances={{ SOL: session.getBalance().sol }}
-          onAddFunds={addFunds}
-          isAddingFunds={isFunding}
-          onBought={() => void session.refreshBalance()}
-          onClose={() => setIsBuying(false)}
-        />
-      )}
+      <AnimatePresence>
+        {isBuying && (
+          <BuyDialog
+            key="buy"
+            exchange={exchange}
+            balances={{ SOL: session.getBalance().sol }}
+            onAddFunds={addFunds}
+            isAddingFunds={isFunding}
+            onBought={() => void session.refreshBalance()}
+            onClose={() => setIsBuying(false)}
+          />
+        )}
+      </AnimatePresence>
     </RaidScreen>
   );
 }

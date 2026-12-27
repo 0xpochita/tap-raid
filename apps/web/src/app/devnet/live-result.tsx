@@ -1,9 +1,11 @@
+import { motion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { formatRaid } from "@/application/format-raid";
 import type { LiveRaidState } from "@/application/live-raid";
 import type { RaidSnapshot } from "@/application/raid-session";
 import { formatClock } from "../market/format";
+import { fade, popUp } from "../motion";
 import { Boss } from "../raid/boss";
 import { formatTokens } from "../raid/draw-board";
 import { SnowCap } from "../snow/snow-cap";
@@ -26,12 +28,15 @@ export function LiveResult({ state, snapshot, raiders, explore }: LiveResultProp
     ["Hits / misses", `${wallet.hits} / ${wallet.misses}`],
   ];
   return (
-    <section
+    <motion.section
+      {...fade}
       role="dialog"
       aria-label="Raid result"
       className="absolute inset-0 grid place-items-center overflow-y-auto bg-snow/90 p-4 pt-20"
     >
-      <div className="flex w-full max-w-md flex-col items-center gap-4 rounded-3xl border border-line bg-panel p-5 text-center">
+      <motion.div
+        {...popUp}
+        className="flex w-full max-w-md flex-col items-center gap-4 rounded-3xl border border-line bg-panel p-5 text-center">
         <div className="flex items-end gap-3">
           <Image src="/mascots/santa-cheer.webp" alt="Santa" width={128} height={128} unoptimized />
           <div className="size-20">
@@ -67,7 +72,7 @@ export function LiveResult({ state, snapshot, raiders, explore }: LiveResultProp
           <SnowCap size="wide" />
           Find another raid
         </Link>
-      </div>
-    </section>
+      </motion.div>
+    </motion.section>
   );
 }

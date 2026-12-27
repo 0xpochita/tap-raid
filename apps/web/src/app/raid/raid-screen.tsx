@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AnimatePresence } from "motion/react";
 import { useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import { formatAmount, formatRaid } from "@/application/format-raid";
@@ -10,6 +11,7 @@ import { LOT, PLAY_TOKEN } from "@/domain/play-token";
 import { formatClock } from "../market/format";
 import { CoinLogo } from "../market/coin-logo";
 import { PoolBadge } from "../market/pool-badge";
+import { PopUp } from "../motion";
 import { RaidMark } from "../purse/raid-mark";
 import { SnowCap } from "../snow/snow-cap";
 import { Board } from "./board";
@@ -50,6 +52,7 @@ export function RaidScreen({
   );
 
   const { wallet, mood, health, fee, chain, social, size, inTraps } = snapshot;
+  const message = snapshot.notice || (snapshot.hasTapped ? "" : "Tap a box. Miss = no purchase.");
   const canPay = wallet.cash >= size;
 
   return (
@@ -145,9 +148,8 @@ export function RaidScreen({
         </div>
       </header>
 
-      {mood === "defeated" ? (
-        result
-      ) : (
+      <AnimatePresence>{mood === "defeated" && result}</AnimatePresence>
+      {mood !== "defeated" && (
         <footer className="pointer-events-none absolute inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-10 grid grid-cols-[1fr_auto] items-end gap-2 sm:inset-x-5 sm:bottom-5 md:grid-cols-[1fr_auto_1fr]">
           <button
             onClick={() => session.openRaider(PLAYER)}
@@ -168,44 +170,44 @@ export function RaidScreen({
           </button>
 
           <div className="order-last col-span-2 flex flex-col items-center gap-2 max-md:order-first md:order-none md:col-span-1">
-            {chain >= 3 && (
-            <p className="rounded-full border border-red bg-panel px-4 py-1 font-semibold text-red">
-              Chain x{chain}
-            </p>
-          )}
-            {social.copying && (
+            <PopUp isShown={chain >= 3}>
+              <p className="rounded-full border border-red bg-panel px-4 py-1 font-semibold text-red">
+                Chain x{chain}
+              </p>
+            </PopUp>
+            <PopUp isShown={social.copying !== null}>
               <button
                 onClick={() => session.stopCopying()}
                 className="pointer-events-auto rounded-full border border-red bg-panel px-4 py-1.5 text-sm font-semibold text-red"
               >
-                Copying {social.copying.name}, {social.copying.left} left. Stop
+                Copying {social.copying?.name}, {social.copying?.left} left. Stop
               </button>
-            )}
-            <p
-              role="status"
-              className="rounded-full border border-line bg-panel px-4 py-1.5 text-sm empty:hidden"
-            >
-              {snapshot.notice ||
-                (snapshot.hasTapped ? "" : "Tap a box. Miss = no purchase.")}
-              {snapshot.notice && receipt && (
-                <a
-                  href={receipt}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="pointer-events-auto ml-2 font-semibold text-red underline"
-                >
-                  View
-                </a>
-              )}
-            </p>
-            {inTraps > 0 && (
+            </PopUp>
+            <div role="status">
+              <PopUp isShown={message !== ""} id={message}>
+                <p className="rounded-full border border-line bg-panel px-4 py-1.5 text-center text-sm">
+                  {message}
+                  {snapshot.notice && receipt && (
+                    <a
+                      href={receipt}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="pointer-events-auto ml-2 font-semibold text-red underline"
+                    >
+                      View
+                    </a>
+                  )}
+                </p>
+              </PopUp>
+            </div>
+            <PopUp isShown={inTraps > 0}>
               <button
                 onClick={() => session.cancelTraps()}
                 className="pointer-events-auto rounded-full border border-red bg-panel px-4 py-1.5 text-sm font-semibold text-red"
               >
                 {formatRaid(inTraps)} in traps. Take back
               </button>
-            )}
+            </PopUp>
             <div className="flex w-full gap-2">
               <TapSizePicker size={size} session={session} />
               <button

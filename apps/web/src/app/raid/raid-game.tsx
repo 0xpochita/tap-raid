@@ -1,5 +1,6 @@
 "use client";
 
+import { AnimatePresence } from "motion/react";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { CROWD_SIZE } from "@/application/crowd";
 import { keepOwnRecord } from "@/application/own-record";
@@ -57,15 +58,18 @@ export function RaidGame({ coin, onExit }: RaidGameProps) {
         <Result snapshot={snapshot} symbol={coin.symbol} onRestart={() => session.restart()} />
       }
     >
-      {isBuying && (
-        <BuyDialog
-          exchange={exchange}
-          balances={purse}
-          onAddFunds={() => purseStore.write(addTestFunds(purseStore.read()))}
-          onBought={() => setIsBuying(false)}
-          onClose={() => setIsBuying(false)}
-        />
-      )}
+      <AnimatePresence>
+        {isBuying && (
+          <BuyDialog
+            key="buy"
+            exchange={exchange}
+            balances={purse}
+            onAddFunds={() => purseStore.write(addTestFunds(purseStore.read()))}
+            onBought={() => setIsBuying(false)}
+            onClose={() => setIsBuying(false)}
+          />
+        )}
+      </AnimatePresence>
     </RaidScreen>
   );
 }

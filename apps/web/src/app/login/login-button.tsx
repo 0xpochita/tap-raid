@@ -1,5 +1,6 @@
 "use client";
 
+import { AnimatePresence } from "motion/react";
 import { useState } from "react";
 import { shortenAddress } from "@/application/live-raid";
 import { LoginDialog } from "./login-dialog";
@@ -18,7 +19,9 @@ export function LoginButton() {
       >
         {account ? shortenAddress(account.address) : "Login"}
       </button>
-      {isOpen && <LoginDialog onClose={() => setIsOpen(false)} />}
+      <AnimatePresence>
+        {isOpen && <LoginDialog key="login" onClose={() => setIsOpen(false)} />}
+      </AnimatePresence>
     </>
   );
 }

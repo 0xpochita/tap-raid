@@ -1,8 +1,10 @@
+import { AnimatePresence, motion } from "motion/react";
 import { formatAmount, formatRaid } from "@/application/format-raid";
 import { COPY_LIMIT } from "@/application/raid-session";
 import type { RaidControls, RaidSnapshot } from "@/application/raid-session";
 import { LOT, PLAY_TOKEN } from "@/domain/play-token";
 import { percent } from "../market/format";
+import { popUp } from "../motion";
 import { SnowCap } from "../snow/snow-cap";
 import { Avatar } from "./avatar";
 import { formatTokens } from "./draw-board";
@@ -232,12 +234,18 @@ type SocialPanelProps = {
   onBuy: () => void;
 };
 
-export function SocialPanel({ social, wallet, session, onBuy }: SocialPanelProps) {
+export const SocialPanel = (props: SocialPanelProps) => (
+  <AnimatePresence>
+    {(props.social.raiders ?? props.social.profile) && <OpenPanel key="social" {...props} />}
+  </AnimatePresence>
+);
+
+function OpenPanel({ social, wallet, session, onBuy }: SocialPanelProps) {
   const { raiders, profile } = social;
-  if (!raiders && !profile) return null;
 
   return (
-    <aside
+    <motion.aside
+      {...popUp}
       aria-label={profile?.isPlayer ? "Your profile" : profile ? `${profile.name} profile` : raiders?.title}
       onKeyDown={(event) => {
         if (event.key === "Escape") session.closeSocial();
@@ -272,6 +280,6 @@ export function SocialPanel({ social, wallet, session, onBuy }: SocialPanelProps
           raiders && <RaiderList raiders={raiders} session={session} />
         )}
       </div>
-    </aside>
+    </motion.aside>
   );
 }

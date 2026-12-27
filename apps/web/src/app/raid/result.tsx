@@ -1,9 +1,11 @@
+import { motion } from "motion/react";
 import Image from "next/image";
 import { formatRaid } from "@/application/format-raid";
 import type { RaidSnapshot } from "@/application/raid-session";
 import { CROWD_SIZE } from "@/application/crowd";
 import { SnowCap } from "../snow/snow-cap";
 import { MeteoraCredit } from "../market/pool-badge";
+import { fade, popUp } from "../motion";
 import { Boss } from "./boss";
 import { formatTokens } from "./draw-board";
 import { Avatar } from "./avatar";
@@ -24,12 +26,15 @@ export function Result({ snapshot, symbol, onRestart }: ResultProps) {
   ];
 
   return (
-    <section
+    <motion.section
+      {...fade}
       role="dialog"
       aria-label="Raid result"
       className="absolute inset-0 grid place-items-center overflow-y-auto bg-snow/90 p-4 pt-20"
     >
-      <div className="flex w-full max-w-md flex-col items-center gap-4 rounded-3xl border border-line bg-panel p-5 text-center">
+      <motion.div
+        {...popUp}
+        className="flex w-full max-w-md flex-col items-center gap-4 rounded-3xl border border-line bg-panel p-5 text-center">
           <div className="flex items-end gap-3">
             <Image src="/mascots/santa-cheer.webp" alt="Santa" width={128} height={128} unoptimized />
             <div className="size-20">
@@ -68,7 +73,7 @@ export function Result({ snapshot, symbol, onRestart }: ResultProps) {
             Raid again ({restartIn})
           </button>
           <MeteoraCredit />
-      </div>
-    </section>
+      </motion.div>
+    </motion.section>
   );
 }

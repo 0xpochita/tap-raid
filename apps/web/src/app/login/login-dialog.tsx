@@ -160,7 +160,8 @@ function LoggedIn({ account, onDone }: { account: Account; onDone: () => void })
 }
 
 export function LoginDialog({ onClose }: { onClose: () => void }) {
-  const { account, options } = useAccount();
+  const { account: current, options } = useAccount();
+  const [account] = useState(current);
   return (
     <Dialog title={account ? "Your wallet" : "Login"} onClose={onClose}>
       {account ? (
