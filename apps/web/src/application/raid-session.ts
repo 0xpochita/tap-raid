@@ -1,6 +1,8 @@
 import { FEE_COLUMNS, ROWS } from "../domain/curve.ts";
 import { LARGEST_TAP, Raid, SMALLEST_TAP, secondsLeft } from "../domain/raid.ts";
-import type { Tap, TapResult } from "../domain/raid.ts";
+import type { RaidView, Tap, TapResult } from "../domain/raid.ts";
+import { formatAmount, formatRaid } from "./format-raid.ts";
+import { LOT, PLAY_TOKEN } from "../domain/play-token.ts";
 import { CROWD_SIZE, Crowd, seededRandom } from "./crowd.ts";
 import { PLAYER, raiderName } from "./raiders.ts";
 import { byAccuracy, describeProfile, describeRaider, tradersIn } from "./social.ts";
@@ -13,15 +15,14 @@ export const playerAvatar = (choice: number) => CROWD_SIZE + choice;
 
 export const COPY_LIMIT = 5;
 
-export const PLAYER_CASH = 100;
-const BOT_CASH = 60;
+const BOT_CASH = 6_000;
 export const SIMULATION_STEP = 0.05;
 const PUBLISH_INTERVAL = 0.1;
 const NOTICE_SECONDS = 2;
 const RESTART_SECONDS = 10;
 const REACTION_SECONDS = 1.6;
 const FINAL_ROWS = 3;
-const SMALLEST_CHANGE = 0.005;
+const SMALLEST_CHANGE = 0.5;
 
 export type BossMood =
   | "taunting"
@@ -31,20 +32,18 @@ export type BossMood =
   | "defeated";
 
 const refusals = {
-  "no-cash": "Not enough test cash. Pick less, sell or top up",
+  "no-cash": `Not enough ${PLAY_TOKEN}. Pick less, sell or buy more`,
   closed: "That box is already in the past",
-  "bad-amount": `Use $${SMALLEST_TAP} to $${LARGEST_TAP} per tap`,
+  "bad-amount": `Use ${SMALLEST_TAP} to ${formatRaid(LARGEST_TAP)} per tap`,
 };
 
-export const formatCents = (amount: number) => `$${amount.toFixed(2).replace(".00", "")}`;
-
 function describeTap(result: TapResult, { amount, spent }: Pick<Tap, "amount" | "spent">) {
-  if (result === "trap") return `${formatCents(amount)} trap set. Miss = no purchase`;
+  if (result === "trap") return `Trap set with ${formatRaid(amount)}. Miss = no purchase`;
   if (result !== "strike") return refusals[result];
   const returned = amount - spent;
   return returned < SMALLEST_CHANGE
-    ? `Strike! ${formatCents(amount)} bought`
-    : `Row full. Bought ${formatCents(spent)}, ${formatCents(returned)} came back`;
+    ? `Strike! ${formatRaid(amount)} spent`
+    : `Row full. ${formatRaid(spent)} spent, ${formatAmount(returned)} came back`;
 }
 
 export class RaidSession {
@@ -116,7 +115,7 @@ export class RaidSession {
   }
 
   cancelTraps() {
-    this.#announce(`${formatCents(this.raid.cancelTraps(PLAYER))} returned from your traps`);
+    this.#announce(`${formatRaid(this.raid.cancelTraps(PLAYER))} returned from your traps`);
   }
 
   strike() {
@@ -127,14 +126,18 @@ export class RaidSession {
     const received = this.raid.sell(PLAYER);
     this.#announce(
       received > 0
-        ? `Sold for $${received.toFixed(2)}. The boss heals`
+        ? `Sold for ${formatRaid(received)}. The boss heals`
         : "Nothing to sell yet",
     );
   }
 
-  topUp() {
-    this.raid.wallets[PLAYER].cash += PLAYER_CASH;
-    this.#announce(`+$${PLAYER_CASH} test dollars`);
+  get held() {
+    return this.raid.wallets[PLAYER].cash + this.#inTraps();
+  }
+
+  deposit(raid: number) {
+    this.raid.wallets[PLAYER].cash += raid;
+    this.#publish();
   }
 
   openRaiders() {
@@ -191,7 +194,7 @@ export class RaidSession {
 
   restart() {
     this.#seed += 1;
-    this.raid = this.#createRaid();
+    this.raid = this.#createRaid(this.held);
     this.#crowd = new Crowd(seededRandom(this.#seed), PLAYER + 1);
     this.#restartIn = RESTART_SECONDS;
     this.#copying = null;
@@ -239,7 +242,7 @@ export class RaidSession {
       const result = this.raid.tap(PLAYER, tap.row, tap.column);
       if (result === "no-cash") {
         this.#copying = null;
-        this.#announce("Copying stopped: no test dollars left");
+        this.#announce(`Copying stopped: no ${PLAY_TOKEN} left`);
         return;
       }
       if (result === "closed") continue;
@@ -289,8 +292,8 @@ export class RaidSession {
     };
   }
 
-  #createRaid() {
-    return new Raid([PLAYER_CASH, ...Array<number>(CROWD_SIZE).fill(BOT_CASH)]);
+  #createRaid(balance = 0) {
+    return new Raid([balance, ...Array<number>(CROWD_SIZE).fill(BOT_CASH)]);
   }
 
   #announce(text: string) {
@@ -303,6 +306,14 @@ export class RaidSession {
     this.#sincePublish = 0;
     this.#snapshot = this.#describe();
     for (const listener of this.#listeners) listener();
+  }
+
+  #inTraps() {
+    return this.raid.taps.reduce(
+      (total, tap) =>
+        total + (tap.trader === PLAYER && tap.status === "waiting" ? tap.amount : 0),
+      0,
+    );
   }
 
   #mood(): BossMood {
@@ -322,15 +333,11 @@ export class RaidSession {
       row: raid.row + 1,
       fee: raid.fee,
       secondsLeft: secondsLeft(raid.elapsed, FEE_COLUMNS),
-      strikeMinimum: raid.curve.minimumTokens(raid.row, raid.fee),
+      strikeMinimum: raid.curve.minimumTokens(raid.row, raid.fee) * LOT,
       chain: raid.chain,
       bestChain: raid.bestChain,
       size: this.#size,
-      inTraps: raid.taps.reduce(
-        (total, tap) =>
-          total + (tap.trader === PLAYER && tap.status === "waiting" ? tap.amount : 0),
-        0,
-      ),
+      inTraps: this.#inTraps(),
       wallet: { ...wallet, value: wallet.tokens * raid.price },
       avatar: this.avatarOf(PLAYER),
       hasTapped: this.#hasTapped,
@@ -340,5 +347,13 @@ export class RaidSession {
     };
   }
 }
+
+export type RaidControls = Pick<
+  RaidSession,
+  | "subscribe" | "getSnapshot" | "avatarOf" | "isSpotlit" | "advance"
+  | "tap" | "strike" | "sellAll" | "cancelTraps" | "chooseSize" | "chooseAvatar"
+  | "openRaiders" | "openBox" | "openRaider" | "closeRaider" | "closeSocial"
+  | "toggleFollow" | "startCopying" | "stopCopying"
+> & { readonly raid: RaidView };
 
 export type RaidSnapshot = ReturnType<RaidSession["getSnapshot"]>;

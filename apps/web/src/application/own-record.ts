@@ -5,6 +5,7 @@ import { CROWD_SIZE } from "./crowd.ts";
 import { PLAYER, playerAvatar } from "./raid-session.ts";
 import type { RaidSession } from "./raid-session.ts";
 import { describeProfile, ownStyle } from "./social.ts";
+import type { Store } from "./store.ts";
 
 export type OwnRaid = {
   playedAt: number;
@@ -20,11 +21,7 @@ export type OwnRaid = {
 
 export type OwnRecord = { avatar: number; raids: OwnRaid[] };
 
-export type RecordStore = {
-  read(): OwnRecord;
-  write(record: OwnRecord): void;
-  subscribe(listener: () => void): () => void;
-};
+export type RecordStore = Store<OwnRecord>;
 
 export type RaidedCoin = Pick<Coin, "symbol" | "name" | "picture">;
 

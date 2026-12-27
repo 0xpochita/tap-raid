@@ -15,16 +15,16 @@ export type BossSize = {
 };
 
 export const mainBoss: BossSize = {
-  startValue: 300,
-  endValue: 3000,
-  target: 844,
+  startValue: 30_000,
+  endValue: 300_000,
+  target: 84_400,
   safetyCut: 0.01,
 };
 
 export const miniBoss: BossSize = {
-  startValue: 30,
-  endValue: 300,
-  target: 84.4,
+  startValue: 3_000,
+  endValue: 30_000,
+  target: 8_440,
   safetyCut: 0.06,
 };
 

@@ -1,25 +1,26 @@
 import { COLUMN_SECONDS, columnAt, feeAt, isArmoured, mainCurve } from "./curve.ts";
 import type { Curve } from "./curve.ts";
 
-export const tapSizes = [1, 2, 5, 10, 25];
-export const SMALLEST_TAP = 1;
-export const LARGEST_TAP = 100;
+export const tapSizes = [100, 200, 500, 1_000, 2_500];
+export const SMALLEST_TAP = 100;
+export const LARGEST_TAP = 10_000;
 
-const WRITTEN_AMOUNT = /^\$?(\d+(?:[.,]\d{1,2})?)$/;
+const WRITTEN_AMOUNT = /^(\d+|\d{1,3}([., ]\d{3})+)$/;
 
 export const isTapAmount = (amount: number) =>
   amount >= SMALLEST_TAP && amount <= LARGEST_TAP;
 
 export function readTapAmount(text: string) {
-  const written = WRITTEN_AMOUNT.exec(text.trim())?.[1];
-  const amount = Number(written?.replace(",", "."));
+  const written = text.trim();
+  if (!WRITTEN_AMOUNT.test(written)) return null;
+  const amount = Number(written.replace(/\D/g, ""));
   return isTapAmount(amount) ? amount : null;
 }
 
 const TRAP_INTERVAL = 0.12;
 const CHAIN_WINDOW = 0.6;
 const TRAIL_INTERVAL = 0.1;
-const DUST_USD = 1e-6;
+const DUST = 1e-4;
 
 export type Tap = {
   trader: number;
@@ -92,7 +93,7 @@ export class Raid {
   }
 
   get isDefeated() {
-    return this.curve.target - this.raised < DUST_USD;
+    return this.curve.target - this.raised < DUST;
   }
 
   tap(

@@ -1,21 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { KEPT_RAIDS, addRaid, describeRecord, emptyRecord, keepOwnRecord } from "./own-record.ts";
-import type { OwnRecord, RecordStore } from "./own-record.ts";
+import type { OwnRecord } from "./own-record.ts";
+import { memoryStore } from "./memory-store.ts";
 import { RaidSession, playerAvatar } from "./raid-session.ts";
 
 const coin = { symbol: "GIFT", name: "Stolen Gift", picture: "/coins/gift.webp" };
-
-function memoryStore(record: OwnRecord = emptyRecord): RecordStore {
-  let current = record;
-  return {
-    read: () => current,
-    write: (next) => {
-      current = next;
-    },
-    subscribe: () => () => {},
-  };
-}
 
 function clock() {
   let time = 0;
@@ -28,8 +18,9 @@ const strike = (session: RaidSession) => {
 };
 
 test("one raid stays one entry while its hits add up", () => {
-  const store = memoryStore();
+  const store = memoryStore<OwnRecord>(emptyRecord);
   const session = new RaidSession(7, 14);
+  session.deposit(10_000);
   keepOwnRecord(session, coin, store, clock());
   strike(session);
   strike(session);
@@ -40,8 +31,9 @@ test("one raid stays one entry while its hits add up", () => {
 });
 
 test("a restarted raid gets its own entry, newest first", () => {
-  const store = memoryStore();
+  const store = memoryStore<OwnRecord>(emptyRecord);
   const session = new RaidSession(7, 14);
+  session.deposit(10_000);
   keepOwnRecord(session, coin, store, clock());
   strike(session);
   strike(session);
@@ -52,16 +44,18 @@ test("a restarted raid gets its own entry, newest first", () => {
 });
 
 test("watching a raid without tapping leaves no entry", () => {
-  const store = memoryStore();
+  const store = memoryStore<OwnRecord>(emptyRecord);
   const session = new RaidSession(7, 14);
+  session.deposit(10_000);
   keepOwnRecord(session, coin, store, clock());
   for (let time = 0; time < 10; time += 0.1) session.advance(0.1);
   assert.equal(store.read().raids.length, 0);
 });
 
 test("the chosen avatar follows the player between raids", () => {
-  const store = memoryStore({ avatar: 3, raids: [] });
+  const store = memoryStore<OwnRecord>({ avatar: 3, raids: [] });
   const session = new RaidSession(7, 14);
+  session.deposit(10_000);
   keepOwnRecord(session, coin, store, clock());
   assert.equal(session.getSnapshot().avatar, playerAvatar(3));
   session.chooseAvatar(5);
@@ -69,8 +63,9 @@ test("the chosen avatar follows the player between raids", () => {
 });
 
 test("an open raid does not undo an avatar chosen elsewhere", () => {
-  const store = memoryStore();
+  const store = memoryStore<OwnRecord>(emptyRecord);
   const session = new RaidSession(7, 14);
+  session.deposit(10_000);
   keepOwnRecord(session, coin, store, clock());
   store.write({ ...store.read(), avatar: 3 });
   strike(session);
