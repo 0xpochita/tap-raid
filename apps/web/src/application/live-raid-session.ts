@@ -1,31 +1,26 @@
-import { FEE_COLUMNS, ROWS, columnAt, createCurve, feeAt, miniBoss } from "../domain/curve.ts";
+import { FEE_COLUMNS, columnAt, feeAt } from "../domain/curve.ts";
 import { LiveRaid } from "../domain/live-raid.ts";
 import { isStake, solStakes } from "../domain/money.ts";
 import { secondsLeft } from "../domain/raid.ts";
 import type { Tap } from "../domain/raid.ts";
-import { CROWD_SIZE } from "./crowd.ts";
 import { formatMoney } from "./format-money.ts";
-import { shortenAddress } from "./live-raid.ts";
 import type { LiveRaidGateway, LiveRaidState, Refusal } from "./live-raid.ts";
-import { PLAYER_AVATARS, playerAvatar } from "./raid-session.ts";
-import type { BossMood, RaidControls, RaidSnapshot } from "./raid-session.ts";
-import { PLAYER } from "./raiders.ts";
+import { PLAYER, avatarFor, moodOf, playerAvatar, shortenAddress } from "./raid-board.ts";
+import type { RaidControls, RaidSnapshot } from "./raid-board.ts";
+import { NOBODY, curveFor } from "./read-raid.ts";
 import { SocialDesk } from "./social-desk.ts";
 import { tradersIn } from "./social.ts";
 
 const PUBLISH_INTERVAL = 0.1;
 const NOTICE_SECONDS = 3;
-const REACTION_SECONDS = 1.6;
-const FINAL_ROWS = 3;
 const READ_EVERY = 1_000;
 const BALANCE_EVERY = 6;
 const FAILURES_BEFORE_NOTICE = 3;
-const NOBODY = "";
 const FEE_RESERVE = 0.005;
 
 const formatSol = (amount: number) => formatMoney(amount, solStakes.unit);
 
-const refusals: Record<Refusal, string> = {
+export const refusals: Record<Refusal, string> = {
   moved: "The price left that box. Nothing spent",
   late: "That column just closed. Nothing spent",
   price: "The price moved too much. Nothing spent",
@@ -36,18 +31,14 @@ const refusals: Record<Refusal, string> = {
   busy: "Devnet is busy. Try again soon",
 };
 
-const hashOf = (address: string) =>
-  [...address].reduce((hash, letter) => (hash * 31 + letter.charCodeAt(0)) >>> 0, 7);
-
 export class LiveRaidSession implements RaidControls {
-  readonly areBots = false;
   readonly raid: LiveRaid;
   #state: LiveRaidState;
   #gateway: LiveRaidGateway;
   #desk: SocialDesk;
   #balance = 0;
   #firing = new Set<Tap>();
-  #choice = 0;
+  #choice: number;
   #size = solStakes.smallest;
   #hasTapped = false;
   #isWatching: boolean;
@@ -58,15 +49,16 @@ export class LiveRaidSession implements RaidControls {
   #listeners = new Set<() => void>();
   #snapshot: RaidSnapshot;
 
-  constructor(gateway: LiveRaidGateway, state: LiveRaidState, player: string | null) {
+  constructor(gateway: LiveRaidGateway, state: LiveRaidState, player: string | null, choice: number) {
+    this.#choice = choice;
     this.#isWatching = player === null;
     this.#gateway = gateway;
     this.#state = state;
-    this.raid = new LiveRaid(createCurve({ ...miniBoss, target: state.target }), player ?? NOBODY);
+    this.raid = new LiveRaid(curveFor(state), player ?? NOBODY);
     this.#desk = new SocialDesk({
-      areBots: false,
       nameOf: (trader) => (trader === PLAYER ? "You" : shortenAddress(this.raid.traders[trader])),
-      styleOf: () => ({ name: "Raider", summary: "Trades from their own wallet" }),
+      addressOf: (trader) => this.raid.traders[trader],
+      avatarOf: (trader) => this.avatarOf(trader),
     });
     this.#absorb(state);
     this.#snapshot = this.#describe();
@@ -83,14 +75,16 @@ export class LiveRaidSession implements RaidControls {
 
   getState = () => this.#state;
 
-  getReceipt = () => this.#receipt;
+  get mood() {
+    return moodOf(this.raid);
+  }
 
   isSpotlit = (trader: number) => this.#desk.isFollowing(trader);
 
   avatarOf = (trader: number) =>
     trader === PLAYER
       ? playerAvatar(this.#choice)
-      : hashOf(this.raid.traders[trader]) % CROWD_SIZE;
+      : avatarFor(this.raid.traders[trader]);
 
   start() {
     let isRunning = true;
@@ -195,11 +189,6 @@ export class LiveRaidSession implements RaidControls {
     this.#publish();
   }
 
-  chooseAvatar(choice: number) {
-    this.#choice = choice;
-    this.#publish();
-  }
-
   openRaiders() {
     this.#openList("Raiders", this.raid.wallets.map((_, trader) => trader), "No other raiders yet");
   }
@@ -231,14 +220,6 @@ export class LiveRaidSession implements RaidControls {
     this.#announce(this.#desk.toggleFollow(trader));
   }
 
-  startCopying() {
-    this.#announce("Copying works in practice raids only");
-  }
-
-  stopCopying() {
-    this.#publish();
-  }
-
   #openList(title: string, traders: number[], whenEmpty: string) {
     if (this.#desk.openList(this.raid, title, traders)) this.#publish();
     else this.#announce(whenEmpty);
@@ -252,7 +233,12 @@ export class LiveRaidSession implements RaidControls {
     for (const swap of fresh) {
       const [oldest] = this.#firing;
       const isOwnBuy = swap.isBuy && swap.trader === this.raid.traders[PLAYER];
-      if (isOwnBuy && oldest) this.#remove(oldest);
+      if (!isOwnBuy || !oldest) continue;
+      const landed = this.raid.taps.findLast(
+        (tap) => tap.trader === PLAYER && tap.status === "hit",
+      );
+      if (landed) landed.isTrap = oldest.isTrap;
+      this.#remove(oldest);
     }
     if (state.isOver) this.raid.raised = this.raid.curve.target;
   }
@@ -352,39 +338,25 @@ export class LiveRaidSession implements RaidControls {
     for (const listener of this.#listeners) listener();
   }
 
-  #mood(): BossMood {
-    const { raid } = this;
-    if (raid.isDefeated) return "defeated";
-    if (raid.elapsed - raid.lastArmourBreakAt < REACTION_SECONDS) return "cracked";
-    if (raid.elapsed - raid.lastSaleAt < REACTION_SECONDS) return "healing";
-    return raid.row >= ROWS - FINAL_ROWS ? "furious" : "taunting";
-  }
-
   #describe(): RaidSnapshot {
     const { raid } = this;
     const wallet = { ...raid.wallets[PLAYER], cash: this.#cash() };
     return {
-      mood: this.#mood(),
+      mood: this.mood,
       health: 1 - raid.raised / raid.curve.target,
       row: raid.row + 1,
       fee: feeAt(columnAt(raid.elapsed)),
       secondsLeft: secondsLeft(raid.elapsed, FEE_COLUMNS),
       strikeMinimum: raid.curve.minimumTokens(raid.row, raid.fee) * raid.curve.stakes.lot,
-      chain: 0,
-      bestChain: 0,
+      chain: raid.chain,
       size: this.#size,
       inTraps: this.#sum(this.#traps()),
       wallet: { ...wallet, value: wallet.tokens * raid.price },
       avatar: this.avatarOf(PLAYER),
       hasTapped: this.#hasTapped,
       notice: this.#noticeLeft > 0 ? this.#notice : "",
-      restartIn: 0,
-      social: this.#desk.describe({
-        raid,
-        avatarOf: this.avatarOf,
-        avatarChoices: Array.from({ length: PLAYER_AVATARS }, (_, choice) => playerAvatar(choice)),
-        copying: null,
-      }),
+      receipt: this.#noticeLeft > 0 ? this.#receipt : null,
+      social: this.#desk.describe(raid),
     };
   }
 }

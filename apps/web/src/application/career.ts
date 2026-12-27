@@ -1,58 +1,57 @@
-import type { Coin } from "../domain/coin.ts";
 import { ROWS } from "../domain/curve.ts";
-import type { Raid } from "../domain/raid.ts";
-import { raiderName, raiderSlug, styleOf } from "./raiders.ts";
-import { describeProfile } from "./social.ts";
+import type { LiveRaidState } from "./live-raid.ts";
+import { avatarFor, shortenAddress } from "./raid-board.ts";
+import { readRaid } from "./read-raid.ts";
+import { rowHitsOf, titlesOf } from "./social.ts";
 
-export type PlayedRaid = { coin: Coin; raid: Raid };
+type RaidRecord = {
+  pool: string;
+  symbol: string;
+  name: string;
+  picture: string;
+  startedAt: number;
+  isOver: boolean;
+  hits: number;
+  titles: string[];
+  rowHits: number[];
+};
 
-const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
+const recordsOf = (state: LiveRaidState): [string, RaidRecord][] => {
+  const raid = readRaid(state);
+  const { pool, symbol, name, picture, startedAt, isOver } = state;
+  return raid.traders.flatMap((address, trader): [string, RaidRecord][] => {
+    const { hits } = raid.wallets[trader];
+    if (hits === 0) return [];
+    const record = {
+      pool, symbol, name, picture, startedAt, isOver, hits,
+      titles: titlesOf(raid, trader),
+      rowHits: rowHitsOf(raid, trader),
+    };
+    return [[address, record]];
+  });
+};
 
-const share = (hits: number, misses: number) =>
-  hits + misses > 0 ? hits / (hits + misses) : 0;
-
-type RaidRecord = { hits: number; misses: number; rowHits: number[]; titles: string[] };
-
-export function totalsOf(raids: RaidRecord[]) {
-  const hits = sum(raids.map((raid) => raid.hits));
-  const misses = sum(raids.map((raid) => raid.misses));
-  const titles = new Map<string, number>();
-  for (const title of raids.flatMap((raid) => raid.titles)) {
-    titles.set(title, (titles.get(title) ?? 0) + 1);
-  }
+function describeCareer(address: string, raids: RaidRecord[]) {
+  const titles = Map.groupBy(raids.flatMap((raid) => raid.titles), (title) => title);
   return {
-    hits,
-    misses,
-    accuracy: share(hits, misses),
-    titles: [...titles].map(([name, count]) => ({ name, count })),
+    address,
+    name: shortenAddress(address),
+    avatar: avatarFor(address),
+    hits: raids.reduce((total, { hits }) => total + hits, 0),
+    bossesDown: raids.filter(({ isOver }) => isOver).length,
+    titles: [...titles].map(([name, earned]) => ({ name, count: earned.length })),
     rowHits: Array.from({ length: ROWS }, (_, row) =>
-      sum(raids.map(({ rowHits }) => rowHits[row])),
+      raids.reduce((total, { rowHits }) => total + rowHits[row], 0),
     ),
-  };
-}
-
-export function describeCareer(played: PlayedRaid[], trader: number) {
-  const raids = played
-    .map(({ coin, raid }) => ({ coin, profile: describeProfile(raid, trader, ROWS) }))
-    .filter(({ profile }) => profile.hits + profile.misses > 0);
-  return {
-    ...totalsOf(raids.map(({ profile }) => profile)),
-    trader,
-    avatar: trader - 1,
-    slug: raiderSlug(trader),
-    name: raiderName(trader),
-    style: styleOf(trader).name,
-    about: styleOf(trader).summary,
-    raids: raids
-      .map(({ coin, profile }) => ({
-        coin,
-        hits: profile.hits,
-        misses: profile.misses,
-        accuracy: profile.accuracy,
-        titles: profile.titles,
-      }))
-      .sort((a, b) => Number(a.coin.isGraduated) - Number(b.coin.isGraduated) || b.hits - a.hits),
+    raids: raids.toSorted((a, b) => b.startedAt - a.startedAt),
   };
 }
 
 export type Career = ReturnType<typeof describeCareer>;
+
+export function describeCareers(states: LiveRaidState[]) {
+  const records = Map.groupBy(states.flatMap(recordsOf), ([address]) => address);
+  return [...records]
+    .map(([address, found]) => describeCareer(address, found.map(([, record]) => record)))
+    .sort((a, b) => b.hits - a.hits || b.raids.length - a.raids.length);
+}

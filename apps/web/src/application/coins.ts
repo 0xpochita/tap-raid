@@ -1,13 +1,8 @@
 import { isNew, isRising } from "../domain/coin.ts";
 import type { Coin } from "../domain/coin.ts";
 
-export type CoinCatalog = {
-  list(): Coin[];
-  find(symbol: string): Coin | undefined;
-};
-
 export const coinTabs = ["All", "New", "Rising", "Boss down"] as const;
-export const coinSorts = ["Market cap", "Newest", "Volume", "Holders"] as const;
+export const coinSorts = ["Market cap", "Newest", "Volume", "Raiders"] as const;
 
 export type CoinQuery = {
   tab: (typeof coinTabs)[number];
@@ -18,7 +13,7 @@ export type CoinQuery = {
 const tabRules: Record<CoinQuery["tab"], (coin: Coin) => boolean> = {
   New: isNew,
   Rising: isRising,
-  "Boss down": (coin) => coin.isGraduated,
+  "Boss down": (coin) => coin.isOver,
   All: () => true,
 };
 
@@ -26,7 +21,7 @@ const sortRules: Record<CoinQuery["sort"], (a: Coin, b: Coin) => number> = {
   "Market cap": (a, b) => b.marketCap - a.marketCap,
   Newest: (a, b) => a.startedSeconds - b.startedSeconds,
   Volume: (a, b) => b.volume - a.volume,
-  Holders: (a, b) => b.holders - a.holders,
+  Raiders: (a, b) => b.raiders - a.raiders,
 };
 
 export const countInTab = (coins: Coin[], tab: CoinQuery["tab"]) =>
@@ -38,9 +33,9 @@ export function selectCoins(coins: Coin[], { tab, sort, search }: CoinQuery) {
     .filter(tabRules[tab])
     .filter(({ name, symbol }) => `${name} ${symbol}`.toLowerCase().includes(text))
     .toSorted(
-      (a, b) => Number(a.isGraduated) - Number(b.isGraduated) || sortRules[sort](a, b),
+      (a, b) => Number(a.isOver) - Number(b.isOver) || sortRules[sort](a, b),
     );
 }
 
 export const leadingRaid = (coins: Coin[]) =>
-  coins.filter((coin) => !coin.isGraduated).toSorted(sortRules["Market cap"]).at(0);
+  coins.filter((coin) => !coin.isOver).toSorted(sortRules["Market cap"]).at(0);

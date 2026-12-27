@@ -1,26 +1,24 @@
+import type { Picture } from "../domain/pictures.ts";
 import type { Swap } from "../domain/live-raid.ts";
 
-export type LiveCoin = { symbol: string; name: string; picture: string };
-
-export type LiveRaidSummary = LiveCoin & {
+export type LiveRaidState = {
   pool: string;
+  symbol: string;
+  name: string;
+  picture: string;
   startedAt: number;
+  now: number;
+  finishedAt: number | null;
   raised: number;
   target: number;
   isOver: boolean;
-};
-
-export type LiveRaidState = LiveRaidSummary & {
-  now: number;
-  finishedAt: number | null;
   normalPool: string | null;
   swaps: Swap[];
 };
 
-export type TapOrder = { row: number; column: number; amount: number; isStrike: boolean };
+export type LaunchOrder = { name: string; symbol: string; picture: Picture };
 
-export const shortenAddress = (address: string) =>
-  `${address.slice(0, 4)}...${address.slice(-4)}`;
+export type TapOrder = { row: number; column: number; amount: number; isStrike: boolean };
 
 export type Refusal =
   | "moved" | "late" | "price" | "no-cash" | "over" | "nothing" | "failed" | "busy";
@@ -30,17 +28,19 @@ export type Outcome =
   | { status: "refused"; reason: Refusal };
 
 export type LiveRaidGateway = {
-  list(): Promise<LiveRaidSummary[]>;
   read(pool: string): Promise<LiveRaidState>;
   balance(): Promise<number>;
+  holding(pool: string): Promise<number>;
   tap(pool: string, order: TapOrder): Promise<Outcome>;
   sell(pool: string): Promise<Outcome>;
+  graduate(pool: string): Promise<Outcome>;
+  launch(order: LaunchOrder): Promise<{ outcome: Outcome; pool: string }>;
   fund(): Promise<Outcome>;
   explore(kind: "tx" | "account", address: string): string;
 };
 
 export type UnsignedOrder =
-  | { status: "ready"; message: string; seal: string }
+  | { status: "ready"; transaction: string; seal: string }
   | { status: "refused"; reason: Refusal };
 
-export type SignedOrder = { owner: string; message: string; seal: string; signature: string };
+export type SignedOrder = { transaction: string; seal: string; signature: string };

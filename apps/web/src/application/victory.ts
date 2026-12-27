@@ -1,52 +1,40 @@
-import type { Raid, Tap } from "../domain/raid.ts";
-import { raiderName, raiderSlug } from "./raiders.ts";
-import { leaderOf } from "./social.ts";
-
-const isHit = (tap: Tap) => tap.status === "hit";
+import type { LiveRaid } from "../domain/live-raid.ts";
+import type { Tap } from "../domain/raid.ts";
+import { avatarFor, shortenAddress } from "./raid-board.ts";
+import { isHit, topRaider } from "./social.ts";
 
 const boxOf = ({ row, column }: Tap) => `${row}:${column}`;
 
-const describeTrader = (trader: number) => ({
-  name: raiderName(trader),
-  slug: raiderSlug(trader),
-  avatar: trader - 1,
-});
-
-export function describeVictory(raid: Raid) {
-  const hits = raid.taps
-    .filter(isHit)
-    .sort((first, second) => first.settledAt - second.settledAt);
-  const [first] = hits;
+export function describeVictory(raid: LiveRaid) {
+  const hits = raid.taps.filter(isHit);
+  const first = hits.at(0);
   const last = hits.at(-1);
-  if (!raid.isDefeated || !last) return null;
+  if (!first || !last) return null;
 
+  const introduce = (trader: number) => {
+    const address = raid.traders[trader];
+    return { address, name: shortenAddress(address), avatar: avatarFor(address) };
+  };
   const boxes = [...Map.groupBy(hits, boxOf).values()].map((taps) => ({
     row: taps[0].row,
     column: taps[0].column,
     hits: taps.length,
-    firstHitAt: taps[0].settledAt,
+    firstHitAt: taps[0].placedAt,
   }));
   const busiest = boxes.reduce((most, box) => (box.hits > most.hits ? box : most));
-  const trapMaster = leaderOf(raid, (tap) => tap.isTrap && isHit(tap));
-  const trapHits = hits.filter((tap) => tap.isTrap && tap.trader === trapMaster);
+  const top = topRaider(raid);
+  const topHits = hits.filter(({ trader }) => trader === top);
 
   return {
     seconds: raid.elapsed,
-    columns: raid.column + 1,
+    columns: Math.max(raid.column, last.column) + 1,
     hits: hits.length,
     bestChain: raid.bestChain,
     boxes,
     busiest,
-    firstBlood: { ...describeTrader(first.trader), row: first.row, at: first.settledAt },
-    trapMaster:
-      trapHits.length > 0
-        ? {
-            ...describeTrader(trapMaster),
-            traps: trapHits.length,
-            at: trapHits[0].settledAt,
-          }
-        : null,
-    finalBlow: { ...describeTrader(last.trader), row: last.row, at: last.settledAt },
+    firstBlood: { ...introduce(first.trader), row: first.row, at: first.placedAt },
+    topRaider: { ...introduce(top), hits: topHits.length, at: topHits[0].placedAt },
+    finalBlow: { ...introduce(last.trader), row: last.row, at: last.placedAt },
   };
 }
 

@@ -4,18 +4,19 @@ import type { Coin } from "../domain/coin.ts";
 import { coinTabs, countInTab, leadingRaid, selectCoins } from "./coins.ts";
 
 const coin = (symbol: string, changes: Partial<Coin>): Coin => ({
+  pool: symbol,
   symbol,
   name: `${symbol} coin`,
   picture: "",
-  seed: 1,
-  startedSeconds: 60,
+  startedSeconds: 6_000,
   marketCap: 500,
   volume: 100,
-  holders: 10,
+  raiders: 10,
   change: 0,
   health: 0.5,
   row: 4,
   fee: 0.1,
+  isOver: false,
   isGraduated: false,
   ...changes,
 });
@@ -23,7 +24,7 @@ const coin = (symbol: string, changes: Partial<Coin>): Coin => ({
 const coins = [
   coin("GIFT", { startedSeconds: 10 }),
   coin("DEER", { row: 12, marketCap: 1700 }),
-  coin("COAL", { isGraduated: true, marketCap: 3000, row: 16 }),
+  coin("COAL", { isOver: true, marketCap: 3000, row: 16 }),
 ];
 const symbols = (query: Partial<Parameters<typeof selectCoins>[1]>) =>
   selectCoins(coins, { tab: "All", sort: "Market cap", search: "", ...query }).map(

@@ -141,4 +141,4 @@ export function createCurve(size: BossSize) {
 
 export type Curve = ReturnType<typeof createCurve>;
 
-export const mainCurve = createCurve(mainBoss);
+export const miniCurve = createCurve(miniBoss);

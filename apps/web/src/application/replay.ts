@@ -1,36 +1,63 @@
-import { RaidSession, SIMULATION_STEP } from "./raid-session.ts";
+import { LiveRaid } from "../domain/live-raid.ts";
+import type { Swap } from "../domain/live-raid.ts";
+import type { LiveRaidState } from "./live-raid.ts";
+import { avatarFor, moodOf } from "./raid-board.ts";
+import type { BoardScene } from "./raid-board.ts";
+import { NOBODY, curveFor } from "./read-raid.ts";
 
-const sessionAt = (seed: number, time: number) =>
-  new RaidSession(seed, time > 0 ? time + SIMULATION_STEP / 2 : 0);
+export const lengthOf = ({ finishedAt, now, startedAt }: LiveRaidState) =>
+  Math.max(1, (finishedAt ?? now) - startedAt);
 
-export class RaidReplay {
-  session: RaidSession;
-  #seed: number;
-  #pending = 0;
+const spreadWithinSeconds = (swaps: Swap[]) =>
+  [...Map.groupBy(swaps, ({ at }) => at).values()].flatMap((together) =>
+    together.map((swap, index) => ({ ...swap, at: swap.at + index / together.length })),
+  );
 
-  constructor(seed: number, time: number) {
-    this.#seed = seed;
-    this.session = sessionAt(seed, time);
-  }
+export class RaidReplay implements BoardScene {
+  raid: LiveRaid;
+  #state: LiveRaidState;
+  #swaps: Swap[];
 
-  get isOver() {
-    return this.session.raid.isDefeated;
+  constructor(state: LiveRaidState, time: number) {
+    this.#state = state;
+    this.#swaps = spreadWithinSeconds(state.swaps);
+    this.raid = this.#raidAt(time);
   }
 
   get time() {
-    return this.session.raid.elapsed;
+    return this.raid.elapsed;
   }
 
+  get isOver() {
+    return this.time >= lengthOf(this.#state);
+  }
+
+  get mood() {
+    return moodOf(this.raid);
+  }
+
+  avatarOf = (trader: number) => avatarFor(this.raid.traders[trader]);
+
+  isSpotlit = () => false;
+
   seek(time: number) {
-    this.#pending = 0;
-    this.session = sessionAt(this.#seed, time);
+    this.raid = this.#raidAt(time);
   }
 
   advance(seconds: number) {
-    this.#pending += seconds;
-    while (this.#pending >= SIMULATION_STEP && !this.isOver) {
-      this.#pending -= SIMULATION_STEP;
-      this.session.advance(SIMULATION_STEP);
-    }
+    this.raid.advance(seconds);
+    this.raid.absorb(this.#swapsUntil(this.time), this.#state.startedAt);
+  }
+
+  #swapsUntil(time: number) {
+    const isEnd = time >= lengthOf(this.#state);
+    return this.#swaps.filter(({ at }) => isEnd || at - this.#state.startedAt <= time);
+  }
+
+  #raidAt(time: number) {
+    const raid = new LiveRaid(curveFor(this.#state), NOBODY);
+    raid.sync(Math.min(time, lengthOf(this.#state)));
+    raid.absorb(this.#swapsUntil(time), this.#state.startedAt);
+    return raid;
   }
 }

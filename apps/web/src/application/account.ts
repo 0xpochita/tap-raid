@@ -16,7 +16,7 @@ export type AccountGateway = {
   loginQuick(): Promise<void>;
   loginWith(wallet: string): Promise<void>;
   logout(): Promise<void>;
-  sign(message: string): Promise<string>;
+  sign(transaction: string): Promise<string>;
 };
 
 export class LoginError extends Error {}
