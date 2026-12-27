@@ -11,11 +11,13 @@ import { Bone } from "../skeleton";
 import { SnowCap } from "../snow/snow-cap";
 
 const problems: Partial<Record<Refusal, string>> = {
-  over: "Move the coin to its normal pool first",
+  over: "The coin is still moving to its normal pool",
   nothing: "There is nothing left to do here",
   price: "The price moved. Try again",
   "no-cash": "Not enough SOL for the network fee",
 };
+
+const LATE_AFTER = 20_000;
 
 type Message = { text: string; receipt: string | null };
 
@@ -26,6 +28,13 @@ export function WonCoin({ state }: { state: LiveRaidState }) {
   const [coins, setCoins] = useState<number | null>(null);
   const [isBusy, setIsBusy] = useState(false);
   const [message, setMessage] = useState<Message | null>(null);
+  const [isLate, setIsLate] = useState(false);
+
+  useEffect(() => {
+    if (normalPool) return;
+    const timer = setTimeout(() => setIsLate(true), LATE_AFTER);
+    return () => clearTimeout(timer);
+  }, [normalPool]);
 
   useEffect(() => {
     if (!account) return;
@@ -65,7 +74,7 @@ export function WonCoin({ state }: { state: LiveRaidState }) {
       <CoinLogo picture={picture} size={56} />
       <div className="min-w-60 flex-1">
         <h2 className="text-2xl font-normal tracking-tight">
-          {normalPool ? `$${symbol} trades in a normal pool` : `$${symbol} is ready for its pool`}
+          {normalPool ? `$${symbol} trades in a normal pool` : `$${symbol} is moving to its pool`}
         </h2>
         <p role="status" className="text-muted">
           {message ? (
@@ -80,7 +89,9 @@ export function WonCoin({ state }: { state: LiveRaidState }) {
           ) : normalPool ? (
             "The liquidity is locked for good in Meteora DAMM v2."
           ) : (
-            "Anyone can move it to Meteora DAMM v2. The game pays the fee."
+            isLate
+              ? "This takes longer than usual. You can move it yourself, and the game pays the fee."
+              : "It moves to Meteora DAMM v2 on its own in a few seconds. Then you can sell your coins."
           )}
         </p>
       </div>
@@ -105,7 +116,7 @@ export function WonCoin({ state }: { state: LiveRaidState }) {
         >
           See pool
         </a>
-        {!normalPool && (
+        {!normalPool && isLate && (
           <button
             onClick={() => run(() => liveRaids.graduate(pool), "Moved to DAMM v2")}
             disabled={isBusy}

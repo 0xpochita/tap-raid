@@ -1,4 +1,5 @@
 import { PublicKey } from "@solana/web3.js";
+import { after } from "next/server";
 import { isObject } from "@/infrastructure/browser-store";
 import { UnknownRaidError } from "@/infrastructure/meteora/devnet-raids";
 import type { DevnetRaids } from "@/infrastructure/meteora/devnet-raids";
@@ -50,6 +51,7 @@ export async function readFields(request: Request): Promise<Fields> {
 export async function respond(answer: (raids: DevnetRaids) => Promise<unknown>) {
   const raids = devnetRaids();
   if (!raids) return Response.json({ error: "Devnet is not set up" }, { status: 503 });
+  after(() => raids.graduateWonRaids());
   try {
     return Response.json(await answer(raids), { headers: { "cache-control": "no-store" } });
   } catch (error) {

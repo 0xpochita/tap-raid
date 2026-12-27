@@ -48,7 +48,7 @@ const facts = [
   ],
   [
     "What happens after the boss falls?",
-    "The coin moves to a normal Meteora DAMM v2 pool with its liquidity locked for good. Then anyone can trade it there.",
+    "Within seconds the coin moves on its own to a normal Meteora DAMM v2 pool, with its liquidity locked for good. Then anyone can trade it there, and you can sell yours.",
   ],
   [
     "Is any of this real?",

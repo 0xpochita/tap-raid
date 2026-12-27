@@ -82,7 +82,7 @@ Replace it with a database adapter when raids must persist.
 - On the board Krampus looms as a flat, faint shadow and shows himself at the finish line. Hits
   throw snowballs at him. The player's box is a present: it opens the moment Santa's face touches
   it, and the coins won follow on a gift tag only when devnet confirms. Other raiders' boxes just
-  puff snow. Never show how much another raider's hit was worth. Do not copy other games' effects.
+  puff snow. A hit box vanishes as its gift tag pops up, so boxes never pile up behind Santa. Never show how much another raider's hit was worth. Do not copy other games' effects.
 - The guide in `src/app/tour` points at elements by `data-tour`. Keep the names and texts true when
   the interface changes. It opens once per visitor and again from its button.
 - While data loads, show a skeleton from `src/app/skeleton.tsx` with the same shape as the card it
@@ -99,6 +99,8 @@ Replace it with a database adapter when raids must persist.
 - Only `src/infrastructure/meteora` and the devnet scripts import Solana or Meteora packages.
 - The server never holds a player's key. It builds a transaction, seals it, and sends it only when
   the seal and the player's signature match.
+- A won raid moves to DAMM v2 on its own: every request looks for won raids after it has answered
+  (`graduateWonRaids`), and the server wallet pays. The button only shows when that takes too long.
 - Before sending anything with `--send`, show the simulation and get the owner's yes.
 
 ## Paying

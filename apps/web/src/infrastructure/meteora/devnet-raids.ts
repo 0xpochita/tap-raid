@@ -49,6 +49,7 @@ const ENOUGH_SOL = 0.02;
 const SERVER_RESERVE_SOL = 0.1;
 const GIFTS_PER_WINDOW = 20;
 const GIFT_WINDOW = 600_000;
+const GRADUATION_PAUSE = 20_000;
 
 const refuse = (reason: Refusal) => ({ status: "refused" as const, reason });
 
@@ -82,6 +83,7 @@ export class DevnetRaids {
   #list: Cached<LiveRaidState[]> | null = null;
   #finished = new Map<string, LiveRaidState>();
   #graduations = new Map<string, Promise<Outcome>>();
+  #won = new Map<string, number>();
   #gifts: number[] = [];
   #price = new SolPrice();
 
@@ -232,6 +234,8 @@ export class DevnetRaids {
       dollarsPerSol: null,
       swaps,
     };
+    if (state.normalPool) this.#won.delete(state.pool);
+    else if (state.isOver && !this.#won.has(state.pool)) this.#won.set(state.pool, 0);
     if (state.normalPool && isComplete) this.#finished.set(state.pool, state);
     return state;
   }
@@ -397,6 +401,21 @@ export class DevnetRaids {
     const graduation = this.#graduate(address).finally(() => this.#graduations.delete(key));
     this.#graduations.set(key, graduation);
     return graduation;
+  }
+
+  async graduateWonRaids() {
+    for (const [pool, triedAt] of this.#won) {
+      if (Date.now() - triedAt < GRADUATION_PAUSE) continue;
+      this.#won.set(pool, Date.now());
+      try {
+        const outcome = await this.graduate(new PublicKey(pool));
+        const isMoved = outcome.status === "done" || outcome.reason === "nothing";
+        if (isMoved) this.#won.delete(pool);
+        else console.warn("A won raid did not move to DAMM v2 yet", pool, outcome.reason);
+      } catch (error) {
+        console.warn("A won raid did not move to DAMM v2 yet", pool, error);
+      }
+    }
   }
 
   async #graduate(address: PublicKey): Promise<Outcome> {

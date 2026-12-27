@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { connection } from "next/server";
+import { after, connection } from "next/server";
 import { Suspense } from "react";
 import { PublicKey } from "@solana/web3.js";
 import { describeCoin, readRaid } from "@/application/read-raid";
@@ -16,6 +16,7 @@ import { RaidSkeleton } from "../../skeleton";
 import { LiveGame } from "../live-game";
 
 const RETRY_SECONDS = 5;
+const MOVING_SECONDS = 3;
 
 export const metadata: Metadata = { title: "Raid | Tap Raid" };
 
@@ -28,8 +29,11 @@ function readPool(text: string) {
 }
 
 async function loadRaid(pool: PublicKey) {
+  const raids = devnetRaids();
+  if (!raids) return null;
+  after(() => raids.graduateWonRaids());
   try {
-    return (await devnetRaids()?.read(pool)) ?? null;
+    return await raids.read(pool);
   } catch (error) {
     if (error instanceof UnknownRaidError) return notFound();
     console.error("A devnet raid is not readable", error);
@@ -53,6 +57,7 @@ async function Raid({ params }: Pick<PageProps<"/raids/[pool]">, "params">) {
   if (!victory) return <LiveGame key={pool} state={state} />;
   return (
     <PageFrame current="Raids">
+      {!state.normalPool && <RefreshEvery seconds={MOVING_SECONDS} />}
       <VictoryBanner coin={describeCoin(state)} victory={victory} />
       <WonCoin state={state} />
       <ReplayResult state={state} victory={victory} />
