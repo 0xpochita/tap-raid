@@ -1,6 +1,6 @@
 import { createDbcProgram, deriveDammV2PoolAddress, DAMM_V2_MIGRATION_FEE_ADDRESS } from "@meteora-ag/dynamic-bonding-curve-sdk";
 import type { PoolConfig, VirtualPool } from "@meteora-ag/dynamic-bonding-curve-sdk";
-import { PublicKey, SYSVAR_CLOCK_PUBKEY } from "@solana/web3.js";
+import { LAMPORTS_PER_SOL, PublicKey, SYSVAR_CLOCK_PUBKEY } from "@solana/web3.js";
 import type { AccountInfo, Connection } from "@solana/web3.js";
 import type { Swap } from "../../domain/live-raid.ts";
 import { decodeBase58 } from "../base58.ts";
@@ -174,17 +174,16 @@ export class ChainReader {
         if (event?.name !== "evtSwap2") return [];
         const swap: SwapEvent = event.data;
         if (swap.pool.toBase58() !== pool) return [];
-        const paid = toUnits(swap.swapResult.includedFeeInputAmount);
-        const received = toUnits(swap.swapResult.outputAmount);
         const isBuy = swap.tradeDirection === 1;
+        const { includedFeeInputAmount: paid, outputAmount: received } = swap.swapResult;
         return [
           {
             signature,
             trader: accountKeys[0],
             isBuy,
-            spent: isBuy ? paid : received,
-            tokens: isBuy ? received : paid,
-            raised: toUnits(swap.quoteReserveAmount),
+            spent: toUnits(isBuy ? paid : received, LAMPORTS_PER_SOL),
+            tokens: toUnits(isBuy ? received : paid),
+            raised: toUnits(swap.quoteReserveAmount, LAMPORTS_PER_SOL),
             at: Number(swap.currentTimestamp.toString()),
           },
         ];

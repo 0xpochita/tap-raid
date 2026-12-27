@@ -10,17 +10,19 @@ import {
 } from "@meteora-ag/dynamic-bonding-curve-sdk";
 import { COLUMN_SECONDS, FEE_COLUMNS, ROW_WEIGHTS } from "../../domain/curve.ts";
 import type { BossSize } from "../../domain/curve.ts";
+import type { Unit } from "../../domain/money.ts";
 
 export const TOKEN_DECIMALS = 6;
+export const QUOTE_DECIMALS: Record<Unit, number> = { USD: 6, SOL: 9 };
 const SUPPLY = 1_000_000_000;
 const SMALLEST_LEFTOVER = 1_000;
 
-export const raidConfig = ({ startValue, endValue }: BossSize) =>
+export const raidConfig = ({ startValue, endValue, stakes }: BossSize) =>
   buildCurveWithLiquidityWeights({
     token: {
       tokenType: TokenType.SPLToken,
       tokenBaseDecimal: TOKEN_DECIMALS,
-      tokenQuoteDecimal: TOKEN_DECIMALS,
+      tokenQuoteDecimal: QUOTE_DECIMALS[stakes.unit],
       tokenAuthorityOption: TokenAuthorityOption.Immutable,
       totalTokenSupply: SUPPLY,
       leftover: SMALLEST_LEFTOVER,

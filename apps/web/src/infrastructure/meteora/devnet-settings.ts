@@ -16,13 +16,12 @@ let raids: DevnetRaids | null = null;
 
 export function devnetRaids() {
   if (raids) return raids;
-  const { DEVNET_RPC_URL, DEVNET_WALLET, DEVNET_RAID_CONFIG, DEVNET_PLAY_POOL } = process.env;
-  if (!DEVNET_RPC_URL || !DEVNET_WALLET || !DEVNET_RAID_CONFIG || !DEVNET_PLAY_POOL) return null;
+  const { DEVNET_RPC_URL, DEVNET_WALLET, DEVNET_RAID_CONFIG } = process.env;
+  if (!DEVNET_RPC_URL || !DEVNET_WALLET || !DEVNET_RAID_CONFIG) return null;
   raids = new DevnetRaids({
     rpc: DEVNET_RPC_URL,
     wallet: readSecret(DEVNET_WALLET),
     raidConfig: DEVNET_RAID_CONFIG,
-    playPool: DEVNET_PLAY_POOL,
   });
   return raids;
 }

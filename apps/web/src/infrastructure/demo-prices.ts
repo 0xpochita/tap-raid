@@ -1,9 +1,3 @@
-import type { DemoRates } from "@/application/purse";
-import { DEMO_PRICE_USD } from "@/domain/play-token";
+import type { Prices } from "@/domain/purse";
 
-const DEMO_SOL_USD = 150;
-
-export const demoRates: DemoRates = {
-  USDC: 1 / DEMO_PRICE_USD,
-  SOL: DEMO_SOL_USD / DEMO_PRICE_USD,
-};
+export const demoPrices: Prices = { USDC: 1, SOL: 150 };

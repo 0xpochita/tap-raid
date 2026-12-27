@@ -11,6 +11,7 @@ export async function POST(
       row: readNumber(fields.row),
       column: readNumber(fields.column),
       amount: readNumber(fields.amount),
+      isStrike: fields.isStrike === true,
     });
   });
 }

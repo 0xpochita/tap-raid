@@ -1,6 +1,6 @@
 import { DynamicBondingCurveClient, SwapMode } from "@meteora-ag/dynamic-bonding-curve-sdk";
 import type { PoolConfig } from "@meteora-ag/dynamic-bonding-curve-sdk";
-import { AccountLayout, getAssociatedTokenAddressSync } from "@solana/spl-token";
+import { AccountLayout, NATIVE_MINT, getAssociatedTokenAddressSync } from "@solana/spl-token";
 import {
   Connection,
   Keypair,
@@ -9,10 +9,8 @@ import {
   SystemProgram,
   Transaction,
 } from "@solana/web3.js";
-import type { AccountInfo } from "@solana/web3.js";
 import BN from "bn.js";
 import type {
-  Balance,
   LiveRaidState,
   LiveRaidSummary,
   Outcome,
@@ -33,6 +31,7 @@ const STATE_LIFE = 900;
 const LIST_LIFE = 5_000;
 const UNIT = 10 ** TOKEN_DECIMALS;
 const SLIPPAGE_BPS = 100;
+const FEE_RESERVE_SOL = 0.005;
 const GIFT_SOL = 0.05;
 const ENOUGH_SOL = 0.02;
 const SERVER_RESERVE_SOL = 0.1;
@@ -43,14 +42,10 @@ const refuse = (reason: Refusal) => ({ status: "refused" as const, reason });
 
 const toBase = (amount: number, unit = UNIT) => new BN(Math.floor(amount * unit).toString());
 
-const balanceIn = (account: AccountInfo<Buffer> | null) =>
-  account ? toUnits(AccountLayout.decode(account.data).amount) : 0;
-
 export type DevnetSettings = {
   rpc: string;
   wallet: Uint8Array;
   raidConfig: string;
-  playPool: string;
 };
 
 type Cached<Value> = { at: number; value: Promise<Value> };
@@ -62,20 +57,18 @@ export class DevnetRaids {
   #orders: SealedOrders;
   #wallet: Keypair;
   #configKey: PublicKey;
-  #playPool: PublicKey;
-  #ready: Promise<{ config: PoolConfig; play: PoolState; playConfig: PoolConfig }> | null = null;
+  #ready: Promise<{ config: PoolConfig }> | null = null;
   #states = new Map<string, Cached<LiveRaidState>>();
   #list: Cached<LiveRaidSummary[]> | null = null;
   #gifts: number[] = [];
 
-  constructor({ rpc, wallet, raidConfig, playPool }: DevnetSettings) {
+  constructor({ rpc, wallet, raidConfig }: DevnetSettings) {
     this.#connection = new Connection(rpc, "confirmed");
     this.#reader = new ChainReader(this.#connection);
     this.#client = new DynamicBondingCurveClient(this.#connection, "confirmed");
     this.#wallet = Keypair.fromSecretKey(wallet);
     this.#orders = new SealedOrders(this.#connection, wallet);
     this.#configKey = new PublicKey(raidConfig);
-    this.#playPool = new PublicKey(playPool);
   }
 
   #prepare() {
@@ -88,23 +81,18 @@ export class DevnetRaids {
 
   async #check() {
     await assertNetwork(this.#connection, "devnet");
-    const [config, { pool: play }] = await Promise.all([
-      this.#reader.readConfig(this.#configKey),
-      this.#reader.readPool(this.#playPool),
-    ]);
-    if (!play?.baseMint.equals(config.quoteMint)) {
-      throw new Error("The raid config is not paid in the play token");
-    }
-    return { config, play, playConfig: await this.#reader.readConfig(play.config) };
+    const config = await this.#reader.readConfig(this.#configKey);
+    if (!config.quoteMint.equals(NATIVE_MINT)) throw new Error("The raid config is not paid in SOL");
+    return { config };
   }
 
   #curveOf = (config: PoolConfig) =>
-    createCurve({ ...miniBoss, target: toUnits(config.migrationQuoteThreshold) });
+    createCurve({ ...miniBoss, target: toUnits(config.migrationQuoteThreshold, LAMPORTS_PER_SOL) });
 
   async #describe(address: PublicKey, pool: PoolState, config: PoolConfig) {
     const { name, symbol } = await this.#reader.readName(pool.baseMint);
-    const target = toUnits(config.migrationQuoteThreshold);
-    const raised = Math.min(target, toUnits(pool.quoteReserve));
+    const target = toUnits(config.migrationQuoteThreshold, LAMPORTS_PER_SOL);
+    const raised = Math.min(target, toUnits(pool.quoteReserve, LAMPORTS_PER_SOL));
     const isMigrated = Boolean(pool.isMigrated);
     return {
       pool: address.toBase58(),
@@ -174,24 +162,18 @@ export class DevnetRaids {
     };
   }
 
-  async balance(owner: PublicKey): Promise<Balance> {
-    const { config } = await this.#prepare();
-    const [wallet, tokens] = await this.#connection.getMultipleAccountsInfo([
-      owner,
-      getAssociatedTokenAddressSync(config.quoteMint, owner),
-    ]);
-    return { sol: (wallet?.lamports ?? 0) / LAMPORTS_PER_SOL, raid: balanceIn(tokens) };
+  async balance(owner: PublicKey) {
+    await this.#prepare();
+    return (await this.#connection.getBalance(owner)) / LAMPORTS_PER_SOL;
   }
 
   async tap(
     address: PublicKey,
     owner: PublicKey,
-    { row, column, amount }: TapOrder,
+    { row, column, amount, isStrike }: TapOrder,
   ): Promise<UnsignedOrder> {
     const { config } = await this.#prepare();
-    const raid = await this.#readRaid(address, [
-      getAssociatedTokenAddressSync(config.quoteMint, owner),
-    ]);
+    const raid = await this.#readRaid(address, [owner]);
     if (!raid) return refuse("failed");
     const { pool, now, others } = raid;
     if (pool.isMigrated) return refuse("over");
@@ -199,16 +181,17 @@ export class DevnetRaids {
       row,
       column,
       amount,
-      raised: toUnits(pool.quoteReserve),
+      isStrike,
+      raised: toUnits(pool.quoteReserve, LAMPORTS_PER_SOL),
       currentColumn: columnAt(now - Number(pool.activationPoint.toString())),
-      balance: balanceIn(others[0]),
+      balance: (others[0]?.lamports ?? 0) / LAMPORTS_PER_SOL - FEE_RESERVE_SOL,
     });
     if (typeof plan === "string") return refuse(plan);
 
     const swap = {
       swapBaseForQuote: false,
       swapMode: SwapMode.PartialFill,
-      amountIn: toBase(plan.offered),
+      amountIn: toBase(plan.offered, LAMPORTS_PER_SOL),
     } as const;
     const minimumAmountOut = toBase(plan.minimumTokens);
     if (swap.amountIn.isZero() || minimumAmountOut.isZero()) return refuse("price");
@@ -246,54 +229,7 @@ export class DevnetRaids {
       ? new BN(AccountLayout.decode(others[0].data).amount.toString())
       : new BN(0);
     if (amountIn.isZero()) return refuse("nothing");
-    return this.#swapAtMarket(address, owner, { pool, config, now, amountIn, isSell: true });
-  }
-
-  async quotePlayToken(sol: number) {
-    const { quote } = await this.#quotePurchase(sol);
-    return toUnits(quote.outputAmount);
-  }
-
-  async #quotePurchase(sol: number) {
-    const { playConfig } = await this.#prepare();
-    const { pool, now } = await this.#reader.readPool(this.#playPool);
-    if (!pool) throw new Error("The play token pool is not readable");
-    const amountIn = toBase(sol, LAMPORTS_PER_SOL);
-    const quote = this.#client.pool.swapQuote2({
-      virtualPool: { poolState: pool },
-      config: playConfig,
-      swapBaseForQuote: false,
-      hasReferral: false,
-      eligibleForFirstSwapWithMinFee: false,
-      currentPoint: new BN(now),
-      slippageBps: SLIPPAGE_BPS,
-      swapMode: SwapMode.ExactIn,
-      amountIn,
-    });
-    return { quote, pool, now, amountIn, playConfig };
-  }
-
-  async buyPlayToken(owner: PublicKey, sol: number): Promise<UnsignedOrder> {
-    const lamports = await this.#connection.getBalance(owner);
-    if (lamports <= sol * LAMPORTS_PER_SOL) return refuse("no-cash");
-    const { pool, now, amountIn, playConfig } = await this.#quotePurchase(sol);
-    return this.#swapAtMarket(this.#playPool, owner, {
-      pool, config: playConfig, now, amountIn, isSell: false,
-    });
-  }
-
-  async #swapAtMarket(
-    address: PublicKey,
-    owner: PublicKey,
-    { pool, config, now, amountIn, isSell }: {
-      pool: PoolState; config: PoolConfig; now: number; amountIn: BN; isSell: boolean;
-    },
-  ) {
-    const swap = {
-      swapBaseForQuote: isSell,
-      swapMode: SwapMode.ExactIn,
-      amountIn,
-    } as const;
+    const swap = { swapBaseForQuote: true, swapMode: SwapMode.ExactIn, amountIn } as const;
     const { minimumAmountOut } = this.#client.pool.swapQuote2({
       virtualPool: { poolState: pool },
       config,
@@ -305,7 +241,11 @@ export class DevnetRaids {
     });
     if (!minimumAmountOut || minimumAmountOut.isZero()) return refuse("price");
     const transaction = await this.#client.pool.swap2({
-      owner, pool: address, referralTokenAccount: null, minimumAmountOut, ...swap,
+      owner,
+      pool: address,
+      referralTokenAccount: null,
+      minimumAmountOut,
+      ...swap,
     });
     return this.#orders.prepare(transaction, owner);
   }

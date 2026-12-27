@@ -3,19 +3,15 @@ import { parseArgs } from "node:util";
 import { NATIVE_MINT } from "@solana/spl-token";
 import { Connection, Keypair, LAMPORTS_PER_SOL, PublicKey } from "@solana/web3.js";
 import { miniBoss } from "../src/domain/curve.ts";
-import { PLAY_TOKEN } from "../src/domain/play-token.ts";
-import { ChainReader } from "../src/infrastructure/meteora/chain-reader.ts";
 import { readSecret } from "../src/infrastructure/meteora/devnet-settings.ts";
 import {
   buildConfig,
-  buildConfigAndPool,
   buildGraduation,
   buildPool,
 } from "../src/infrastructure/meteora/launch.ts";
 import type { Launch } from "../src/infrastructure/meteora/launch.ts";
 import { exploreOn } from "../src/infrastructure/explorer.ts";
 import { assertNetwork } from "../src/infrastructure/meteora/networks.ts";
-import { playTokenConfig } from "../src/infrastructure/meteora/play-token-config.ts";
 import { raidConfig } from "../src/infrastructure/meteora/raid-config.ts";
 import { confirm } from "../src/infrastructure/meteora/sealed-orders.ts";
 
@@ -25,8 +21,7 @@ const PUBLIC_RPC = "https://api.devnet.solana.com";
 const usage = `pnpm devnet <step> [--send]
 
   wallet                 create a test wallet in apps/web/.env.local
-  token                  launch ${PLAY_TOKEN} on a SOL curve
-  config                 create the raid config, paid in ${PLAY_TOKEN}
+  config                 create the raid config, paid in SOL
   raid --symbol --name   start a raid, its clock runs at once
   graduate --pool        move a won raid to DAMM v2
 
@@ -105,27 +100,10 @@ async function run(step: string) {
     return true;
   };
 
-  if (step === "token") {
-    refuseWhenSet("DEVNET_PLAY_POOL");
-    const launch = await buildConfigAndPool(connection, payer, {
-      quoteMint: NATIVE_MINT,
-      curve: playTokenConfig(),
-      coin: { name: "Tap Raid", symbol: PLAY_TOKEN, uri: "" },
-    });
-    const isSent = await execute(`launch ${PLAY_TOKEN} for SOL`, launch);
-    if (isSent) saveSetting("DEVNET_PLAY_POOL", launch.pool.toBase58());
-    return;
-  }
-
-  const reader = new ChainReader(connection);
-  const playPool = new PublicKey(needSetting("DEVNET_PLAY_POOL", "token --send"));
-  const { pool: play } = await reader.readPool(playPool);
-  if (!play) throw new Error(`The ${PLAY_TOKEN} pool is not on this network`);
-
   if (step === "config") {
     refuseWhenSet("DEVNET_RAID_CONFIG");
-    const launch = await buildConfig(connection, payer, play.baseMint, raidConfig(miniBoss));
-    const isSent = await execute(`create a mini boss config paid in ${PLAY_TOKEN}`, launch);
+    const launch = await buildConfig(connection, payer, NATIVE_MINT, raidConfig(miniBoss));
+    const isSent = await execute("create a mini boss config paid in SOL", launch);
     if (isSent) saveSetting("DEVNET_RAID_CONFIG", launch.config.toBase58());
     return;
   }
@@ -135,7 +113,7 @@ async function run(step: string) {
     const { name, symbol } = values;
     const launch = await buildPool(connection, payer, {
       config,
-      quoteMint: play.baseMint,
+      quoteMint: NATIVE_MINT,
       coin: { name, symbol, uri: "" },
     });
     const isSent = await execute(`start the $${symbol} raid`, launch);
@@ -153,7 +131,7 @@ async function run(step: string) {
 const [step] = positionals;
 try {
   if (step === "wallet") createWallet();
-  else if (["token", "config", "raid", "graduate"].includes(step)) await run(step);
+  else if (["config", "raid", "graduate"].includes(step)) await run(step);
   else console.log(usage);
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);

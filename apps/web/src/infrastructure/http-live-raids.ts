@@ -42,12 +42,10 @@ async function order(path: string, fields: Record<string, unknown> = {}): Promis
 export const liveRaids: LiveRaidGateway = {
   list: () => call("/raids"),
   read: (pool) => call(`/raids/${pool}`),
-  balance: async () => call(`/wallets/${currentAddress()}`),
+  balance: async () =>
+    (await call<{ sol: number }>(`/wallets/${currentAddress()}`)).sol,
   tap: (pool, tap) => order(`/raids/${pool}/taps`, tap),
   sell: (pool) => order(`/raids/${pool}/sales`),
-  quotePlayToken: async (sol) =>
-    (await call<{ received: number }>(`/play-token?sol=${sol}`)).received,
-  buyPlayToken: (sol) => order("/play-token", { sol }),
   fund: async () => call("/faucet", { owner: currentAddress() }),
   explore: (kind, address) => exploreOn("devnet", kind, address),
 };

@@ -28,26 +28,6 @@ export async function buildConfig(
   return { transaction, signers: [config], config: config.publicKey };
 }
 
-export async function buildConfigAndPool(
-  connection: Connection,
-  payer: PublicKey,
-  { quoteMint, curve, coin }: { quoteMint: PublicKey; curve: ConfigParameters; coin: Coin },
-) {
-  const client = new DynamicBondingCurveClient(connection, "confirmed");
-  const [config, mint] = [Keypair.generate(), Keypair.generate()];
-  const transaction = await client.partner.createConfigAndPool({
-    config: config.publicKey,
-    feeClaimer: payer,
-    leftoverReceiver: payer,
-    payer,
-    quoteMint,
-    ...curve,
-    preCreatePoolParam: { ...coin, poolCreator: payer, baseMint: mint.publicKey },
-  });
-  const pool = deriveDbcPoolAddress(quoteMint, mint.publicKey, config.publicKey);
-  return { transaction, signers: [config, mint], mint: mint.publicKey, pool };
-}
-
 type Coin = { name: string; symbol: string; uri: string };
 
 export async function buildPool(
