@@ -28,7 +28,7 @@ export const raidTour: TourStep[] = [
   {
     target: "board",
     title: "Every box is a price and a time",
-    text: "Rows are the price, columns are 5 seconds each. The number is the least coins you get there. Santa is right now, and boxes open a little ahead of him.",
+    text: "Rows are the price, columns are 5 seconds each. 5.2x means your SOL becomes 5.2 times as much if the boss falls and you sell first. Santa is right now, and boxes open a little ahead of him.",
   },
   {
     target: "amount",
@@ -53,6 +53,6 @@ export const raidTour: TourStep[] = [
   {
     target: "sell",
     title: "Sell whenever you like",
-    text: "You get SOL back at the price of that moment. Selling heals the boss.",
+    text: "The button shows your profit or loss right now, fees included. Selling heals the boss and lowers the price for others.",
   },
 ];

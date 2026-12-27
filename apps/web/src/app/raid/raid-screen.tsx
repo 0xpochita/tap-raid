@@ -2,7 +2,13 @@ import Link from "next/link";
 import { AnimatePresence } from "motion/react";
 import { useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
-import { formatAmount, formatMoney } from "@/application/format-money";
+import {
+  formatAmount,
+  formatGain,
+  formatMoney,
+  formatMultiple,
+  formatShare,
+} from "@/application/format-money";
 import type { LiveRaidState } from "@/application/live-raid";
 import { PLAYER } from "@/application/raid-board";
 import type { RaidControls } from "@/application/raid-board";
@@ -19,7 +25,6 @@ import { Tour } from "../tour/tour";
 import { useTour } from "../tour/use-tour";
 import { Board } from "./board";
 import { Boss } from "./boss";
-import { formatTokens } from "./draw-board";
 import { Avatar } from "./avatar";
 import { palette } from "./palette";
 import type { RaidSound } from "./raid-sound";
@@ -50,8 +55,13 @@ export function RaidScreen({
 
   const { wallet, mood, health, fee, chain, social, size, inTraps } = snapshot;
   const tour = useTour("raid");
-  const message = snapshot.notice || (snapshot.hasTapped ? "" : "Tap a box. Miss = no purchase.");
-  const { unit, lot } = session.raid.curve.stakes;
+  const { unit } = session.raid.curve.stakes;
+  const multiple = formatMultiple(snapshot.strikeMultiple);
+  const worth = formatMoney(size * snapshot.strikeMultiple, unit);
+  const lesson = `${multiple} means ${formatMoney(size, unit)} becomes ${worth} if the boss falls`;
+  const message = snapshot.notice || (snapshot.hasTapped ? "" : lesson);
+  const { sale } = wallet;
+  const hasCoins = wallet.tokens >= 1;
   const canPay = wallet.cash >= size;
 
   return (
@@ -211,7 +221,7 @@ export function RaidScreen({
                 {canPay ? `Strike ${formatMoney(size, unit)}` : invitation.action}
                 <span className="text-xs font-medium sm:text-sm">
                   {canPay
-                    ? `min ${formatTokens(snapshot.strikeMinimum)} per ${formatAmount(lot, unit)}`
+                    ? `${multiple} if the boss falls`
                     : invitation.hint}
                 </span>
               </button>
@@ -232,12 +242,25 @@ export function RaidScreen({
             <button
               data-tour="sell"
               onClick={() => session.sellAll()}
-              disabled={wallet.tokens < 1}
+              disabled={!hasCoins}
               className="group pointer-events-auto h-13 rounded-full bg-[url(/candy-stripe.svg)] p-[3px] text-sm font-semibold disabled:bg-line disabled:bg-none"
             >
-              <span className="flex h-full items-center gap-2 rounded-full bg-panel px-4.5 group-enabled:group-hover:text-red group-disabled:text-muted whitespace-nowrap">
-                Sell all
-                <span className="font-medium text-muted">{formatAmount(wallet.value, unit)}</span>
+              <span className="flex h-full flex-col justify-center rounded-full bg-panel px-4.5 text-left leading-tight group-enabled:group-hover:text-red group-disabled:text-muted whitespace-nowrap">
+                <span>
+                  {hasCoins ? `Sell for ${formatAmount(sale.value, unit)}` : "Sell"}
+                  {hasCoins && unit === "SOL" && <span className="max-sm:hidden"> SOL</span>}
+                </span>
+                <span className={`text-xs ${sale.gain < 0 || !hasCoins ? "text-muted" : "text-ink"}`}>
+                  {hasCoins ? (
+                    <>
+                      <span className="max-sm:hidden">{formatGain(sale.gain, unit)} </span>
+                      <span className="sm:hidden">{sale.gain < 0 ? "Loss" : "Profit"} </span>
+                      ({formatShare(sale.share)})
+                    </>
+                  ) : (
+                    "No coins yet"
+                  )}
+                </span>
               </span>
             </button>
           </div>

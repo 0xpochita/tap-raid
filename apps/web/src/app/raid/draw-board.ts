@@ -1,5 +1,11 @@
 import type { BoardScene } from "@/application/raid-board";
-import { formatAmount, formatMarketCap } from "@/application/format-money";
+import {
+  formatAmount,
+  formatGain,
+  formatMarketCap,
+  formatMoney,
+  formatMultiple,
+} from "@/application/format-money";
 import { PLAYER } from "@/application/raid-board";
 import {
   COLUMN_SECONDS,
@@ -60,12 +66,15 @@ const HAT_REACH = 1.25;
 const ROOMY = 1000;
 const CARD_HEIGHT = 135;
 const EDGE = 14;
-const TAG_ROOM = 64;
+const TAG_ROOM = 88;
 const CHEER_SIZE = 64;
 const HOP_HEIGHT = 16;
 const CLOSING_SECONDS = 0.8;
-const COIN_SIZE = 17;
+const COIN_SIZE = 14;
+const HINT_HEIGHT = 46;
+const SALE_SECONDS = 2.6;
 const GROUND_RISE = 8;
+const GROUND_NOTE_ROOM = 220;
 const KEEP_HIT_SECONDS = 0.35;
 const VANISH_SECONDS = 0.25;
 const AXIS_TITLE_LINE = 13;
@@ -255,6 +264,7 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
       );
       pen.restore();
     }
+    if (top + depth + GROUND_NOTE_ROOM > height && !isWide) return;
     write("Starting price. It never goes lower", isWide ? 20 : 12, top + depth + 14, {
       size: 12, color: palette.muted,
     });
@@ -276,31 +286,78 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
 
   const drawValue = (row: number, column: number, own: Tap[]) => {
     const isSolid = own.length > 0;
-    const bought = sumOf(own, (tap) => tap.tokens);
-    const color = isSolid ? palette.panel : palette.ink;
+    const paid = sumOf(own, (tap) => tap.spent);
+    const multiple =
+      paid > 0
+        ? (sumOf(own, (tap) => tap.tokens) * raid.curve.finalPrice) / paid
+        : raid.curve.multipleIfWon(row, feeAt(column));
+    const quiet = multiple < 1 ? palette.muted : palette.ink;
     pen.globalAlpha = isSolid ? 1 : clamp(1 - Math.abs(row - raid.row) * 0.05, 0.8, 1);
     if (!isSolid) {
       pen.globalAlpha *= clamp(secondsOpen(column, raid.elapsed) / CLOSING_SECONDS, 0, 1);
-      const marketCap = marketCapAt(raid.curve.rowTopValue(row));
-      write(`MC ${marketCap}`, left(column) + 9, bottom(row + 1) + 18, {
+      write(`MC ${marketCapAt(raid.curve.rowTopValue(row))}`, left(column) + 9, bottom(row + 1) + 18, {
         size: isWide ? 11 : 10, color: palette.muted, outline: palette.panel,
       });
     }
-    const text = formatTokens(
-      bought || raid.curve.minimumTokens(row, feeAt(column)) * raid.curve.stakes.lot,
-    );
-    write(
-      text,
-      left(column) + cellWidth - 9,
-      bottom(row) - 11,
-      { size: isWide ? 15 : 14, color, align: "right", outline: isSolid ? palette.red : palette.panel },
-    );
-    const coin = isTarget({ row, column }) && !isSolid ? pictureAt(session.picture) : null;
-    if (coin) {
-      const x = left(column) + cellWidth - 14 - pen.measureText(text).width - COIN_SIZE;
-      pen.drawImage(coin, x, bottom(row) - 25, COIN_SIZE, COIN_SIZE);
-    }
+    write(formatMultiple(multiple), left(column) + cellWidth - 9, bottom(row) - 11, {
+      size: isWide ? 18 : 16,
+      color: isSolid ? palette.panel : quiet,
+      align: "right",
+      outline: isSolid ? palette.red : palette.panel,
+    });
     pen.globalAlpha = 1;
+  };
+
+  const canOpen = ({ row, column }: Cell) =>
+    !raid.isDefeated &&
+    column >= openColumn &&
+    !raid.taps.some(
+      (tap) => tap.trader === PLAYER && tap.row === row && tap.column === column && tap.status !== "missed",
+    );
+
+  const drawHint = ({ row, column }: Cell) => {
+    const { stakes } = raid.curve;
+    const fee = feeAt(column);
+    const worth = session.stake * raid.curve.multipleIfWon(row, fee);
+    const promise = `${formatMoney(session.stake, stakes.unit)} becomes ${formatMoney(worth, stakes.unit)}`;
+    const coins = `${formatTokens(raid.curve.minimumTokens(row, fee) * session.stake)} coins, if the boss falls`;
+    pen.font = `500 14px ${family}`;
+    const wide = pen.measureText(promise).width;
+    pen.font = `500 12px ${family}`;
+    const picture = pictureAt(session.picture);
+    const room = picture ? COIN_SIZE + 5 : 0;
+    const width = Math.max(wide, pen.measureText(coins).width + room) + 28;
+    const x = clamp(left(column) + (cellWidth - width) / 2, 8, boardRight - width - 8);
+    const above = bottom(row + 1) - HINT_HEIGHT - 10;
+    const y = above > controlsBottom ? above : bottom(row) + 10;
+    pen.beginPath();
+    pen.roundRect(x, y, width, HINT_HEIGHT, 12);
+    pen.fillStyle = palette.panel;
+    pen.fill();
+    pen.strokeStyle = palette.ink;
+    pen.lineWidth = 1.5;
+    pen.stroke();
+    write(promise, x + 14, y + 19, { size: 14 });
+    if (picture) pen.drawImage(picture, x + 14, y + 25, COIN_SIZE, COIN_SIZE);
+    write(coins, x + 14 + room, y + 36, { size: 12, color: palette.muted });
+  };
+
+  const drawSale = () => {
+    const { at, gain } = raid.ownSale;
+    const age = raid.elapsed - at;
+    if (age < 0 || age > SALE_SECONDS) return;
+    drawGiftTag(pen, {
+      text: formatGain(gain, raid.curve.stakes.unit),
+      color: gain < 0 ? palette.ink : palette.red,
+      coin: null,
+      x: Math.max(nowX, TAG_ROOM),
+      y: bottom(raid.position) - SANTA_SIZE - 54,
+      size: isWide ? 22 : 18,
+      age,
+      lasts: SALE_SECONDS,
+      isStill: view.isStill,
+      family,
+    });
   };
 
   const drawSnowCap = (x: number, y: number, capWidth: number) => {
@@ -474,7 +531,7 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
     const y = bottom(tap.row + 1) - 22 - (view.isStill ? 0 : progress * 30);
     if (tap.status === "hit") {
       drawGiftTag(pen, {
-        text: `+${formatTokens(tap.tokens)}`,
+        text: `Bought ${formatTokens(tap.tokens)}`,
         coin: pictureAt(session.picture),
         x: clamp(x, TAG_ROOM, boardRight - TAG_ROOM),
         y: y - 44,
@@ -597,6 +654,8 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
   drawSnowballs(scene);
   for (const drawLabel of labels) drawLabel();
   for (const tap of raid.taps) if (tap.trader === PLAYER) drawOutcome(tap);
+  drawSale();
+  if (view.target && canOpen(view.target)) drawHint(view.target);
   pen.restore();
   drawAxis();
 }

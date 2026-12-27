@@ -1,6 +1,6 @@
 import { motion } from "motion/react";
 import Image from "next/image";
-import { formatMoney } from "@/application/format-money";
+import { formatGain, formatMoney, formatShare } from "@/application/format-money";
 import type { RaidSnapshot } from "@/application/raid-board";
 import { formatClock } from "../market/format";
 import { fade, popUp } from "../motion";
@@ -20,7 +20,9 @@ export function LiveResult({ symbol, seconds, raiders, wallet }: LiveResultProps
     ["Raiders", String(raiders)],
     ["Time", formatClock(seconds)],
     ["Your coins", `${formatTokens(wallet.tokens)} ${symbol}`],
-    ["You spent", formatMoney(wallet.spent, "SOL")],
+    ["You paid for them", formatMoney(wallet.cost, "SOL")],
+    ["If you sell now, about", formatMoney(wallet.sale.value, "SOL")],
+    ["Your result", `${formatGain(wallet.sale.gain, "SOL")} (${formatShare(wallet.sale.share)})`],
     ["Hits / misses", `${wallet.hits} / ${wallet.misses}`],
   ];
   return (

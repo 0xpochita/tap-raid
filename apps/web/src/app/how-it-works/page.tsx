@@ -11,7 +11,7 @@ const steps = [
   {
     picture: "/coins/gift.webp",
     title: "Tap a box",
-    text: "Rows are the price, columns are time. The number in a box is the least you get for 0.001 SOL there. Pick an amount, then strike to buy now, or tap a box ahead of Santa to set a trap. Tap the same box again to cancel. Keep the page open while a trap waits.",
+    text: "Rows are the price, columns are time. 5.2x in a box means your SOL there becomes 5.2 times as much if the boss falls and you sell first. Pick an amount, then strike to buy now, or tap a box ahead of Santa to set a trap. Tap the same box again to cancel. Keep the page open while a trap waits.",
   },
   {
     picture: "/coins/snow.webp",
@@ -44,7 +44,7 @@ const facts = [
   ],
   [
     "Who gains and who loses?",
-    "Early buyers gain when later buyers push the price up, and later buyers can lose. A shown value is not cash until you sell, and not everyone can sell at the top.",
+    "It is raider against raider. Early buyers gain when later buyers push the price up, and later buyers can lose. The x in a box is not a promise: every sale lowers the price, so whoever sells first gets the most.",
   ],
   [
     "What happens after the boss falls?",

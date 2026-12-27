@@ -1,5 +1,5 @@
 import { ROWS } from "../domain/curve.ts";
-import type { RaidView } from "../domain/raid.ts";
+import type { RaidView, Wallet } from "../domain/raid.ts";
 import type { SocialScene } from "./social-desk.ts";
 
 export const PLAYER = 0;
@@ -30,6 +30,7 @@ export type BoardScene = {
   readonly raid: RaidView;
   readonly mood: BossMood;
   readonly picture: string;
+  readonly stake: number;
   readonly dollarsPerSol: number | null;
   avatarOf(trader: number): number;
   isSpotlit(trader: number): boolean;
@@ -41,13 +42,13 @@ export type RaidSnapshot = {
   row: number;
   fee: number;
   secondsLeft: number;
-  strikeMinimum: number;
+  strikeMultiple: number;
   chain: number;
   elapsed: number;
   raiders: number;
   size: number;
   inTraps: number;
-  wallet: { cash: number; tokens: number; spent: number; hits: number; misses: number; value: number };
+  wallet: Wallet & { value: number; sale: { value: number; gain: number; share: number } };
   avatar: number;
   hasTapped: boolean;
   notice: string;

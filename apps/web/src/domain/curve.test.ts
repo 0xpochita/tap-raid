@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  ROWS,
   createCurve,
   feeAt,
   firstOpenColumn,
   mainBoss,
   miniBoss,
+  miniCurve,
   secondsOpen,
 } from "./curve.ts";
 import { dollarStakes, readStake, solStakes } from "./money.ts";
@@ -80,4 +82,19 @@ test("boxes close two columns before the price gets there", () => {
   assert.equal(firstOpenColumn(5), 3);
   assert.equal(secondsOpen(2, 4), 1);
   assert.equal(secondsOpen(2, 5), 0);
+});
+
+test("a box promises no more than the finish price pays", () => {
+  const first = miniCurve.multipleIfWon(0, feeAt(36));
+  const last = miniCurve.multipleIfWon(ROWS - 1, feeAt(36));
+  assert.ok(first > 8 && first < 10);
+  assert.ok(last < 1);
+  const { tokens, spent } = miniCurve.fill({ raised: 0, fee: feeAt(36), amount: 0.001, minimum: 0 });
+  assert.ok(tokens * miniCurve.finalPrice >= first * spent);
+});
+
+test("selling all coins on the curve returns what is raised, less the fee", () => {
+  const tokens = miniCurve.tokensBetween(0, 0.05);
+  assert.ok(Math.abs(miniCurve.saleValue(0.05, tokens, 0.01) - 0.05 * 0.99) < 1e-9);
+  assert.ok(miniCurve.valueAfterWin(1_000_000) < 1_000_000 * miniCurve.finalPrice);
 });

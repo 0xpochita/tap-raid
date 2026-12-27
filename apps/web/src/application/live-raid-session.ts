@@ -83,6 +83,10 @@ export class LiveRaidSession implements RaidControls {
     return this.#state.picture;
   }
 
+  get stake() {
+    return this.#size;
+  }
+
   get dollarsPerSol() {
     return this.#state.dollarsPerSol;
   }
@@ -182,10 +186,11 @@ export class LiveRaidSession implements RaidControls {
     raid.taps.push(tap);
     this.#hasTapped = true;
     if (isStrike) void this.#fire(tap);
+    const worth = formatSol(amount * raid.curve.multipleIfWon(row, feeAt(column)));
     this.#announce(
       isStrike
-        ? `Strike sent with ${formatSol(amount)}`
-        : `${formatSol(amount)} trap set. Tap it again to cancel`,
+        ? `Strike sent. ${formatSol(amount)} becomes ${worth} if the boss falls`
+        : `Trap set. ${formatSol(amount)} becomes ${worth} if the boss falls. Tap it again to cancel`,
     );
   }
 
@@ -364,6 +369,16 @@ export class LiveRaidSession implements RaidControls {
     for (const listener of this.#listeners) listener();
   }
 
+  #sale() {
+    const { raid } = this;
+    const { tokens, cost } = raid.wallets[PLAYER];
+    const value = raid.isDefeated
+      ? raid.curve.valueAfterWin(tokens)
+      : raid.curve.saleValue(raid.raised, tokens, raid.fee);
+    const gain = value - cost;
+    return { value, gain, share: cost > 0 ? gain / cost : 0 };
+  }
+
   #describe(): RaidSnapshot {
     const { raid } = this;
     const wallet = { ...raid.wallets[PLAYER], cash: this.#cash() };
@@ -373,13 +388,13 @@ export class LiveRaidSession implements RaidControls {
       row: raid.row + 1,
       fee: feeAt(columnAt(raid.elapsed)),
       secondsLeft: secondsLeft(raid.elapsed, FEE_COLUMNS),
-      strikeMinimum: raid.curve.minimumTokens(raid.row, raid.fee) * raid.curve.stakes.lot,
+      strikeMultiple: raid.curve.multipleIfWon(raid.row, raid.fee),
       chain: raid.chain,
       elapsed: raid.elapsed,
       raiders: raid.wallets.filter(({ hits }) => hits > 0).length,
       size: this.#size,
       inTraps: this.#sum(this.#traps()),
-      wallet: { ...wallet, value: wallet.tokens * raid.price },
+      wallet: { ...wallet, value: wallet.tokens * raid.price, sale: this.#sale() },
       avatar: this.avatarOf(PLAYER),
       hasTapped: this.#hasTapped,
       notice: this.#noticeLeft > 0 ? this.#notice : "",

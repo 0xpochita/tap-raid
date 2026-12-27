@@ -90,3 +90,13 @@ test("a hit that already opened does not open again when it is confirmed", () =>
   assert.deepEqual([own.touchedAt, own.settledAt], [1, 2]);
   assert.equal(other.touchedAt, 2);
 });
+
+test("profit is measured against the average cost of the coins sold", () => {
+  const raid = new LiveRaid(curve, "me");
+  raid.absorb([buy("a", "me", 0.0025, 1), buy("b", "me", 0.005, 2)], START);
+  assert.equal(raid.wallets[0].cost, 0.002);
+  const sale = { ...buy("c", "me", 0.004, 3), isBuy: false, spent: 0.0015, tokens: 1_000 };
+  raid.absorb([sale], START);
+  assert.ok(Math.abs(raid.ownSale.gain - 0.0005) < 1e-12);
+  assert.ok(Math.abs(raid.wallets[0].cost - 0.001) < 1e-12);
+});

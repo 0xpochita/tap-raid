@@ -22,7 +22,9 @@ const GLIDE_END = 0.004;
 const PLAYER = 0;
 const TOUCH_AHEAD_SECONDS = 0.5;
 
-const emptyWallet = (): Wallet => ({ cash: 0, tokens: 0, spent: 0, hits: 0, misses: 0 });
+const emptyWallet = (): Wallet => ({
+  cash: 0, tokens: 0, spent: 0, cost: 0, hits: 0, misses: 0,
+});
 
 export class LiveRaid implements RaidView {
   elapsed = 0;
@@ -31,6 +33,7 @@ export class LiveRaid implements RaidView {
   chain = 0;
   bestChain = 0;
   lastSaleAt = -Infinity;
+  ownSale = { at: -Infinity, gain: 0 };
   lastArmourBreakAt = -Infinity;
   readonly taps: Tap[] = [];
   readonly trail: { time: number; position: number }[] = [{ time: 0, position: 0 }];
@@ -117,12 +120,17 @@ export class LiveRaid implements RaidView {
     }
     this.volume += spent;
     if (!isBuy) {
+      const share = wallet.tokens > 0 ? Math.min(1, tokens / wallet.tokens) : 0;
+      const cost = wallet.cost * share;
+      wallet.cost -= cost;
       wallet.tokens = Math.max(0, wallet.tokens - tokens);
+      if (this.#isLoaded && index === PLAYER) this.ownSale = { at: seenAt, gain: spent - cost };
       if (this.#isLoaded) this.lastSaleAt = seenAt;
       return;
     }
     wallet.tokens += tokens;
     wallet.spent += spent;
+    wallet.cost += spent;
     wallet.hits += 1;
     this.chain = seenAt - this.#lastHitAt <= CHAIN_SECONDS ? this.chain + 1 : 1;
     this.bestChain = Math.max(this.bestChain, this.chain);

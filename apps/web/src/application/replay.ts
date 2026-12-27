@@ -40,6 +40,10 @@ export class RaidReplay implements BoardScene {
     return this.#state.picture;
   }
 
+  get stake() {
+    return this.raid.curve.stakes.smallest;
+  }
+
   get dollarsPerSol() {
     return this.#state.dollarsPerSol;
   }

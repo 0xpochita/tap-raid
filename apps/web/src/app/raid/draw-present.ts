@@ -24,6 +24,7 @@ type GiftTag = {
   lasts: number;
   isStill: boolean;
   family: string;
+  color?: string;
 };
 
 export const BURST_SECONDS = 1.4;
@@ -222,7 +223,7 @@ function popScale(age: number, lasts: number) {
 }
 
 export function drawGiftTag(pen: Pen, tag: GiftTag) {
-  const { text, coin, x, y, size, age, lasts, isStill, family } = tag;
+  const { text, coin, x, y, size, age, lasts, isStill, family, color = palette.red } = tag;
   const scale = isStill ? 1 : popScale(age, lasts);
   const swing = isStill ? 0 : Math.sin(age * 9) * 0.2 * Math.exp(-age * 1.4);
   pen.save();
@@ -242,11 +243,11 @@ export function drawGiftTag(pen: Pen, tag: GiftTag) {
   pen.beginPath();
   pen.moveTo(0, TAG_STRING + size * 0.4);
   pen.lineTo(0, 0);
-  outline(pen, palette.red, 2);
+  outline(pen, color, 2);
   for (const side of [-1, 1]) {
     pen.beginPath();
     pen.ellipse(side * 7, -2, 7, 4, side * 0.45, 0, CIRCLE);
-    pen.fillStyle = palette.red;
+    pen.fillStyle = color;
     pen.fill();
   }
 
@@ -258,12 +259,12 @@ export function drawGiftTag(pen: Pen, tag: GiftTag) {
   pen.lineTo(-half, TAG_STRING + height);
   pen.lineTo(-half, TAG_STRING + corner);
   pen.closePath();
-  outline(pen, palette.red, 4);
+  outline(pen, color, 4);
   pen.fillStyle = palette.panel;
   pen.fill();
   pen.beginPath();
   pen.arc(0, TAG_STRING + size * 0.38, 3, 0, CIRCLE);
-  pen.fillStyle = palette.red;
+  pen.fillStyle = color;
   pen.fill();
   const base = TAG_STRING + height - size * 0.45;
   pen.fillText(text, coinRoom / 2, base);

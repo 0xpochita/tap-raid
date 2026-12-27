@@ -9,6 +9,7 @@ export const CLOSED_COLUMNS = 2;
 const SUPPLY = 1_000_000_000;
 const START_FEE = 0.2;
 const END_FEE = 0.01;
+const NORMAL_POOL_FEE = 0.02;
 export const ROW_WEIGHTS = [1, 1, 1, 4, 1, 1, 1, 4, 1, 1, 1, 4, 1, 1, 1, 8];
 
 export type BossSize = {
@@ -90,6 +91,15 @@ export function createCurve(size: BossSize) {
   const minimumTokens = (row: number, fee: number) =>
     ((1 - fee) / sqrtPrices[row + 1] ** 2) * (1 - safetyCut);
 
+  const finalPrice = sqrtPrices[ROWS] ** 2;
+
+  const multipleIfWon = (row: number, fee: number) => minimumTokens(row, fee) * finalPrice;
+
+  function valueAfterWin(tokens: number) {
+    const pooled = target / finalPrice;
+    return ((target * tokens) / (pooled + tokens)) * (1 - NORMAL_POOL_FEE);
+  }
+
   function tokensBetween(from: number, to: number) {
     let tokens = 0;
     for (let row = rowAt(from); row < ROWS && rowStarts[row] < to; row++) {
@@ -127,6 +137,9 @@ export function createCurve(size: BossSize) {
     return 0;
   }
 
+  const saleValue = (raised: number, tokens: number, fee: number) =>
+    Math.max(0, raised - raisedAfterSelling(raised, tokens)) * (1 - fee);
+
   return {
     size,
     target,
@@ -142,6 +155,10 @@ export function createCurve(size: BossSize) {
     tokensBetween,
     fill,
     raisedAfterSelling,
+    saleValue,
+    finalPrice,
+    multipleIfWon,
+    valueAfterWin,
   };
 }
 
