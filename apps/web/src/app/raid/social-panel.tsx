@@ -1,4 +1,4 @@
-import { COPY_LIMIT } from "@/application/raid-session";
+import { COPY_LIMIT, PLAYER_CASH } from "@/application/raid-session";
 import type { RaidSession, RaidSnapshot } from "@/application/raid-session";
 import { percent } from "../market/format";
 import { SnowCap } from "../snow/snow-cap";
@@ -74,7 +74,7 @@ function OwnActions({ profile, wallet, session }: OwnActionsProps) {
         className="relative h-12 rounded-full bg-red text-sm font-semibold text-panel hover:bg-red/85"
       >
         <SnowCap size="wide" />
-        Add $20 test cash
+        Add ${PLAYER_CASH} test cash
       </button>
       <div>
         <h4 className="mb-1.5 text-xs text-muted">Choose your avatar</h4>

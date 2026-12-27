@@ -11,12 +11,12 @@ const steps = [
   {
     picture: "/coins/gift.webp",
     title: "Tap a box",
-    text: "Rows are the price, columns are time. The number in a box is the least you get for $1 there. Tap the glowing box to buy now, or a later box to set a trap.",
+    text: "Rows are the price, columns are time. The number in a box is the least you get for $1 there. Pick an amount, then tap the glowing box to buy now, or a later box to set a trap. Tap the same box again to add more.",
   },
   {
     picture: "/coins/snow.webp",
     title: "Hit or miss",
-    text: "If the price enters your box in time, you buy the coin. If it does not, nothing is bought and your $1 comes back.",
+    text: "If the price enters your box in time, you buy the coin. If it does not, nothing is bought and your money comes back. A big tap stops at the top of its row and returns the rest.",
   },
   {
     picture: "/mascots/krampus-furious.webp",

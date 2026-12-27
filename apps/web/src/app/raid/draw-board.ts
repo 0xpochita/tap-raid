@@ -1,5 +1,5 @@
 import type { RaidSession } from "@/application/raid-session";
-import { PLAYER } from "@/application/raid-session";
+import { PLAYER, formatCents } from "@/application/raid-session";
 import {
   COLUMN_SECONDS,
   ROWS,
@@ -39,6 +39,7 @@ const CONTROLS_HEIGHT = 80;
 const CAP_END = 80;
 const CAP_RATIO = 0.55;
 const SANTA_SIZE = 40;
+const HAT_REACH = 1.25;
 const CIRCLE = Math.PI * 2;
 
 const clamp = (value: number, low: number, high: number) =>
@@ -66,7 +67,16 @@ export function cellAt(view: View, elapsed: number, x: number, y: number) {
   return row >= 0 && row < ROWS && column >= 0 ? { row, column } : null;
 }
 
-export const formatTokens = (tokens: number) => `${(tokens / 1e6).toFixed(2)}M`;
+export function formatTokens(tokens: number) {
+  const millions = tokens / 1e6;
+  return `${millions.toFixed(millions < 10 ? 2 : millions < 100 ? 1 : 0)}M`;
+}
+
+const formatShortStake = (amount: number) =>
+  amount < 1 ? "<$1" : `$${Math.floor(amount)}`;
+
+const sumOf = (taps: Tap[], amountOf: (tap: Tap) => number) =>
+  taps.reduce((total, tap) => total + amountOf(tap), 0);
 
 export function drawBoard(pen: Pen, view: View, session: RaidSession) {
   const { raid } = session;
@@ -164,7 +174,9 @@ export function drawBoard(pen: Pen, view: View, session: RaidSession) {
     drawLine(color, 1, [right, y - TICK, right, base + TICK]);
   };
 
-  const drawValue = (row: number, column: number, isSolid: boolean) => {
+  const drawValue = (row: number, column: number, own: Tap[]) => {
+    const isSolid = own.length > 0;
+    const bought = sumOf(own, (tap) => tap.tokens);
     const isBroken = row < raid.row;
     const color = isSolid ? palette.panel : palette.ink;
     pen.globalAlpha = isSolid
@@ -173,7 +185,7 @@ export function drawBoard(pen: Pen, view: View, session: RaidSession) {
         ? 0.62
         : clamp(1 - (row - raid.row) * 0.05, 0.8, 1);
     write(
-      formatTokens(minimumTokens(row, feeAt(column))),
+      formatTokens(bought || minimumTokens(row, feeAt(column))),
       left(column) + cellWidth - 9,
       bottom(row) - 11,
       { size: isWide ? 15 : 14, color, align: "right", outline: isSolid ? palette.red : palette.panel },
@@ -207,21 +219,29 @@ export function drawBoard(pen: Pen, view: View, session: RaidSession) {
     pen.roundRect(x + inset, y + inset, cellWidth - inset * 2, cellHeight - inset * 2, 9);
     pen.fill();
     drawSnowCap(x + inset, y + inset, cellWidth - inset * 2);
-    drawAvatar(pen, session.avatarOf(PLAYER), {
-      x: x + cellWidth - radius - 11,
-      y: y + radius + 16,
-      radius,
-      ring: palette.panel,
-      hasHat: true,
-    });
+    const staked = sumOf(own, (tap) => (tap.status === "hit" ? tap.spent : tap.amount));
+    const stake = isWide ? formatCents(staked) : formatShortStake(staked);
+    const stakeSize = isWide ? 19 : 16;
+    pen.font = `500 ${stakeSize}px ${family}`;
+    const stakeEnd = 11 + pen.measureText(stake).width;
+    const avatarX = cellWidth - radius - 11;
+    if (stakeEnd < avatarX - radius * HAT_REACH) {
+      drawAvatar(pen, session.avatarOf(PLAYER), {
+        x: x + avatarX,
+        y: y + radius + 16,
+        radius,
+        ring: palette.panel,
+        hasHat: true,
+      });
+    }
     if (others > 0 && isWide) {
       write(`+${others}`, x + 11, y + cellHeight - 11, {
         size: 11, weight: 500, color: palette.panel,
       });
     }
     labels.push(() => {
-      write(`$${own.length}`, x + 11, y + 32, {
-        size: isWide ? 19 : 16, weight: 500, color: palette.panel, outline: palette.red,
+      write(stake, x + 11, y + 32, {
+        size: stakeSize, weight: 500, color: palette.panel, outline: palette.red,
       });
     });
   };
@@ -270,7 +290,7 @@ export function drawBoard(pen: Pen, view: View, session: RaidSession) {
     if (own.length > 0) drawOwnTile(own, taps.length - own.length);
     else if (taps.length > 0) drawCrowd(taps);
     if (column >= raid.column || own.length > 0) {
-      labels.push(() => drawValue(row, column, own.length > 0));
+      labels.push(() => drawValue(row, column, own));
     }
   };
 

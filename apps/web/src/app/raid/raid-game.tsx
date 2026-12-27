@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { CROWD_SIZE } from "@/application/crowd";
 import { keepOwnRecord } from "@/application/own-record";
-import { PLAYER, RaidSession } from "@/application/raid-session";
+import { PLAYER, PLAYER_CASH, RaidSession, formatCents } from "@/application/raid-session";
 import type { Coin } from "@/domain/coin";
 import { ROWS } from "@/domain/curve";
 import { recordStore } from "@/infrastructure/browser-record-store";
@@ -19,6 +19,7 @@ import { palette } from "./palette";
 import { RaidSound } from "./raid-sound";
 import { Result } from "./result";
 import { SocialPanel } from "./social-panel";
+import { TapSizePicker } from "./tap-size";
 
 const isTappable = (target: EventTarget) =>
   target instanceof Element && target.closest("button:enabled, canvas") !== null;
@@ -51,8 +52,8 @@ export function RaidGame({ coin, onExit }: RaidGameProps) {
     return keepOwnRecord(session, { ...coin, picture }, recordStore, Date.now);
   }, [session, coin]);
 
-  const { wallet, mood, health, fee, chain, social } = snapshot;
-  const canPay = wallet.cash >= 1;
+  const { wallet, mood, health, fee, chain, social, size, inTraps } = snapshot;
+  const canPay = wallet.cash >= size;
 
   return (
     <main
@@ -150,7 +151,7 @@ export function RaidGame({ coin, onExit }: RaidGameProps) {
       {mood === "defeated" ? (
         <Result snapshot={snapshot} symbol={coin.symbol} onRestart={() => session.restart()} />
       ) : (
-        <footer className="pointer-events-none absolute inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-10 grid grid-cols-[1fr_auto] items-end gap-2 sm:inset-x-5 sm:bottom-5 sm:grid-cols-[1fr_auto_1fr]">
+        <footer className="pointer-events-none absolute inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-10 grid grid-cols-[1fr_auto] items-end gap-2 sm:inset-x-5 sm:bottom-5 md:grid-cols-[1fr_auto_1fr]">
           <button
             onClick={() => session.openRaider(PLAYER)}
             aria-label="View your profile"
@@ -165,7 +166,7 @@ export function RaidGame({ coin, onExit }: RaidGameProps) {
             </span>
           </button>
 
-          <div className="order-last col-span-2 flex flex-col items-center gap-2 max-sm:order-first sm:order-none sm:col-span-1">
+          <div className="order-last col-span-2 flex flex-col items-center gap-2 max-md:order-first md:order-none md:col-span-1">
             {chain >= 3 && (
             <p className="rounded-full border border-red bg-panel px-4 py-1 font-semibold text-red">
               Chain x{chain}
@@ -186,16 +187,27 @@ export function RaidGame({ coin, onExit }: RaidGameProps) {
               {snapshot.notice ||
                 (snapshot.hasTapped ? "" : "Tap a box. Miss = no purchase.")}
             </p>
-            <button
-              onClick={() => (canPay ? session.strike() : session.topUp())}
-              className="pointer-events-auto relative flex h-13 w-full items-center justify-center gap-3 rounded-full bg-red px-8 font-semibold text-panel hover:bg-red/85 sm:w-72"
-            >
-              <SnowCap size="wide" />
-            {canPay ? "Strike $1" : "Top up $20"}
-              <span className="text-sm font-medium">
-                {canPay ? `min ${formatTokens(snapshot.strikeMinimum)} ${coin.symbol}` : "free test dollars"}
-              </span>
-            </button>
+            {inTraps > 0 && (
+              <button
+                onClick={() => session.cancelTraps()}
+                className="pointer-events-auto rounded-full border border-red bg-panel px-4 py-1.5 text-sm font-semibold text-red"
+              >
+                {formatCents(inTraps)} in traps. Take back
+              </button>
+            )}
+            <div className="flex w-full gap-2">
+              <TapSizePicker size={size} session={session} />
+              <button
+                onClick={() => (canPay ? session.strike() : session.topUp())}
+                className="pointer-events-auto relative flex h-13 flex-1 items-center justify-center gap-3 rounded-full bg-red px-5 font-semibold max-sm:flex-col max-sm:gap-0 max-sm:leading-tight whitespace-nowrap text-panel hover:bg-red/85 md:w-64 md:flex-none lg:w-72"
+              >
+                <SnowCap size="wide" />
+                {canPay ? `Strike ${formatCents(size)}` : `Top up $${PLAYER_CASH}`}
+                <span className="text-xs font-medium sm:text-sm">
+                  {canPay ? `min ${formatTokens(snapshot.strikeMinimum)} per $1` : "free test cash"}
+                </span>
+              </button>
+            </div>
           </div>
 
           <div className="pointer-events-auto flex gap-2 justify-self-end">
