@@ -65,6 +65,8 @@ const CHEER_SIZE = 64;
 const HOP_HEIGHT = 16;
 const CLOSING_SECONDS = 0.8;
 const COIN_SIZE = 17;
+const GROUND_GAP = 10;
+const GROUND_STEP = 12;
 const AXIS_TITLE = ["Market", "cap, SOL"];
 const AXIS_TITLE_LINE = 13;
 const AXIS_TITLE_GAP = 26;
@@ -234,6 +236,25 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
     }
   };
 
+  const drawGround = () => {
+    const top = bottom(0) + GROUND_GAP;
+    if (top > height) return;
+    const drift = (x: number) =>
+      Math.sin((x - left(0)) * 0.021) * 3 + Math.sin((x - left(0)) * 0.0083) * 4;
+    pen.beginPath();
+    pen.moveTo(-GROUND_STEP, height + GROUND_GAP);
+    for (let x = -GROUND_STEP; x < width + GROUND_STEP; x += GROUND_STEP) pen.lineTo(x, top + drift(x));
+    pen.lineTo(width + GROUND_STEP, height + GROUND_GAP);
+    pen.fillStyle = palette.panel;
+    pen.fill();
+    pen.strokeStyle = palette.line;
+    pen.lineWidth = 1.5;
+    pen.stroke();
+    write("Starting price. It never goes lower", isWide ? 20 : 12, top + 34, {
+      size: isWide ? 13 : 12, color: palette.muted,
+    });
+  };
+
   const drawFrame = ({ row, column }: Cell) => {
     const [x, y] = [left(column), bottom(row + 1)];
     const [right, base] = [x + cellWidth, y + cellHeight];
@@ -249,15 +270,14 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
   const drawValue = (row: number, column: number, own: Tap[]) => {
     const isSolid = own.length > 0;
     const bought = sumOf(own, (tap) => tap.tokens);
-    const isBroken = row < raid.row;
     const color = isSolid ? palette.panel : palette.ink;
-    pen.globalAlpha = isSolid
-      ? 1
-      : isBroken
-        ? 0.62
-        : clamp(1 - (row - raid.row) * 0.05, 0.8, 1);
+    pen.globalAlpha = isSolid ? 1 : clamp(1 - Math.abs(row - raid.row) * 0.05, 0.8, 1);
     if (!isSolid) {
       pen.globalAlpha *= clamp(secondsOpen(column, raid.elapsed) / CLOSING_SECONDS, 0, 1);
+      const marketCap = formatValue(raid.curve.rowTopValue(row), raid.curve.stakes.unit);
+      write(`MC ${marketCap}`, left(column) + 9, bottom(row + 1) + 18, {
+        size: isWide ? 11 : 10, color: palette.muted, outline: palette.panel,
+      });
     }
     const text = formatTokens(
       bought || raid.curve.minimumTokens(row, feeAt(column)) * raid.curve.stakes.lot,
@@ -480,7 +500,7 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
 
   const drawAxis = () => {
     pen.fillStyle = palette.snow;
-    pen.fillRect(boardRight, 0, AXIS_WIDTH, height);
+    pen.fillRect(boardRight, 0, AXIS_WIDTH, clamp(bottom(0), 0, height));
     const titleTop = controlsBottom + AXIS_TITLE_GAP;
     AXIS_TITLE.forEach((line, index) =>
       write(line, width - 8, titleTop + index * AXIS_TITLE_LINE, { size: 11, align: "right" }),
@@ -541,6 +561,7 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
     );
   }
   drawGrid();
+  drawGround();
   drawBossShadow(scene);
   drawBoss(scene);
   if (view.target && (view.target.column < raid.column || view.target.column >= openColumn)) {
