@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import type { Coin } from "@/domain/coin";
 import { SnowCap } from "../snow/snow-cap";
 import { Snowfall } from "../snow/snowfall";
@@ -45,7 +46,9 @@ export function Hero({ coins }: { coins: Coin[] }) {
             unoptimized
             className="absolute right-[2%] bottom-[5%] -z-20 w-[76%]"
           />
-          <Snowfall position="absolute" />
+          <div className="absolute inset-y-0 right-0 left-0 xl:left-[46%]">
+            <Snowfall position="absolute" />
+          </div>
         </div>
         <div className="relative flex max-w-xl flex-col items-start gap-4 p-6 pt-10 sm:p-9 sm:pt-12">
           <h1 className="text-5xl leading-none font-normal tracking-tight text-balance sm:text-6xl">
@@ -63,6 +66,13 @@ export function Hero({ coins }: { coins: Coin[] }) {
             />
             <Stat picture="/coins/sleigh.webp" value={formatUsd(volume)} label="volume" />
           </dl>
+          <Link
+            href="/launch"
+            className="relative rounded-full bg-panel px-7 py-3.5 text-lg font-semibold text-red transition-transform hover:-translate-y-0.5 motion-reduce:transition-none"
+          >
+            <SnowCap size="wide" />
+            Launch coin
+          </Link>
           <span className="inline-flex rounded-full bg-panel px-3.5 py-1.5">
             <MeteoraCredit />
           </span>
