@@ -1,11 +1,11 @@
 import { ROWS } from "../domain/curve.ts";
 import type { Raid } from "../domain/raid.ts";
+import { styleOf } from "./raiders.ts";
 
 export type Random = () => number;
 
 export const CROWD_SIZE = 40;
 const TAPS_PER_SECOND = 8.5;
-const TRAP_SHARE = 0.45;
 const SELL_SHARE = 0.01;
 const SELL_PORTION = 0.3;
 
@@ -41,11 +41,12 @@ export class Crowd {
 
   #tapOnce(raid: Raid) {
     const trader = this.#firstTrader + this.#pick(CROWD_SIZE);
+    const { trapShare, rowReach } = styleOf(trader);
     const choice = this.#random();
     if (choice < SELL_SHARE) {
       raid.sell(trader, SELL_PORTION);
-    } else if (choice < SELL_SHARE + TRAP_SHARE) {
-      const row = Math.min(ROWS - 1, raid.row + this.#pick(4));
+    } else if (choice < SELL_SHARE + trapShare) {
+      const row = Math.min(ROWS - 1, raid.row + this.#pick(rowReach));
       raid.tap(trader, row, raid.column + 1 + this.#pick(4));
     } else {
       raid.tap(trader, raid.row, raid.column);
