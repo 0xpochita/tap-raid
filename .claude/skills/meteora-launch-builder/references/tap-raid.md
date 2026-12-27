@@ -178,6 +178,25 @@ row and the time before sending.
 Read pools on the server and share the result. Public RPCs limit requests per address, so browsers
 must not each poll them.
 
+## What exists
+
+| Part | File |
+|---|---|
+| Launch steps, dry run by default | `apps/web/scripts/devnet.ts` |
+| Configs for RAID and raids | `infrastructure/meteora/play-token-config.ts`, `raid-config.ts` |
+| Pool, clock, names and swap history | `infrastructure/meteora/chain-reader.ts` |
+| Building, sealing and sending orders | `infrastructure/meteora/devnet-raids.ts`, `sealed-orders.ts` |
+| Rules for one tap | `domain/live-tap.ts` |
+| Login with Wallet Standard or the quick wallet | `infrastructure/browser-accounts.ts` |
+
+Lessons from the full run on a local copy of the programs, 2026-12-27:
+
+- A tap that ends at a row edge leaves about 0.000001 RAID in the row. `snapToRow` treats that as the
+  next row; without it every later tap was refused and the raid stopped.
+- The final tap must offer its whole amount with `PartialFill`, or dust keeps the boss alive.
+- Two equal taps on one blockhash are the same transaction. A random priority price keeps them apart.
+- Swaps are read from `evtSwap2` inside the inner instructions, with the first 8 bytes removed.
+
 ## Open items, ask the owner
 
 1. Final name and ticker of the play token. RAID is a working name.

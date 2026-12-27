@@ -8,6 +8,7 @@ Monorepo: Next.js web app (pnpm workspace) and Rust HTTP API (Cargo workspace).
 - `pnpm dev:web`: the browser demo alone, no API needed
 - `pnpm check`: everything CI checks except the production web build
 - `pnpm build`: production builds
+- `pnpm devnet`: launch steps for devnet raids. They only simulate unless `--send` is given
 
 ## Architecture
 
@@ -21,9 +22,9 @@ Dependencies point inward only. Business rules never import a framework.
 | Presentation and wiring | `apps/api` | `apps/web/src/app` |
 
 Cargo enforces this through crate dependencies, ESLint through `no-restricted-imports`.
-Rules that must hold live in the Rust domain. The current demo is a browser-only mockup, so
-its curve, round rules and simulated crowd live in `apps/web/src/domain` and
-`apps/web/src/application`, and it does not call the API.
+Rules about money are enforced on chain by Meteora's program. The curve, round rules, simulated
+crowd and live raids are in the web app, because the Meteora SDK is TypeScript only. Its server
+routes under `apps/web/src/app/api` build transactions; the Rust API is not used yet.
 
 Follow these rules for every change:
 
@@ -81,6 +82,15 @@ Replace it with a database adapter when raids must persist.
   it in white on the board, and never put white text on a light surface.
 - Solid colour marks only what matters now: the player's own taps, the main button and the
   current price.
+
+## Devnet
+
+- Practice raids are simulated and say SIMULATION. Raids under `/devnet` are real pools and say
+  DEVNET. Never mix bots into a devnet raid. Mainnet stays closed until the owner opens it.
+- Only `src/infrastructure/meteora` and the devnet scripts import Solana or Meteora packages.
+- The server never holds a player's key. It builds a transaction, seals it, and sends it only when
+  the seal and the player's signature match.
+- Before sending anything with `--send`, show the simulation and get the owner's yes.
 
 ## Play token
 
