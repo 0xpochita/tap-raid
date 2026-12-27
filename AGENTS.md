@@ -110,6 +110,8 @@ Replace it with a database adapter when raids must persist.
 
 ## Social trading
 
+- Boxes open two columns ahead of Santa, so there is room between him and the first box. The empty
+  columns cannot be tapped; Strike is the only way to buy at once.
 - Tapping an open box always trades. Profiles open from the raiders button or a past box.
 - Show skill, never wealth: rank by hits, and show no balances or amounts spent for other people.
 - Raiders are wallets. Show a shortened address, never a guessed identity.

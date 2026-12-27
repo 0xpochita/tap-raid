@@ -5,7 +5,9 @@ import {
   COLUMN_SECONDS,
   ROWS,
   feeAt,
+  firstOpenColumn,
   isArmoured,
+  secondsOpen,
 } from "@/domain/curve";
 import type { Tap } from "@/domain/raid";
 import { drawSnowfall } from "../snow/draw-snowfall";
@@ -61,6 +63,7 @@ const EDGE = 14;
 const TAG_ROOM = 64;
 const CHEER_SIZE = 64;
 const HOP_HEIGHT = 16;
+const CLOSING_SECONDS = 0.8;
 const CIRCLE = Math.PI * 2;
 
 const clamp = (value: number, low: number, high: number) =>
@@ -72,7 +75,7 @@ function measure({ width, height }: View) {
     isWide,
     cellWidth: isWide ? 88 : (width - AXIS_WIDTH) / 5,
     cellHeight: isWide ? clamp(height / 9, 64, 84) : 62,
-    nowX: width * (isWide ? 0.38 : 0.24),
+    nowX: width * (isWide ? 0.38 : 0.16),
   };
 }
 
@@ -145,6 +148,7 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
     nowX + (column - raid.elapsed / COLUMN_SECONDS) * cellWidth;
   const bottom = (row: number) => height / 2 - (row - view.camera) * cellHeight;
   const firstColumn = Math.max(0, Math.floor(raid.column - nowX / cellWidth));
+  const openColumn = firstOpenColumn(raid.elapsed);
   const lastColumn = raid.column + Math.ceil((width - nowX) / cellWidth);
   const reach = height / 2 / cellHeight;
   const lowestRow = Math.max(0, Math.floor(view.camera - reach));
@@ -191,7 +195,7 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
   };
 
   const drawGrid = () => {
-    const now = left(raid.column);
+    const open = left(openColumn);
     const [top, base] = [Math.max(0, bottom(ROWS)), Math.min(height, bottom(0))];
     for (let row = lowestRow; row <= highestRow; row++) {
       if (!isArmoured(row) || row < raid.row) continue;
@@ -204,11 +208,11 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
     for (let line = Math.floor(view.camera - reach); line <= view.camera + reach; line++) {
       const y = bottom(line);
       const isOnCurve = line >= 0 && line <= ROWS;
-      drawLine(lineColor(line), QUIET_LINE, [0, y, now, y]);
-      drawLine(lineColor(line), isOnCurve ? 0.75 : QUIET_LINE, [now, y, boardRight, y]);
+      drawLine(lineColor(line), QUIET_LINE, [0, y, open, y]);
+      drawLine(lineColor(line), isOnCurve ? 0.75 : QUIET_LINE, [open, y, boardRight, y]);
     }
     for (let column = firstColumn; column <= lastColumn; column++) {
-      const isPast = column < raid.column;
+      const isPast = column < openColumn;
       const x = left(column);
       drawLine(palette.line, isPast ? QUIET_LINE : 0.75, [x, top, x, base]);
       drawLine(palette.line, QUIET_LINE, [x, 0, x, top]);
@@ -224,13 +228,13 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
     }
   };
 
-  const drawFrame = ({ row, column }: Cell, color: string) => {
+  const drawFrame = ({ row, column }: Cell) => {
     const [x, y] = [left(column), bottom(row + 1)];
     const [right, base] = [x + cellWidth, y + cellHeight];
-    drawLine(color, 1, [x - TICK, y, right + TICK, y]);
-    drawLine(color, 1, [x - TICK, base, right + TICK, base]);
-    drawLine(color, 1, [x, y - TICK, x, base + TICK]);
-    drawLine(color, 1, [right, y - TICK, right, base + TICK]);
+    drawLine(palette.ink, 1, [x - TICK, y, right + TICK, y]);
+    drawLine(palette.ink, 1, [x - TICK, base, right + TICK, base]);
+    drawLine(palette.ink, 1, [x, y - TICK, x, base + TICK]);
+    drawLine(palette.ink, 1, [right, y - TICK, right, base + TICK]);
   };
 
   const drawValue = (row: number, column: number, own: Tap[]) => {
@@ -243,6 +247,9 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
       : isBroken
         ? 0.62
         : clamp(1 - (row - raid.row) * 0.05, 0.8, 1);
+    if (!isSolid) {
+      pen.globalAlpha *= clamp(secondsOpen(column, raid.elapsed) / CLOSING_SECONDS, 0, 1);
+    }
     write(
       formatTokens(bought || raid.curve.minimumTokens(row, feeAt(column)) * raid.curve.stakes.lot),
       left(column) + cellWidth - 9,
@@ -317,7 +324,7 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
     const shown = [...firstTaps.values()]
       .sort((a, b) => Number(session.isSpotlit(b.trader)) - Number(session.isSpotlit(a.trader)))
       .slice(0, isWide ? 3 : 2);
-    const y = bottom(row + 1) + (column < raid.column ? cellHeight / 2 : radius + 10);
+    const y = bottom(row + 1) + cellHeight / 2;
     const spacing = radius * 1.45;
     shown.forEach((tap, index) => {
       const isWaiting = tap.status === "waiting";
@@ -348,7 +355,7 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
     const own = taps.filter((tap) => tap.trader === PLAYER);
     if (own.length > 0) drawOwnTile(own, taps.length - own.length);
     else if (taps.length > 0) drawCrowd(taps);
-    if (column >= raid.column || own.length > 0) {
+    if (column >= openColumn || own.length > 0) {
       labels.push(() => drawValue(row, column, own));
     }
   };
@@ -497,15 +504,8 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
   drawGrid();
   drawBossShadow(scene);
   drawBoss(scene);
-  if (!raid.isDefeated) {
-    pen.globalAlpha = 0.16;
-    pen.fillStyle = palette.red;
-    pen.fillRect(left(raid.column), bottom(raid.row + 1), cellWidth, cellHeight);
-    pen.globalAlpha = 1;
-    drawFrame(raid, palette.red);
-  }
-  if (view.target) {
-    drawFrame(view.target, palette.ink);
+  if (view.target && (view.target.column < raid.column || view.target.column >= openColumn)) {
+    drawFrame(view.target);
   }
   drawTrail();
   for (let column = firstColumn; column <= lastColumn; column++) {

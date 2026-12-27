@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
 import type { RaidControls } from "@/application/raid-board";
-import { ROWS } from "@/domain/curve";
+import { ROWS, firstOpenColumn } from "@/domain/curve";
 import { cellAt, createView } from "./draw-board";
 import type { View } from "./draw-board";
 import type { RaidSound } from "./raid-sound";
@@ -42,9 +42,10 @@ export function Board({ session, sound }: BoardProps) {
 
   const handleKey = (event: KeyboardEvent) => {
     const view = viewRef.current;
-    const { row, column } = session.raid;
+    const { row, elapsed } = session.raid;
+    const open = firstOpenColumn(elapsed);
     const target =
-      view.target && view.target.column >= column ? view.target : { row, column };
+      view.target && view.target.column >= open ? view.target : { row, column: open };
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
       session.tap(target.row, target.column);
@@ -55,7 +56,7 @@ export function Board({ session, sound }: BoardProps) {
     view.pointer = null;
     view.target = {
       row: Math.min(ROWS - 1, Math.max(0, target.row + move[0])),
-      column: Math.max(column, target.column + move[1]),
+      column: Math.max(open, target.column + move[1]),
     };
   };
 

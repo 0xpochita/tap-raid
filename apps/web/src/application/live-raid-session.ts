@@ -1,4 +1,4 @@
-import { FEE_COLUMNS, columnAt, feeAt } from "../domain/curve.ts";
+import { FEE_COLUMNS, columnAt, feeAt, firstOpenColumn } from "../domain/curve.ts";
 import { LiveRaid } from "../domain/live-raid.ts";
 import { isStake, solStakes } from "../domain/money.ts";
 import { secondsLeft } from "../domain/raid.ts";
@@ -130,11 +130,21 @@ export class LiveRaidSession implements RaidControls {
   }
 
   tap(row: number, column: number) {
+    if (column < firstOpenColumn(this.raid.elapsed)) {
+      return this.#announce("Too close to Santa. Tap a box further ahead, or strike");
+    }
+    this.#place(row, column);
+  }
+
+  strike() {
+    this.#place(this.raid.row, this.raid.column);
+  }
+
+  #place(row: number, column: number) {
     const { raid } = this;
     const amount = this.#size;
     if (raid.isDefeated) return this.#announce(refusals.over);
     if (this.#isWatching) return this.#announce("Login to tap this box");
-    if (column < raid.column) return this.#announce("That box is already in the past");
     if (!isStake(amount, solStakes)) {
       return this.#announce(`Use ${solStakes.smallest} to ${formatSol(solStakes.largest)} per tap`);
     }
@@ -162,10 +172,6 @@ export class LiveRaidSession implements RaidControls {
         ? `Strike sent with ${formatSol(amount)}`
         : `${formatSol(amount)} trap set. Keep this page open`,
     );
-  }
-
-  strike() {
-    this.tap(this.raid.row, this.raid.column);
   }
 
   cancelTraps() {

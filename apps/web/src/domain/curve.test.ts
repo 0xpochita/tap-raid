@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createCurve, feeAt, mainBoss, miniBoss } from "./curve.ts";
+import {
+  createCurve,
+  feeAt,
+  firstOpenColumn,
+  mainBoss,
+  miniBoss,
+  secondsOpen,
+} from "./curve.ts";
 import { dollarStakes, readStake, solStakes } from "./money.ts";
 
 const mainCurve = createCurve(mainBoss);
@@ -65,4 +72,12 @@ test("a written amount is read only inside the limits", () => {
   }
   assert.equal(readStake("0,0025", solStakes), 0.0025);
   for (const text of ["0.0005", "0.06", "0.00123"]) assert.equal(readStake(text, solStakes), null);
+});
+
+test("boxes close two columns before the price gets there", () => {
+  assert.equal(firstOpenColumn(0), 2);
+  assert.equal(firstOpenColumn(4.9), 2);
+  assert.equal(firstOpenColumn(5), 3);
+  assert.equal(secondsOpen(2, 4), 1);
+  assert.equal(secondsOpen(2, 5), 0);
 });

@@ -28,7 +28,7 @@ export const raidTour: TourStep[] = [
   {
     target: "board",
     title: "Every box is a price and a time",
-    text: "Rows are the price, columns are 5 seconds each. The number is the least coins you get there. The glowing box is right now.",
+    text: "Rows are the price, columns are 5 seconds each. The number is the least coins you get there. Santa is right now, and boxes open a little ahead of him.",
   },
   {
     target: "amount",
@@ -43,7 +43,7 @@ export const raidTour: TourStep[] = [
   {
     target: "board",
     title: "Set a trap for later",
-    text: "Tap a box ahead or higher up. If the price enters it in time, you buy. If not, nothing is spent. Keep this page open.",
+    text: "Tap a box ahead of Santa, on his row or higher up. If he touches it, you buy. If not, nothing is spent. Keep this page open.",
   },
   {
     target: "boss",

@@ -11,7 +11,7 @@ const steps = [
   {
     picture: "/coins/gift.webp",
     title: "Tap a box",
-    text: "Rows are the price, columns are time. The number in a box is the least you get for 0.001 SOL there. Pick an amount, then tap the glowing box to buy now, or a later box to set a trap. Tap the same box again to add more.",
+    text: "Rows are the price, columns are time. The number in a box is the least you get for 0.001 SOL there. Pick an amount, then strike to buy now, or tap a box ahead of Santa to set a trap. Tap the same box again to add more.",
   },
   {
     picture: "/coins/snow.webp",

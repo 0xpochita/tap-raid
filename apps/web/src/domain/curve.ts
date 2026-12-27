@@ -4,6 +4,7 @@ import type { Stakes } from "./money.ts";
 export const ROWS = 16;
 export const COLUMN_SECONDS = 5;
 export const FEE_COLUMNS = 36;
+export const CLOSED_COLUMNS = 2;
 
 const SUPPLY = 1_000_000_000;
 const START_FEE = 0.2;
@@ -38,6 +39,11 @@ export const isArmoured = (row: number) => ROW_WEIGHTS[row] > 1;
 
 export const columnAt = (seconds: number) =>
   Math.floor(seconds / COLUMN_SECONDS);
+
+export const firstOpenColumn = (seconds: number) => columnAt(seconds) + CLOSED_COLUMNS;
+
+export const secondsOpen = (column: number, seconds: number) =>
+  (column - CLOSED_COLUMNS + 1) * COLUMN_SECONDS - seconds;
 
 export const feeAt = (column: number, columns = FEE_COLUMNS) =>
   START_FEE * (END_FEE / START_FEE) ** (Math.min(column, columns) / columns);
