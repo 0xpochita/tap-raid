@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { formatShare } from "@/application/format-money";
 import type { Career } from "@/application/career";
 import { countOf, raiderPath } from "../market/format";
 import { Avatar } from "../raid/avatar";
@@ -19,8 +20,8 @@ export function RaiderCard({ career, rank }: { career: Career; rank: number }) {
         <p className="text-xs text-muted">Number {rank}</p>
       </div>
       <p className="text-right text-xs text-muted">
-        <span className="block text-xl tracking-tight text-ink">{career.hits}</span>
-        hits
+        <span className="block text-xl tracking-tight text-ink">{formatShare(career.share)}</span>
+        {countOf(career.hits, "hit")}
       </p>
     </Link>
   );

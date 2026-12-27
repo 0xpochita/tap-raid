@@ -40,7 +40,7 @@ const facts = [
   ],
   [
     "Can I sell?",
-    "Yes, at any time during a raid. Selling pushes the price down and heals the boss. The fee at that moment applies.",
+    "Yes, at any time during a raid. Or set an auto sell: pick a row, and all your coins are sold when Santa gets there. Selling pushes the price down and heals the boss. The fee at that moment applies, and another raider may sell just before you.",
   ],
   [
     "Who gains and who loses?",

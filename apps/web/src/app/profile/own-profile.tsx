@@ -22,7 +22,7 @@ import { useAvatar } from "./use-avatar";
 
 type Ranked = { career: Career; rank: number };
 
-const nothingYet = { hits: 0, bossesDown: 0, titles: [], raids: [] };
+const nothingYet = { share: null, hits: 0, bossesDown: 0, titles: [], raids: [] };
 
 function AvatarPicker({ chosen }: { chosen: number }) {
   return (

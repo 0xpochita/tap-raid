@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { formatShare } from "@/application/format-money";
 import type { Career } from "@/application/career";
 import { CoinLogo } from "../market/coin-logo";
 import { countOf, raidPath } from "../market/format";
@@ -10,7 +11,7 @@ import { palette } from "../raid/palette";
 import { SnowCap } from "../snow/snow-cap";
 
 type RecordBannerProps = {
-  career: Pick<Career, "avatar" | "hits" | "bossesDown" | "titles" | "raids">;
+  career: Pick<Career, "avatar" | "share" | "hits" | "bossesDown" | "titles" | "raids">;
   name: string;
   rank: number | null;
   hasHat?: boolean;
@@ -19,8 +20,8 @@ type RecordBannerProps = {
 
 export function RecordBanner({ career, name, rank, hasHat, children }: RecordBannerProps) {
   const stats = [
-    ["Hits", career.hits, "/coins/gift.webp"],
-    ["Raids", career.raids.length, "/coins/sleigh.webp"],
+    ["Profit", formatShare(career.share), "/coins/gift.webp"],
+    ["Hits", career.hits, "/coins/snow.webp"],
     ["Bosses down", career.bossesDown, "/mascots/krampus-defeated.webp"],
   ] as const;
   return (
@@ -47,7 +48,7 @@ export function RecordBanner({ career, name, rank, hasHat, children }: RecordBan
         {rank !== null && (
           <p className="sm:text-right">
             <span className="block text-6xl leading-none tracking-tight">#{rank}</span>
-            <span className="mt-1.5 block">by hits</span>
+            <span className="mt-1.5 block">by profit</span>
           </p>
         )}
       </div>
@@ -74,7 +75,7 @@ export function RaidRecords({ raids }: { raids: Career["raids"] }) {
     <section>
       <h2 className="mb-3 text-2xl font-normal tracking-tight">Raids</h2>
       <ul className="divide-y divide-line rounded-2xl border border-line bg-panel">
-        {raids.map(({ pool, symbol, name, picture, hits, isOver, titles }) => (
+        {raids.map(({ pool, symbol, name, picture, hits, share, isOver, titles }) => (
           <li key={pool}>
             <Link
               href={raidPath(pool)}
@@ -87,7 +88,10 @@ export function RaidRecords({ raids }: { raids: Career["raids"] }) {
                   {[`$${symbol}`, isOver ? "won" : "live", ...titles].join(", ")}
                 </span>
               </span>
-              <span className="text-lg tracking-tight">{countOf(hits, "hit")}</span>
+              <span className="text-right">
+                <span className="block text-lg leading-tight tracking-tight">{formatShare(share)}</span>
+                <span className="block text-xs text-muted">{countOf(hits, "hit")}</span>
+              </span>
               <span className="max-sm:hidden">
                 <RaidAction isOver={isOver} />
               </span>

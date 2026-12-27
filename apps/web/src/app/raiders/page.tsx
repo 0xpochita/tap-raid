@@ -36,7 +36,7 @@ export default function RaidersPage() {
     <PageShell
       current="Raiders"
       title="Meet the raiders"
-      intro="Every wallet that hit a box in the latest devnet raids. Sorted by hits, never by money."
+      intro="Every wallet that hit a box in the latest devnet raids. Ranked by profit in percent, so a small wallet can beat a big one."
     >
       <Suspense fallback={<RaidersSkeleton />}>
         <Raiders />

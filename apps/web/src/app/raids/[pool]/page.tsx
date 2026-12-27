@@ -9,6 +9,7 @@ import { UnknownRaidError } from "@/infrastructure/meteora/devnet-raids";
 import { devnetRaids } from "@/infrastructure/meteora/devnet-settings";
 import { DevnetDown, RefreshEvery } from "../../market/devnet-notes";
 import { PageFrame } from "../../market/page-shell";
+import { ArenaRanking } from "../../result/arena-ranking";
 import { ReplayResult } from "../../result/replay-result";
 import { VictoryBanner } from "../../result/victory-banner";
 import { WonCoin } from "../../result/won-coin";
@@ -60,6 +61,7 @@ async function Raid({ params }: Pick<PageProps<"/raids/[pool]">, "params">) {
       {!state.normalPool && <RefreshEvery seconds={MOVING_SECONDS} />}
       <VictoryBanner coin={describeCoin(state)} victory={victory} />
       <WonCoin state={state} />
+      <ArenaRanking ranking={victory.ranking} />
       <ReplayResult state={state} victory={victory} />
     </PageFrame>
   );

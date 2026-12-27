@@ -124,7 +124,11 @@ Replace it with a database adapter when raids must persist.
 - Boxes open two columns ahead of Santa, so there is room between him and the first box. The empty
   columns cannot be tapped; Strike is the only way to buy at once.
 - Tapping an open box sets a trap; tapping it again before Santa touches it cancels it, never adds. Profiles open from the raiders button or a past box.
-- Show skill, never wealth: rank by hits, and show no balances or amounts spent for other people.
+- Show skill, never wealth: rank by profit in percent, and show no balances or amounts for other
+  people. Coins still held count at what a sale returns now, or at the finish price after a win.
+- A rival's sale appears next to Santa with their face and how many rows he drops, never the amount.
+- An auto sell covers a whole row, sells everything and waits until Santa gets there. It runs in the
+  open page like a trap, and a new one replaces the old one.
 - Raiders are wallets. Show a shortened address, never a guessed identity.
 
 ## Commits and pull requests
