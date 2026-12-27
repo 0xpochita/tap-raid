@@ -5,6 +5,10 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   reactCompiler: true,
+  serverExternalPackages: [
+    "@meteora-ag/cp-amm-sdk",
+    "@meteora-ag/dynamic-bonding-curve-sdk",
+  ],
   turbopack: {
     rules: {
       "*.css": {
