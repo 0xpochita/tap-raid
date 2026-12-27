@@ -20,7 +20,7 @@ const strike = (session: RaidSession) => {
 test("one raid stays one entry while its hits add up", () => {
   const store = memoryStore<OwnRecord>(emptyRecord);
   const session = new RaidSession(7, 14);
-  session.deposit(10_000);
+  session.deposit(100);
   keepOwnRecord(session, coin, store, clock());
   strike(session);
   strike(session);
@@ -33,7 +33,7 @@ test("one raid stays one entry while its hits add up", () => {
 test("a restarted raid gets its own entry, newest first", () => {
   const store = memoryStore<OwnRecord>(emptyRecord);
   const session = new RaidSession(7, 14);
-  session.deposit(10_000);
+  session.deposit(100);
   keepOwnRecord(session, coin, store, clock());
   strike(session);
   strike(session);
@@ -46,7 +46,7 @@ test("a restarted raid gets its own entry, newest first", () => {
 test("watching a raid without tapping leaves no entry", () => {
   const store = memoryStore<OwnRecord>(emptyRecord);
   const session = new RaidSession(7, 14);
-  session.deposit(10_000);
+  session.deposit(100);
   keepOwnRecord(session, coin, store, clock());
   for (let time = 0; time < 10; time += 0.1) session.advance(0.1);
   assert.equal(store.read().raids.length, 0);
@@ -55,7 +55,7 @@ test("watching a raid without tapping leaves no entry", () => {
 test("the chosen avatar follows the player between raids", () => {
   const store = memoryStore<OwnRecord>({ avatar: 3, raids: [] });
   const session = new RaidSession(7, 14);
-  session.deposit(10_000);
+  session.deposit(100);
   keepOwnRecord(session, coin, store, clock());
   assert.equal(session.getSnapshot().avatar, playerAvatar(3));
   session.chooseAvatar(5);
@@ -65,7 +65,7 @@ test("the chosen avatar follows the player between raids", () => {
 test("an open raid does not undo an avatar chosen elsewhere", () => {
   const store = memoryStore<OwnRecord>(emptyRecord);
   const session = new RaidSession(7, 14);
-  session.deposit(10_000);
+  session.deposit(100);
   keepOwnRecord(session, coin, store, clock());
   store.write({ ...store.read(), avatar: 3 });
   strike(session);

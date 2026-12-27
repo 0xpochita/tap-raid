@@ -1,12 +1,12 @@
 import { FEE_COLUMNS, ROWS, columnAt, createCurve, feeAt, miniBoss } from "../domain/curve.ts";
 import { LiveRaid } from "../domain/live-raid.ts";
-import { LOT } from "../domain/play-token.ts";
-import { LARGEST_TAP, SMALLEST_TAP, isTapAmount, secondsLeft } from "../domain/raid.ts";
+import { isStake, solStakes } from "../domain/money.ts";
+import { secondsLeft } from "../domain/raid.ts";
 import type { Tap } from "../domain/raid.ts";
 import { CROWD_SIZE } from "./crowd.ts";
-import { formatRaid } from "./format-raid.ts";
+import { formatMoney } from "./format-money.ts";
 import { shortenAddress } from "./live-raid.ts";
-import type { Balance, LiveRaidGateway, LiveRaidState, Refusal } from "./live-raid.ts";
+import type { LiveRaidGateway, LiveRaidState, Refusal } from "./live-raid.ts";
 import { PLAYER_AVATARS, playerAvatar } from "./raid-session.ts";
 import type { BossMood, RaidControls, RaidSnapshot } from "./raid-session.ts";
 import { PLAYER } from "./raiders.ts";
@@ -21,12 +21,15 @@ const READ_EVERY = 1_000;
 const BALANCE_EVERY = 6;
 const FAILURES_BEFORE_NOTICE = 3;
 const NOBODY = "";
+const FEE_RESERVE = 0.005;
+
+const formatSol = (amount: number) => formatMoney(amount, solStakes.unit);
 
 const refusals: Record<Refusal, string> = {
   moved: "The price left that box. Nothing spent",
   late: "That column just closed. Nothing spent",
   price: "The price moved too much. Nothing spent",
-  "no-cash": "Not enough $RAID for that tap",
+  "no-cash": "Not enough SOL for that tap",
   over: "Krampus is already down",
   nothing: "Nothing to sell yet",
   failed: "Devnet did not take that. Nothing spent",
@@ -42,10 +45,10 @@ export class LiveRaidSession implements RaidControls {
   #state: LiveRaidState;
   #gateway: LiveRaidGateway;
   #desk: SocialDesk;
-  #balance: Balance = { raid: 0, sol: 0 };
+  #balance = 0;
   #firing = new Set<Tap>();
   #choice = 0;
-  #size = SMALLEST_TAP;
+  #size = solStakes.smallest;
   #hasTapped = false;
   #isWatching: boolean;
   #notice = "";
@@ -79,8 +82,6 @@ export class LiveRaidSession implements RaidControls {
   getSnapshot = () => this.#snapshot;
 
   getState = () => this.#state;
-
-  getBalance = () => this.#balance;
 
   getReceipt = () => this.#receipt;
 
@@ -140,8 +141,8 @@ export class LiveRaidSession implements RaidControls {
     if (raid.isDefeated) return this.#announce(refusals.over);
     if (this.#isWatching) return this.#announce("Login to tap this box");
     if (column < raid.column) return this.#announce("That box is already in the past");
-    if (!isTapAmount(amount)) {
-      return this.#announce(`Use ${SMALLEST_TAP} to ${formatRaid(LARGEST_TAP)} per tap`);
+    if (!isStake(amount, solStakes)) {
+      return this.#announce(`Use ${solStakes.smallest} to ${formatSol(solStakes.largest)} per tap`);
     }
     if (this.#cash() < amount) return this.#announce(refusals["no-cash"]);
     const isStrike = row === raid.row && column === raid.column;
@@ -163,8 +164,8 @@ export class LiveRaidSession implements RaidControls {
     if (isStrike) void this.#fire(tap);
     this.#announce(
       isStrike
-        ? `Strike sent with ${formatRaid(amount)}`
-        : `Trap set with ${formatRaid(amount)}. Keep this page open`,
+        ? `Strike sent with ${formatSol(amount)}`
+        : `${formatSol(amount)} trap set. Keep this page open`,
     );
   }
 
@@ -176,7 +177,12 @@ export class LiveRaidSession implements RaidControls {
     const traps = this.#traps();
     const returned = this.#sum(traps);
     for (const tap of traps) this.#remove(tap);
-    this.#announce(`${formatRaid(returned)} returned from your traps`);
+    this.#announce(`${formatSol(returned)} returned from your traps`);
+  }
+
+  fund() {
+    this.#announce("Asking for test SOL...");
+    void this.#askFunds();
   }
 
   sellAll() {
@@ -258,7 +264,7 @@ export class LiveRaidSession implements RaidControls {
 
   #sum = (taps: Tap[]) => taps.reduce((total, { amount }) => total + amount, 0);
 
-  #cash = () => Math.max(0, this.#balance.raid - this.#sum(this.#waiting()));
+  #cash = () => Math.max(0, this.#balance - FEE_RESERVE - this.#sum(this.#waiting()));
 
   #remove(tap: Tap) {
     this.#firing.delete(tap);
@@ -284,9 +290,11 @@ export class LiveRaidSession implements RaidControls {
 
   async #fire(tap: Tap) {
     this.#firing.add(tap);
-    const { row, column, amount } = tap;
+    const { row, column, amount, isTrap } = tap;
     try {
-      const outcome = await this.#gateway.tap(this.#state.pool, { row, column, amount });
+      const outcome = await this.#gateway.tap(this.#state.pool, {
+        row, column, amount, isStrike: !isTrap,
+      });
       if (outcome.status === "refused") {
         this.#miss(tap);
         this.#announce(refusals[outcome.reason]);
@@ -298,6 +306,22 @@ export class LiveRaidSession implements RaidControls {
       this.#miss(tap);
       this.#announce("No answer from devnet. Check your balance before you tap again");
       await this.refreshBalance().catch(() => this.#announce(refusals.busy));
+    }
+  }
+
+  async #askFunds() {
+    try {
+      const outcome = await this.#gateway.fund();
+      await this.refreshBalance();
+      if (outcome.status === "done") this.#announce("Test SOL arrived. Tap away", outcome.signature);
+      else {
+        const hasEnough = outcome.reason === "nothing";
+        this.#announce(
+          hasEnough ? "You still have SOL. Pick a smaller amount" : refusals[outcome.reason],
+        );
+      }
+    } catch {
+      this.#announce(refusals.busy);
     }
   }
 
@@ -345,7 +369,7 @@ export class LiveRaidSession implements RaidControls {
       row: raid.row + 1,
       fee: feeAt(columnAt(raid.elapsed)),
       secondsLeft: secondsLeft(raid.elapsed, FEE_COLUMNS),
-      strikeMinimum: raid.curve.minimumTokens(raid.row, raid.fee) * LOT,
+      strikeMinimum: raid.curve.minimumTokens(raid.row, raid.fee) * raid.curve.stakes.lot,
       chain: 0,
       bestChain: 0,
       size: this.#size,

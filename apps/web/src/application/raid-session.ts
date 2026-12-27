@@ -1,8 +1,8 @@
 import { FEE_COLUMNS, ROWS } from "../domain/curve.ts";
-import { LARGEST_TAP, Raid, SMALLEST_TAP, secondsLeft } from "../domain/raid.ts";
+import { Raid, secondsLeft } from "../domain/raid.ts";
 import type { RaidView, Tap, TapResult } from "../domain/raid.ts";
-import { formatAmount, formatRaid } from "./format-raid.ts";
-import { LOT, PLAY_TICKER } from "../domain/play-token.ts";
+import { dollarStakes } from "../domain/money.ts";
+import { formatMoney } from "./format-money.ts";
 import { CROWD_SIZE, Crowd, seededRandom } from "./crowd.ts";
 import { PLAYER, raiderName } from "./raiders.ts";
 import { SocialDesk } from "./social-desk.ts";
@@ -15,14 +15,15 @@ export const playerAvatar = (choice: number) => CROWD_SIZE + choice;
 
 export const COPY_LIMIT = 5;
 
-const BOT_CASH = 6_000;
+const BOT_CASH = 60;
 export const SIMULATION_STEP = 0.05;
 const PUBLISH_INTERVAL = 0.1;
 const NOTICE_SECONDS = 2;
 const RESTART_SECONDS = 10;
 const REACTION_SECONDS = 1.6;
 const FINAL_ROWS = 3;
-const SMALLEST_CHANGE = 0.5;
+const SMALLEST_CHANGE = 0.005;
+const UNIT = dollarStakes.unit;
 
 export type BossMood =
   | "taunting"
@@ -32,25 +33,25 @@ export type BossMood =
   | "defeated";
 
 const refusals = {
-  "no-cash": `Not enough ${PLAY_TICKER}. Pick less, sell or buy more`,
+  "no-cash": "Not enough test money. Pick less, sell or get more",
   closed: "That box is already in the past",
-  "bad-amount": `Use ${SMALLEST_TAP} to ${formatRaid(LARGEST_TAP)} per tap`,
+  "bad-amount": `Use $${dollarStakes.smallest} to $${dollarStakes.largest} per tap`,
 };
 
 function describeTap(result: TapResult, { amount, spent }: Pick<Tap, "amount" | "spent">) {
-  if (result === "trap") return `Trap set with ${formatRaid(amount)}. Miss = no purchase`;
+  if (result === "trap") return `${formatMoney(amount, UNIT)} trap set. Miss = no purchase`;
   if (result !== "strike") return refusals[result];
   const returned = amount - spent;
   return returned < SMALLEST_CHANGE
-    ? `Strike! ${formatRaid(amount)} spent`
-    : `Row full. ${formatRaid(spent)} spent, ${formatAmount(returned)} came back`;
+    ? `Strike! ${formatMoney(amount, UNIT)} bought`
+    : `Row full. ${formatMoney(spent, UNIT)} bought, ${formatMoney(returned, UNIT)} came back`;
 }
 
 export class RaidSession {
   readonly areBots: boolean = true;
   raid: Raid;
   #choice = 0;
-  #size = SMALLEST_TAP;
+  #size = dollarStakes.smallest;
   #crowd: Crowd;
   #listeners = new Set<() => void>();
   #notice = "";
@@ -115,7 +116,9 @@ export class RaidSession {
   }
 
   cancelTraps() {
-    this.#announce(`${formatRaid(this.raid.cancelTraps(PLAYER))} returned from your traps`);
+    const returned = this.raid.cancelTraps(PLAYER);
+    if (returned === 0) return;
+    this.#announce(`${formatMoney(returned, UNIT)} returned from your traps`);
   }
 
   strike() {
@@ -126,7 +129,7 @@ export class RaidSession {
     const received = this.raid.sell(PLAYER);
     this.#announce(
       received > 0
-        ? `Sold for ${formatRaid(received)}. The boss heals`
+        ? `Sold for ${formatMoney(received, UNIT)}. The boss heals`
         : "Nothing to sell yet",
     );
   }
@@ -135,8 +138,8 @@ export class RaidSession {
     return this.raid.wallets[PLAYER].cash + this.#inTraps();
   }
 
-  deposit(raid: number) {
-    this.raid.wallets[PLAYER].cash += raid;
+  deposit(amount: number) {
+    this.raid.wallets[PLAYER].cash += amount;
     this.#publish();
   }
 
@@ -224,7 +227,7 @@ export class RaidSession {
       const result = this.raid.tap(PLAYER, tap.row, tap.column);
       if (result === "no-cash") {
         this.#copying = null;
-        this.#announce(`Copying stopped: no ${PLAY_TICKER} left`);
+        this.#announce("Copying stopped: no test money left");
         return;
       }
       if (result === "closed") continue;
@@ -288,7 +291,7 @@ export class RaidSession {
       row: raid.row + 1,
       fee: raid.fee,
       secondsLeft: secondsLeft(raid.elapsed, FEE_COLUMNS),
-      strikeMinimum: raid.curve.minimumTokens(raid.row, raid.fee) * LOT,
+      strikeMinimum: raid.curve.minimumTokens(raid.row, raid.fee) * raid.curve.stakes.lot,
       chain: raid.chain,
       bestChain: raid.bestChain,
       size: this.#size,

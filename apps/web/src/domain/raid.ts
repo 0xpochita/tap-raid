@@ -1,26 +1,11 @@
 import { COLUMN_SECONDS, columnAt, feeAt, isArmoured, mainCurve } from "./curve.ts";
 import type { Curve } from "./curve.ts";
-
-export const tapSizes = [100, 200, 500, 1_000, 2_500];
-export const SMALLEST_TAP = 100;
-export const LARGEST_TAP = 10_000;
-
-const WRITTEN_AMOUNT = /^(\d+|\d{1,3}([., ]\d{3})+)$/;
-
-export const isTapAmount = (amount: number) =>
-  amount >= SMALLEST_TAP && amount <= LARGEST_TAP;
-
-export function readTapAmount(text: string) {
-  const written = text.trim();
-  if (!WRITTEN_AMOUNT.test(written)) return null;
-  const amount = Number(written.replace(/\D/g, ""));
-  return isTapAmount(amount) ? amount : null;
-}
+import { isStake } from "./money.ts";
 
 const TRAP_INTERVAL = 0.12;
 const CHAIN_WINDOW = 0.6;
 const TRAIL_INTERVAL = 0.1;
-const DUST = 1e-4;
+const DUST_SHARE = 1.2e-9;
 
 export type Tap = {
   trader: number;
@@ -93,17 +78,17 @@ export class Raid {
   }
 
   get isDefeated() {
-    return this.curve.target - this.raised < DUST;
+    return this.curve.target - this.raised < this.curve.target * DUST_SHARE;
   }
 
   tap(
     trader: number,
     row: number,
     column: number,
-    amount = SMALLEST_TAP,
+    amount = this.curve.stakes.lot,
   ): TapResult {
     if (this.isDefeated || column < this.column) return "closed";
-    if (!isTapAmount(amount)) return "bad-amount";
+    if (!isStake(amount, this.curve.stakes)) return "bad-amount";
     const wallet = this.wallets[trader];
     if (wallet.cash < amount) return "no-cash";
 

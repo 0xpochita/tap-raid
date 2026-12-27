@@ -17,9 +17,7 @@ export type LiveRaidState = LiveRaidSummary & {
   swaps: Swap[];
 };
 
-export type Balance = { raid: number; sol: number };
-
-export type TapOrder = { row: number; column: number; amount: number };
+export type TapOrder = { row: number; column: number; amount: number; isStrike: boolean };
 
 export const shortenAddress = (address: string) =>
   `${address.slice(0, 4)}...${address.slice(-4)}`;
@@ -34,11 +32,9 @@ export type Outcome =
 export type LiveRaidGateway = {
   list(): Promise<LiveRaidSummary[]>;
   read(pool: string): Promise<LiveRaidState>;
-  balance(): Promise<Balance>;
+  balance(): Promise<number>;
   tap(pool: string, order: TapOrder): Promise<Outcome>;
   sell(pool: string): Promise<Outcome>;
-  quotePlayToken(sol: number): Promise<number>;
-  buyPlayToken(sol: number): Promise<Outcome>;
   fund(): Promise<Outcome>;
   explore(kind: "tx" | "account", address: string): string;
 };

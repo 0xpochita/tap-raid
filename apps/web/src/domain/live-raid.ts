@@ -13,7 +13,7 @@ export type Swap = {
   at: number;
 };
 
-const DUST = 1e-3;
+const DUST_SHARE = 1e-7;
 const LARGEST_DRIFT = 1.5;
 const DRIFT_SHARE = 0.1;
 const GLIDE_SPEED = 4;
@@ -64,7 +64,7 @@ export class LiveRaid implements RaidView {
   }
 
   get isDefeated() {
-    return this.curve.target - this.raised < DUST;
+    return this.curve.target - this.raised < this.curve.target * DUST_SHARE;
   }
 
   advance(seconds: number) {

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createCurve, feeAt, mainCurve, miniBoss } from "../domain/curve.ts";
-import { LOT } from "../domain/play-token.ts";
-import { LARGEST_TAP, Raid, readTapAmount, tapSizes } from "../domain/raid.ts";
+import { dollarStakes, readStake, solStakes } from "../domain/money.ts";
+import { Raid } from "../domain/raid.ts";
 import { CROWD_SIZE, Crowd, seededRandom } from "./crowd.ts";
 import { COPY_LIMIT, PLAYER, RaidSession } from "./raid-session.ts";
 
@@ -11,7 +11,7 @@ const near = (actual: number, expected: number, tolerance: number) =>
 
 test("row costs match the reference curve", () => {
   const expected = [13, 14, 15, 65, 17, 19, 20, 86, 23, 25, 27, 115, 31, 33, 36, 306];
-  mainCurve.rowCosts.forEach((cost, row) => near(cost, expected[row] * LOT, 51));
+  mainCurve.rowCosts.forEach((cost, row) => near(cost, expected[row], 0.51));
 });
 
 test("box minimums match the full raid reference table", () => {
@@ -25,33 +25,33 @@ test("box minimums match the full raid reference table", () => {
   ];
   for (const [row, values] of reference) {
     values.forEach((value, index) => {
-      const minimum = (mainCurve.minimumTokens(row - 1, feeAt(steps[index], 60)) * LOT) / 1e6;
+      const minimum = mainCurve.minimumTokens(row - 1, feeAt(steps[index], 60)) / 1e6;
       near(minimum, value, 0.006);
     });
   }
 });
 
 test("selling reverses buying across rows", () => {
-  near(mainCurve.raisedAfterSelling(50_000, mainCurve.tokensBetween(4_000, 50_000)), 4_000, 1e-4);
+  near(mainCurve.raisedAfterSelling(500, mainCurve.tokensBetween(40, 500)), 40, 1e-6);
 });
 
 test("buying and selling at second zero returns about 64 percent", () => {
-  const raid = new Raid([LOT]);
+  const raid = new Raid([1]);
   assert.equal(raid.tap(0, 0, 0), "strike");
-  near(raid.sell(0), 64, 1e-4);
+  near(raid.sell(0), 0.64, 1e-6);
 });
 
 test("a missed trap returns the money", () => {
-  const raid = new Raid([LOT]);
+  const raid = new Raid([1]);
   assert.equal(raid.tap(0, 5, 1), "trap");
   assert.equal(raid.wallets[0].cash, 0);
   raid.advance(10);
   assert.equal(raid.taps[0].status, "missed");
-  assert.equal(raid.wallets[0].cash, LOT);
+  assert.equal(raid.wallets[0].cash, 1);
 });
 
 test("a trap fires once the price is in its box", () => {
-  const raid = new Raid([LOT]);
+  const raid = new Raid([1]);
   raid.tap(0, 0, 1);
   raid.advance(4.9);
   assert.equal(raid.taps[0].status, "waiting");
@@ -61,7 +61,7 @@ test("a trap fires once the price is in its box", () => {
 
 test("simulated quick raids end in two to four minutes", () => {
   for (let seed = 1; seed <= 20; seed++) {
-    const raid = new Raid(Array<number>(CROWD_SIZE).fill(6_000));
+    const raid = new Raid(Array<number>(CROWD_SIZE).fill(60));
     const crowd = new Crowd(seededRandom(seed), 0);
     while (!raid.isDefeated && raid.elapsed < 300) {
       crowd.act(raid, 0.05);
@@ -77,7 +77,7 @@ test("copying repeats the next taps of one raider and then stops", () => {
   const session = new RaidSession(7, 14);
   const copied = 2;
   const ownTaps = () => session.raid.taps.filter((tap) => tap.trader === PLAYER);
-  session.deposit(10 * LOT);
+  session.deposit(10);
   session.startCopying(copied);
   for (let time = 0; time < 60; time += 0.05) session.advance(0.05);
   assert.equal(ownTaps().length, COPY_LIMIT);
@@ -93,7 +93,7 @@ test("copying repeats the next taps of one raider and then stops", () => {
 
 test("copying stops when the player runs out of money", () => {
   const session = new RaidSession(7, 14);
-  session.deposit(LOT);
+  session.deposit(1);
   session.startCopying(2);
   for (let time = 0; time < 4 || session.getSnapshot().social.copying; time += 0.05) {
     assert.ok(time < 60);
@@ -104,7 +104,7 @@ test("copying stops when the player runs out of money", () => {
 
 test("the player profile follows their own taps and avatar", () => {
   const session = new RaidSession(7, 14);
-  session.deposit(LOT);
+  session.deposit(1);
   session.openRaider(PLAYER);
   assert.equal(session.getSnapshot().social.profile?.style, "New raider");
   session.strike();
@@ -127,35 +127,35 @@ test("a raider profile adds up to the raid record", () => {
 });
 
 test("tapping the same box again adds to it", () => {
-  const raid = new Raid([2_000]);
-  raid.tap(0, 0, 1, 500);
-  raid.tap(0, 0, 1, 1_000);
-  assert.equal(raid.wallets[0].cash, 500);
+  const raid = new Raid([20]);
+  raid.tap(0, 0, 1, 5);
+  raid.tap(0, 0, 1, 10);
+  assert.equal(raid.wallets[0].cash, 5);
   assert.equal(raid.taps.length, 2);
-  assert.equal(raid.tap(0, 0, 1, 1_000), "no-cash");
+  assert.equal(raid.tap(0, 0, 1, 10), "no-cash");
 });
 
 test("taking traps back returns all of their money", () => {
-  const raid = new Raid([2_000, 2_000]);
-  raid.tap(0, 5, 3, 500);
-  raid.tap(0, 6, 4, 200);
-  raid.tap(1, 5, 3, 500);
-  assert.equal(raid.cancelTraps(0), 700);
-  assert.equal(raid.wallets[0].cash, 2_000);
+  const raid = new Raid([20, 20]);
+  raid.tap(0, 5, 3, 5);
+  raid.tap(0, 6, 4, 2);
+  raid.tap(1, 5, 3, 5);
+  assert.equal(raid.cancelTraps(0), 7);
+  assert.equal(raid.wallets[0].cash, 20);
   assert.deepEqual(raid.taps.map(({ trader }) => trader), [1]);
 });
 
 test("a missed trap of any size returns its money", () => {
-  const raid = new Raid([2_500]);
-  raid.tap(0, 9, 0, 2_500);
+  const raid = new Raid([25]);
+  raid.tap(0, 9, 0, 25);
   raid.advance(5.1);
   assert.equal(raid.taps[0].status, "missed");
-  assert.equal(raid.wallets[0].cash, 2_500);
+  assert.equal(raid.wallets[0].cash, 25);
 });
 
 test("a tap of any size keeps its minimum and stops at the end of its row", () => {
-  for (const size of [...tapSizes, 735, LARGEST_TAP]) {
-    const raid = new Raid([500_000]);
+  for (const size of [...dollarStakes.presets, 7.35, dollarStakes.largest]) {
+    const raid = new Raid([5_000]);
     while (!raid.isDefeated) {
       const { row } = raid;
       const cash = raid.wallets[0].cash;
@@ -165,61 +165,63 @@ test("a tap of any size keeps its minimum and stops at the end of its row", () =
       assert.equal(tap.status, "hit");
       assert.ok(tap.spent > 0 && tap.spent <= size);
       assert.ok(tap.tokens >= tap.minimum * tap.spent * (1 - 1e-9));
-      near(cash - raid.wallets[0].cash, tap.spent, 1e-4);
+      near(cash - raid.wallets[0].cash, tap.spent, 1e-6);
     }
-    near(raid.raised, mainCurve.target, 1e-4);
+    near(raid.raised, mainCurve.target, 1e-6);
   }
 });
 
-test("copied taps stay at one lot whatever size the player picks", () => {
+test("copied taps stay at one dollar whatever size the player picks", () => {
   const session = new RaidSession(7, 14);
-  session.deposit(10_000);
-  session.chooseSize(2_500);
+  session.deposit(100);
+  session.chooseSize(25);
   session.startCopying(2);
   for (let time = 0; time < 60; time += 0.05) session.advance(0.05);
   const own = session.raid.taps.filter((tap) => tap.trader === PLAYER);
-  assert.ok(own.length > 0 && own.every(({ amount }) => amount === LOT));
+  assert.ok(own.length > 0 && own.every(({ amount }) => amount === 1));
 });
 
 test("a written amount is read only inside the limits", () => {
-  const accepted: [string, number][] = [["100", 100], [" 1,250 ", 1250], ["2.500", 2500], ["10000", 10_000]];
-  for (const [text, amount] of accepted) assert.equal(readTapAmount(text), amount);
-  for (const text of ["", "0", "99", "10001", "100.5", "1,00", "-500", "1e3", "ten"]) {
-    assert.equal(readTapAmount(text), null, text);
+  const dollars: [string, number][] = [["1", 1], [" $12.50 ", 12.5], ["7,35", 7.35], ["100", 100]];
+  for (const [text, amount] of dollars) assert.equal(readStake(text, dollarStakes), amount);
+  for (const text of ["", "0", "0.99", "100.01", "1.234", "-5", "1e2", "ten", "1,000"]) {
+    assert.equal(readStake(text, dollarStakes), null, text);
   }
+  assert.equal(readStake("0,0025", solStakes), 0.0025);
+  for (const text of ["0.0005", "0.06", "0.00123"]) assert.equal(readStake(text, solStakes), null);
 });
 
 test("a raid refuses amounts outside the limits and takes no money", () => {
   const raid = new Raid([500]);
-  for (const amount of [0, -5, NaN, Infinity, LARGEST_TAP + 1]) {
+  for (const amount of [0, -5, NaN, Infinity, dollarStakes.largest + 1]) {
     assert.equal(raid.tap(0, 0, 0, amount), "bad-amount");
   }
   assert.equal(raid.wallets[0].cash, 500);
   assert.equal(raid.taps.length, 0);
 });
 
-test("the mini boss is the main boss at a tenth of the size", () => {
+test("the mini boss has the shape of the main boss at devnet size", () => {
   const mini = createCurve(miniBoss);
-  mini.rowCosts.forEach((cost, row) => near(cost * 10, mainCurve.rowCosts[row], 1e-6));
-  near(mini.valueAt(0), 3_000, 1e-6);
-  near(mini.rowTopValue(15), 30_000, 1e-6);
-  near(mini.tokensBetween(0, 1_000), mainCurve.tokensBetween(0, 10_000), 1e-3);
+  const scale = miniBoss.target / mainCurve.target;
+  mini.rowCosts.forEach((cost, row) => near(cost / scale / mainCurve.rowCosts[row], 1, 1e-9));
+  near(mini.valueAt(0), 0.09, 1e-12);
+  near(mini.rowTopValue(15), 0.9, 1e-12);
 });
 
 test("a mini boss can be beaten with taps of any size", () => {
-  for (const size of tapSizes) {
-    const raid = new Raid([50_000], createCurve(miniBoss));
+  for (const size of [...solStakes.presets, solStakes.largest]) {
+    const raid = new Raid([5], createCurve(miniBoss));
     while (!raid.isDefeated) assert.equal(raid.tap(0, raid.row, raid.column, size), "strike");
-    near(raid.raised, miniBoss.target, 1e-4);
+    near(raid.raised, miniBoss.target, 1e-9);
     assert.ok(raid.taps.every(({ tokens, spent, minimum }) => tokens >= minimum * spent * (1 - 1e-9)));
   }
 });
 
 test("a restarted raid keeps the player's balance and waiting traps", () => {
   const session = new RaidSession(7, 14);
-  session.deposit(1_000);
+  session.deposit(10);
   session.tap(15, session.raid.column + 5);
-  assert.equal(session.raid.wallets[PLAYER].cash, 900);
+  assert.equal(session.raid.wallets[PLAYER].cash, 9);
   session.restart();
-  assert.equal(session.raid.wallets[PLAYER].cash, 1_000);
+  assert.equal(session.raid.wallets[PLAYER].cash, 10);
 });

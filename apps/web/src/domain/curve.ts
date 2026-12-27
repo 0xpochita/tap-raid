@@ -1,3 +1,6 @@
+import { dollarStakes, solStakes } from "./money.ts";
+import type { Stakes } from "./money.ts";
+
 export const ROWS = 16;
 export const COLUMN_SECONDS = 5;
 export const FEE_COLUMNS = 36;
@@ -12,20 +15,23 @@ export type BossSize = {
   endValue: number;
   target: number;
   safetyCut: number;
+  stakes: Stakes;
 };
 
 export const mainBoss: BossSize = {
-  startValue: 30_000,
-  endValue: 300_000,
-  target: 84_400,
+  startValue: 300,
+  endValue: 3_000,
+  target: 844,
   safetyCut: 0.01,
+  stakes: dollarStakes,
 };
 
 export const miniBoss: BossSize = {
-  startValue: 3_000,
-  endValue: 30_000,
-  target: 8_440,
+  startValue: 0.09,
+  endValue: 0.9,
+  target: 0.2532,
   safetyCut: 0.06,
+  stakes: solStakes,
 };
 
 export const isArmoured = (row: number) => ROW_WEIGHTS[row] > 1;
@@ -39,7 +45,7 @@ export const feeAt = (column: number, columns = FEE_COLUMNS) =>
 type Purchase = { raised: number; fee: number; amount: number; minimum: number };
 
 export function createCurve(size: BossSize) {
-  const { startValue, endValue, target, safetyCut } = size;
+  const { startValue, endValue, target, safetyCut, stakes } = size;
   const sqrtPrices = Array.from({ length: ROWS + 1 }, (_, row) =>
     Math.sqrt((startValue * (endValue / startValue) ** (row / ROWS)) / SUPPLY),
   );
@@ -118,6 +124,7 @@ export function createCurve(size: BossSize) {
   return {
     size,
     target,
+    stakes,
     rowCosts,
     rowEnd,
     rowAt,

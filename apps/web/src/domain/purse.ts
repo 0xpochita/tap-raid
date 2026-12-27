@@ -1,19 +1,12 @@
-export const currencies = ["USDC", "SOL"] as const;
-export type Currency = (typeof currencies)[number];
+import type { Currency } from "./money.ts";
 
-export type Purse = { raid: number } & Record<Currency, number>;
+export type Purse = Record<Currency, number> & { pay: Currency };
 
-export type Trade = { currency: Currency; paid: number; received: number };
+export type Prices = Record<Currency, number>;
 
-export type TradeProblem = "bad-amount" | "not-enough";
+export const spendable = (purse: Purse, prices: Prices) => purse[purse.pay] * prices[purse.pay];
 
-export function findTradeProblem(purse: Purse, { currency, paid, received }: Trade) {
-  const isReal = [paid, received].every((amount) => Number.isFinite(amount) && amount > 0);
-  if (!isReal) return "bad-amount" satisfies TradeProblem;
-  return purse[currency] < paid ? ("not-enough" satisfies TradeProblem) : null;
-}
-
-export const payFor = (purse: Purse, { currency, paid }: Trade): Purse => ({
+export const changeBalance = (purse: Purse, dollars: number, prices: Prices): Purse => ({
   ...purse,
-  [currency]: purse[currency] - paid,
+  [purse.pay]: Math.max(0, purse[purse.pay] + dollars / prices[purse.pay]),
 });

@@ -1,14 +1,17 @@
 import { feeAt } from "./curve.ts";
 import type { Curve } from "./curve.ts";
-import { isTapAmount } from "./raid.ts";
+import { isStake } from "./money.ts";
 
-const ROUNDING = 1e-6;
-const ROW_EDGE = 0.5;
+const ROUNDING_SHARE = 1e-6;
+const ROW_EDGE_SHARE = 0.005;
+const SMALLEST_TOKENS = 1e-6;
+const STRIKE_GRACE = 1;
 
 type LiveTap = {
   row: number;
   column: number;
   amount: number;
+  isStrike: boolean;
   raised: number;
   currentColumn: number;
   balance: number;
@@ -16,24 +19,26 @@ type LiveTap = {
 
 export function snapToRow(curve: Curve, raised: number) {
   const end = curve.rowEnd(curve.rowAt(raised));
-  const isLastRow = end >= curve.target - ROW_EDGE;
-  return !isLastRow && end - raised < ROW_EDGE ? end : raised;
+  const edge = curve.stakes.lot * ROW_EDGE_SHARE;
+  const isLastRow = end >= curve.target - edge;
+  return !isLastRow && end - raised < edge ? end : raised;
 }
 
 export function planTap(curve: Curve, tap: LiveTap) {
-  const { row, column, amount, currentColumn, balance } = tap;
+  const { row, column, amount, isStrike, currentColumn, balance } = tap;
   const raised = snapToRow(curve, tap.raised);
-  if (!isTapAmount(amount)) return "failed";
+  if (!isStake(amount, curve.stakes)) return "failed";
   if (raised >= curve.target) return "over";
-  if (currentColumn !== column) return "late";
+  if (Math.abs(currentColumn - column) > (isStrike ? STRIKE_GRACE : 0)) return "late";
   if (curve.rowAt(raised) !== row) return "moved";
   if (balance < amount) return "no-cash";
   const minimum = curve.minimumTokens(row, feeAt(column));
-  const { next, spent } = curve.fill({ raised, fee: feeAt(column), amount, minimum });
-  const isWhole = amount - spent < ROUNDING;
-  const isFinalBlow = curve.target - next < ROUNDING;
+  const { next, spent } = curve.fill({ raised, fee: feeAt(currentColumn), amount, minimum });
+  const rounding = curve.stakes.lot * ROUNDING_SHARE;
+  const isWhole = amount - spent < rounding;
+  const isFinalBlow = curve.target - next < rounding;
   return {
     offered: isWhole || isFinalBlow ? amount : spent,
-    minimumTokens: Math.max(ROUNDING, minimum * spent),
+    minimumTokens: Math.max(SMALLEST_TOKENS, minimum * spent),
   };
 }
