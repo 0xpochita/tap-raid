@@ -1,0 +1,74 @@
+import Image from "next/image";
+import type { Coin } from "@/domain/coin";
+import { SnowCap } from "../snow/snow-cap";
+import { Snowfall } from "../snow/snowfall";
+import { formatUsd } from "./format";
+import { MeteoraCredit } from "./pool-badge";
+
+type StatProps = { picture: string; value: string; label: string };
+
+function Stat({ picture, value, label }: StatProps) {
+  return (
+    <div className="flex items-center gap-2.5 rounded-2xl bg-panel py-2 pr-4 pl-2">
+      <Image src={picture} alt="" width={40} height={40} unoptimized />
+      <div className="flex flex-col-reverse">
+        <dt className="text-xs text-muted">{label}</dt>
+        <dd className="text-lg leading-tight font-bold text-ink">{value}</dd>
+      </div>
+    </div>
+  );
+}
+
+export function Hero({ coins }: { coins: Coin[] }) {
+  const volume = coins.reduce((total, coin) => total + coin.volume, 0);
+  const finished = coins.filter((coin) => coin.isGraduated).length;
+
+  return (
+    <section className="relative">
+      <div className="relative overflow-hidden rounded-3xl bg-red text-panel xl:min-h-80">
+        <div className="relative isolate mt-2 ml-auto w-full sm:max-w-xl xl:absolute xl:right-0 xl:bottom-0 xl:mt-0 xl:h-full xl:w-auto xl:max-w-none">
+          <Image
+            src="/hero-hill.svg"
+            alt=""
+            width={640}
+            height={300}
+            priority
+            unoptimized
+            className="relative -z-20 w-full xl:h-full xl:w-auto"
+          />
+          <Image
+            src="/mascots/tug-of-war.webp"
+            alt="Santa and Krampus pulling on a sack of presents"
+            width={1120}
+            height={563}
+            priority
+            unoptimized
+            className="absolute right-[2%] bottom-[5%] -z-20 w-[76%]"
+          />
+          <Snowfall position="absolute" />
+        </div>
+        <div className="relative flex max-w-xl flex-col items-start gap-4 p-6 pt-10 sm:p-9 sm:pt-12">
+          <h1 className="text-5xl leading-none font-normal tracking-tight text-balance sm:text-6xl">
+            Every coin is a boss fight
+          </h1>
+          <p className="max-w-sm text-lg text-pretty">
+            Krampus stole the presents. Pick a coin, tap the board, and pull them back.
+          </p>
+          <dl className="flex flex-wrap gap-2">
+            <Stat picture="/coins/gift.webp" value={String(coins.length)} label="coins" />
+            <Stat
+              picture="/mascots/krampus-defeated.webp"
+              value={String(finished)}
+              label="bosses down"
+            />
+            <Stat picture="/coins/sleigh.webp" value={formatUsd(volume)} label="volume" />
+          </dl>
+          <span className="inline-flex rounded-full bg-panel px-3.5 py-1.5">
+            <MeteoraCredit />
+          </span>
+        </div>
+      </div>
+      <SnowCap />
+    </section>
+  );
+}
