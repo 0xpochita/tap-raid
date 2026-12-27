@@ -9,6 +9,7 @@ import type { RaidControls } from "@/application/raid-board";
 import { ROWS } from "@/domain/curve";
 import { formatClock } from "../market/format";
 import { CoinLogo } from "../market/coin-logo";
+import { NetworkBadge } from "../market/network-badge";
 import { PoolBadge } from "../market/pool-badge";
 import { PopUp } from "../motion";
 import { CurrencyMark } from "../purse/currency-mark";
@@ -122,9 +123,7 @@ export function RaidScreen({
           </div>
         </section>
         <div className="ml-auto flex items-center gap-2">
-          <p className="rounded-full border border-red bg-panel px-2 py-2 text-[11px] whitespace-nowrap sm:px-3 sm:text-xs font-semibold text-red">
-            DEVNET: test money
-          </p>
+          <NetworkBadge />
           <button
             onClick={tour.open}
             aria-label="Show the guide"

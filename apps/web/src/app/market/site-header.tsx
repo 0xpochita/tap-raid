@@ -3,6 +3,7 @@ import Link from "next/link";
 import { LoginButton } from "../login/login-button";
 import { ProfileLink } from "../profile/profile-link";
 import { SnowCap } from "../snow/snow-cap";
+import { NetworkBadge } from "./network-badge";
 
 const pages = [
   { name: "Raids", path: "/" },
@@ -50,15 +51,13 @@ export function SiteHeader({ current }: { current?: PageName }) {
               height={30}
               priority
               unoptimized
-              className="max-sm:w-28"
+              className="max-sm:w-24"
             />
           </Link>
           <nav aria-label="Main" className="mr-auto hidden items-center md:flex">
             <Menu current={current} />
           </nav>
-          <p className="rounded-full border border-red px-2 py-1.5 text-[11px] sm:px-3 sm:text-xs font-semibold whitespace-nowrap text-red">
-            DEVNET<span className="max-sm:hidden">: test money</span>
-          </p>
+          <NetworkBadge />
           <LoginButton />
           <ProfileLink isCurrent={current === "Profile"} />
         </div>
