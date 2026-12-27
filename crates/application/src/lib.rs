@@ -1,5 +1,3 @@
-//! Use cases and the ports they need. Knows the domain, not HTTP or storage.
-
 use domain::{AlreadyDefeated, Raid};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -17,9 +15,7 @@ impl From<AlreadyDefeated> for RaidError {
 pub trait RaidRepository: Send + Sync {
     fn find(&self, id: u64) -> impl Future<Output = Option<Raid>> + Send;
 
-    /// Applies `change` atomically, so concurrent taps are never lost.
-    /// Nothing is stored when `change` fails.
-    fn update(
+    fn update_atomically(
         &self,
         id: u64,
         change: impl FnOnce(&mut Raid) -> Result<(), RaidError> + Send,
@@ -31,5 +27,5 @@ pub async fn get_raid(repo: &impl RaidRepository, id: u64) -> Result<Raid, RaidE
 }
 
 pub async fn tap_raid(repo: &impl RaidRepository, id: u64) -> Result<Raid, RaidError> {
-    repo.update(id, |raid| Ok(raid.tap()?)).await
+    repo.update_atomically(id, |raid| Ok(raid.tap()?)).await
 }

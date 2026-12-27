@@ -1,5 +1,3 @@
-//! Adapters implementing the application ports.
-
 use std::{
     collections::HashMap,
     sync::{Mutex, MutexGuard, PoisonError},
@@ -8,8 +6,6 @@ use std::{
 use application::{RaidError, RaidRepository};
 use domain::Raid;
 
-// ponytail: in-memory, state is lost on restart and not shared between
-// instances. Replace with a database adapter when raids must persist.
 pub struct InMemoryRaidRepository(Mutex<HashMap<u64, Raid>>);
 
 impl InMemoryRaidRepository {
@@ -27,7 +23,7 @@ impl RaidRepository for InMemoryRaidRepository {
         self.lock().get(&id).cloned()
     }
 
-    async fn update(
+    async fn update_atomically(
         &self,
         id: u64,
         change: impl FnOnce(&mut Raid) -> Result<(), RaidError> + Send,

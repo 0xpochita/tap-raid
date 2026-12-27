@@ -1,5 +1,3 @@
-//! Composition root: picks the adapters and starts the HTTP server.
-
 mod http;
 
 use std::{env, error::Error, sync::Arc};

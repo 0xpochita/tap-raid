@@ -1,4 +1,4 @@
-//! Business rules. Depends on nothing else in the workspace.
+const TAP_DAMAGE: u32 = 1;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Raid {
@@ -31,9 +31,8 @@ impl Raid {
         self.max_hp
     }
 
-    /// One tap deals one damage.
     pub fn tap(&mut self) -> Result<(), AlreadyDefeated> {
-        self.hp = self.hp.checked_sub(1).ok_or(AlreadyDefeated)?;
+        self.hp = self.hp.checked_sub(TAP_DAMAGE).ok_or(AlreadyDefeated)?;
         Ok(())
     }
 }
