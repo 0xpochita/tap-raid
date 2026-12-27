@@ -1,14 +1,18 @@
 import { FEE_COLUMNS, ROWS, TARGET_USD, minimumTokens } from "../domain/curve.ts";
 import { Raid, secondsLeft } from "../domain/raid.ts";
-import type { TapResult } from "../domain/raid.ts";
+import type { Tap, TapResult } from "../domain/raid.ts";
 import { CROWD_SIZE, Crowd, seededRandom } from "./crowd.ts";
+import { PLAYER, raiderName } from "./raiders.ts";
+import { byAccuracy, describeProfile, describeRaider, tradersIn } from "./social.ts";
+import type { SocialView } from "./social.ts";
 
-export const PLAYER = 0;
+export { PLAYER };
 const PLAYER_AVATARS = 8;
+
+export const COPY_LIMIT = 5;
 
 const PLAYER_CASH = 20;
 const BOT_CASH = 60;
-const WARM_UP_SECONDS = 14;
 const WARM_UP_STEP = 0.05;
 const PUBLISH_INTERVAL = 0.1;
 const NOTICE_SECONDS = 2;
@@ -42,13 +46,16 @@ export class RaidSession {
   #restartIn = RESTART_SECONDS;
   #hasTapped = false;
   #seed: number;
+  #view: SocialView | null = null;
+  #following = new Set<number>();
+  #copying: { trader: number; left: number; seen: WeakSet<Tap> } | null = null;
   #snapshot;
 
-  constructor(seed: number) {
+  constructor(seed: number, warmUpSeconds: number) {
     this.#seed = seed;
     this.raid = this.#createRaid();
     this.#crowd = new Crowd(seededRandom(seed), PLAYER + 1);
-    for (let time = 0; time < WARM_UP_SECONDS; time += WARM_UP_STEP) {
+    for (let time = 0; time < warmUpSeconds && !this.raid.isDefeated; time += WARM_UP_STEP) {
       this.#crowd.act(this.raid, WARM_UP_STEP);
       this.raid.advance(WARM_UP_STEP);
     }
@@ -74,6 +81,7 @@ export class RaidSession {
       if (this.#restartIn <= 0) this.restart();
     } else {
       this.#crowd.act(this.raid, seconds);
+      this.#copyNewTaps();
       this.raid.advance(seconds);
     }
     this.#sincePublish += seconds;
@@ -104,8 +112,51 @@ export class RaidSession {
     this.#announce(`+$${PLAYER_CASH} test dollars`);
   }
 
-  changeAvatar() {
-    this.#choice = (this.#choice + 1) % PLAYER_AVATARS;
+  openRaiders() {
+    this.#openList("Raiders", this.raid.wallets.map((_, trader) => trader));
+  }
+
+  openBox(row: number, column: number) {
+    this.#openList(`Bought in row ${row + 1}`, tradersIn(this.raid, row, column));
+  }
+
+  openRaider(trader: number) {
+    const view = this.#view;
+    const isOpen = view?.kind === "raider" && view.trader === trader;
+    if (isOpen) this.closeRaider();
+    else this.#show({ kind: "raider", trader, from: view });
+  }
+
+  closeRaider() {
+    this.#show(this.#view?.kind === "raider" ? this.#view.from : null);
+  }
+
+  closeSocial() {
+    this.#show(null);
+  }
+
+  isSpotlit = (trader: number) =>
+    this.#following.has(trader) || this.#copying?.trader === trader;
+
+  toggleFollow(trader: number) {
+    const isFollowing = this.#following.delete(trader);
+    if (!isFollowing) this.#following.add(trader);
+    this.#announce(`${isFollowing ? "Unfollowed" : "Following"} ${raiderName(trader)}`);
+  }
+
+  startCopying(trader: number) {
+    this.#copying = { trader, left: COPY_LIMIT, seen: new WeakSet(this.raid.taps) };
+    this.#view = null;
+    this.#announce(`Copying ${raiderName(trader)}`);
+  }
+
+  stopCopying() {
+    this.#copying = null;
+    this.#announce("Stopped copying");
+  }
+
+  chooseAvatar(choice: number) {
+    this.#choice = choice;
     this.#publish();
   }
 
@@ -114,7 +165,99 @@ export class RaidSession {
     this.raid = this.#createRaid();
     this.#crowd = new Crowd(seededRandom(this.#seed), PLAYER + 1);
     this.#restartIn = RESTART_SECONDS;
+    this.#copying = null;
+    this.#view = null;
     this.#publish();
+  }
+
+  #openList(title: string, traders: number[]) {
+    const others = traders.filter((trader) => trader !== PLAYER);
+    if (others.length === 0) {
+      this.#announce(notices.closed);
+      return;
+    }
+    const ordered = others
+      .map((trader) => describeRaider(this.raid, trader))
+      .sort(
+        (a, b) =>
+          Number(this.#following.has(b.trader)) - Number(this.#following.has(a.trader)) ||
+          byAccuracy(a, b),
+      )
+      .map(({ trader }) => trader);
+    this.#show({ kind: "list", title, traders: ordered });
+  }
+
+  #show(view: SocialView | null) {
+    this.#view = view;
+    this.#publish();
+  }
+
+  #copyNewTaps() {
+    const copying = this.#copying;
+    if (!copying) return;
+    const { trader, seen } = copying;
+    for (const tap of this.raid.taps.filter((tap) => tap.trader === trader)) {
+      if (seen.has(tap)) continue;
+      seen.add(tap);
+      const isOwnBox = this.raid.taps.some(
+        ({ trader, status, row, column }) =>
+          trader === PLAYER &&
+          status === "waiting" &&
+          row === tap.row &&
+          column === tap.column,
+      );
+      if (isOwnBox) continue;
+      const result = this.raid.tap(PLAYER, tap.row, tap.column);
+      if (result === "no-cash") {
+        this.#copying = null;
+        this.#announce("Copying stopped: no test dollars left");
+        return;
+      }
+      if (result === "closed") continue;
+      this.#hasTapped = true;
+      copying.left -= 1;
+      this.#announce(`Copied ${raiderName(trader)} on row ${tap.row + 1}`);
+      if (copying.left === 0) {
+        this.#copying = null;
+        return;
+      }
+    }
+  }
+
+  #describeSocial() {
+    const view = this.#view;
+    const { raid } = this;
+    const copying = this.#copying;
+    const follows = (trader: number) => this.#following.has(trader);
+    return {
+      copying: copying && { name: raiderName(copying.trader), left: copying.left },
+      raiders:
+        view?.kind === "list"
+          ? {
+              title: view.title,
+              people: view.traders.map((trader) => ({
+                ...describeRaider(raid, trader),
+                avatar: this.avatarOf(trader),
+                isFollowing: follows(trader),
+              })),
+            }
+          : null,
+      profile:
+        view?.kind === "raider"
+          ? {
+              ...describeProfile(raid, view.trader, ROWS),
+              avatar: this.avatarOf(view.trader),
+              isPlayer: view.trader === PLAYER,
+              hasList: view.from !== null,
+              avatarChoices: Array.from(
+                { length: PLAYER_AVATARS },
+                (_, choice) => CROWD_SIZE + choice,
+              ),
+              isFollowing: follows(view.trader),
+              isCopying: copying?.trader === view.trader,
+            }
+          : null,
+    };
   }
 
   #createRaid() {
@@ -158,6 +301,7 @@ export class RaidSession {
       hasTapped: this.#hasTapped,
       notice: this.#noticeLeft > 0 ? this.#notice : "",
       restartIn: Math.ceil(this.#restartIn),
+      social: this.#describeSocial(),
     };
   }
 }

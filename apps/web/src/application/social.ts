@@ -1,0 +1,85 @@
+import type { Raid, Tap } from "../domain/raid.ts";
+import { PLAYER, raiderName, styleOf } from "./raiders.ts";
+
+export type SocialView =
+  | { kind: "list"; title: string; traders: number[] }
+  | { kind: "raider"; trader: number; from: SocialView | null };
+
+const RECENT_TAPS = 5;
+const TRAPPER_SHARE = 0.65;
+const STRIKER_SHARE = 0.35;
+
+const isHit = (tap: Tap) => tap.status === "hit";
+
+function leaderOf(raid: Raid, counts: (tap: Tap) => boolean) {
+  const totals = raid.wallets.map(() => 0);
+  for (const tap of raid.taps) if (counts(tap)) totals[tap.trader] += 1;
+  const most = Math.max(...totals);
+  return most > 0 ? totals.indexOf(most) : -1;
+}
+
+function describeStyle(raid: Raid, trader: number) {
+  if (trader !== PLAYER) return styleOf(trader);
+  const taps = raid.taps.filter((tap) => tap.trader === PLAYER);
+  if (taps.length === 0) {
+    return { name: "New raider", summary: "Tap a box to start your record" };
+  }
+  const trapShare = taps.filter((tap) => tap.isTrap).length / taps.length;
+  if (trapShare >= TRAPPER_SHARE) return { name: "Trapper", summary: "You plan ahead" };
+  if (trapShare <= STRIKER_SHARE) return { name: "Striker", summary: "You buy right now" };
+  return { name: "All-rounder", summary: "You mix strikes and traps" };
+}
+
+export function describeRaider(raid: Raid, trader: number) {
+  const { hits, misses, spent } = raid.wallets[trader];
+  const settled = hits + misses;
+  return {
+    trader,
+    name: raiderName(trader),
+    style: describeStyle(raid, trader).name,
+    hits,
+    misses,
+    accuracy: settled > 0 ? hits / settled : 0,
+    spent,
+  };
+}
+
+export type RaiderSummary = ReturnType<typeof describeRaider>;
+
+export function describeProfile(raid: Raid, trader: number, rows: number) {
+  const taps = raid.taps.filter((tap) => tap.trader === trader);
+  const hits = taps.filter(isHit);
+  const bought = hits.reduce((total, tap) => total + tap.tokens, 0);
+  const summary = describeRaider(raid, trader);
+  const titles = [
+    raid.taps.find(isHit)?.trader === trader && "First Blood",
+    leaderOf(raid, (tap) => tap.isTrap && isHit(tap)) === trader && "Trap Master",
+  ].filter((title) => title !== false);
+  return {
+    ...summary,
+    about: describeStyle(raid, trader).summary,
+    titles,
+    averagePrice: bought > 0 ? (summary.spent / bought) * 1e6 : null,
+    rowHits: Array.from(
+      { length: rows },
+      (_, row) => hits.filter((tap) => tap.row === row).length,
+    ),
+    recent: taps
+      .slice(-RECENT_TAPS)
+      .reverse()
+      .map(({ row, isTrap, status, placedAt }) => ({ row, isTrap, status, placedAt })),
+  };
+}
+
+export type RaiderProfile = ReturnType<typeof describeProfile>;
+
+export const byAccuracy = (a: RaiderSummary, b: RaiderSummary) =>
+  b.accuracy - a.accuracy || b.hits - a.hits;
+
+export const tradersIn = (raid: Raid, row: number, column: number) => [
+  ...new Set(
+    raid.taps
+      .filter((tap) => tap.row === row && tap.column === column && isHit(tap))
+      .map((tap) => tap.trader),
+  ),
+];

@@ -10,6 +10,7 @@ import {
 } from "../domain/curve.ts";
 import { Raid } from "../domain/raid.ts";
 import { CROWD_SIZE, Crowd, seededRandom } from "./crowd.ts";
+import { COPY_LIMIT, PLAYER, RaidSession } from "./raid-session.ts";
 
 const near = (actual: number, expected: number, tolerance: number) =>
   assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} vs ${expected}`);
@@ -76,4 +77,55 @@ test("simulated quick raids end in two to four minutes", () => {
     assert.ok(raid.elapsed >= 120 && raid.elapsed <= 240, `${raid.elapsed}s`);
     assert.ok(raid.bestChain >= 3, `chain ${raid.bestChain}`);
   }
+});
+
+test("copying repeats the next taps of one raider and then stops", () => {
+  const session = new RaidSession(7, 14);
+  const copied = 2;
+  const ownTaps = () => session.raid.taps.filter((tap) => tap.trader === PLAYER);
+  session.startCopying(copied);
+  for (let time = 0; time < 60; time += 0.05) session.advance(0.05);
+  assert.equal(ownTaps().length, COPY_LIMIT);
+  assert.equal(session.getSnapshot().social.copying, null);
+  for (const { row, column } of ownTaps()) {
+    assert.ok(
+      session.raid.taps.some(
+        (tap) => tap.trader === copied && tap.row === row && tap.column === column,
+      ),
+    );
+  }
+});
+
+test("copying stops when the player runs out of money", () => {
+  const session = new RaidSession(7, 14);
+  session.raid.wallets[PLAYER].cash = 1;
+  session.startCopying(2);
+  for (let time = 0; time < 4 || session.getSnapshot().social.copying; time += 0.05) {
+    assert.ok(time < 60);
+    session.advance(0.05);
+  }
+  assert.ok(session.raid.wallets[PLAYER].cash >= 0);
+});
+
+test("the player profile follows their own taps and avatar", () => {
+  const session = new RaidSession(7, 14);
+  session.openRaider(PLAYER);
+  assert.equal(session.getSnapshot().social.profile?.style, "New raider");
+  session.strike();
+  session.chooseAvatar(3);
+  const { profile } = session.getSnapshot().social;
+  assert.equal(profile?.name, "You");
+  assert.equal(profile.style, "Striker");
+  assert.equal(profile.hits, 1);
+  assert.equal(profile.avatar, profile.avatarChoices[3]);
+});
+
+test("a raider profile adds up to the raid record", () => {
+  const session = new RaidSession(7, 40);
+  session.openRaider(3);
+  const { profile } = session.getSnapshot().social;
+  assert.ok(profile);
+  const { hits, misses } = session.raid.wallets[3];
+  assert.equal(profile.rowHits.reduce((total, count) => total + count, 0), hits);
+  near(profile.accuracy, hits / (hits + misses), 1e-9);
 });

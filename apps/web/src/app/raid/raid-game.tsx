@@ -22,7 +22,7 @@ const clock = (seconds: number) => {
 };
 
 export function RaidGame() {
-  const [session] = useState(() => new RaidSession(FIRST_SEED));
+  const [session] = useState(() => new RaidSession(FIRST_SEED, 14));
   const [sound] = useState(() => new RaidSound());
   const [isMuted, setIsMuted] = useState(false);
   const snapshot = useSyncExternalStore(
@@ -107,7 +107,7 @@ export function RaidGame() {
       ) : (
         <footer className="pointer-events-none absolute inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-10 grid grid-cols-[1fr_auto] items-end gap-2 sm:inset-x-5 sm:bottom-5 sm:grid-cols-[1fr_auto_1fr]">
           <button
-            onClick={() => session.changeAvatar()}
+            onClick={() => session.openRaider(0)}
             aria-label="Change avatar"
             className="pointer-events-auto flex h-13 items-center gap-2 justify-self-start rounded-full border border-line bg-panel pr-4 pl-2 text-left text-xs hover:border-red"
           >
