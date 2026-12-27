@@ -9,10 +9,25 @@ import {
   priceAt,
   raisedAfterSelling,
   rowAt,
+  rowEnd,
   tokensBetween,
 } from "./curve.ts";
 
-const TAP_USD = 1;
+export const tapSizes = [1, 2, 5, 10, 25];
+export const SMALLEST_TAP = 1;
+export const LARGEST_TAP = 100;
+
+const WRITTEN_AMOUNT = /^\$?(\d+(?:[.,]\d{1,2})?)$/;
+
+export const isTapAmount = (amount: number) =>
+  amount >= SMALLEST_TAP && amount <= LARGEST_TAP;
+
+export function readTapAmount(text: string) {
+  const written = WRITTEN_AMOUNT.exec(text.trim())?.[1];
+  const amount = Number(written?.replace(",", "."));
+  return isTapAmount(amount) ? amount : null;
+}
+
 const TRAP_INTERVAL = 0.12;
 const CHAIN_WINDOW = 0.6;
 const TRAIL_INTERVAL = 0.1;
@@ -24,7 +39,9 @@ export type Tap = {
   column: number;
   isTrap: boolean;
   status: "waiting" | "hit" | "missed";
+  amount: number;
   minimum: number;
+  spent: number;
   tokens: number;
   placedAt: number;
   settledAt: number;
@@ -38,7 +55,7 @@ export type Wallet = {
   misses: number;
 };
 
-export type TapResult = "strike" | "trap" | "cancelled" | "no-cash" | "closed";
+export type TapResult = "strike" | "trap" | "no-cash" | "closed" | "bad-amount";
 
 export class Raid {
   elapsed = 0;
@@ -88,22 +105,16 @@ export class Raid {
     return TARGET_USD - this.raised < DUST_USD;
   }
 
-  tap(trader: number, row: number, column: number): TapResult {
+  tap(
+    trader: number,
+    row: number,
+    column: number,
+    amount = SMALLEST_TAP,
+  ): TapResult {
     if (this.isDefeated || column < this.column) return "closed";
-    const own = this.taps.find(
-      (tap) =>
-        tap.status === "waiting" &&
-        tap.trader === trader &&
-        tap.row === row &&
-        tap.column === column,
-    );
+    if (!isTapAmount(amount)) return "bad-amount";
     const wallet = this.wallets[trader];
-    if (own) {
-      this.taps.splice(this.taps.indexOf(own), 1);
-      wallet.cash += TAP_USD;
-      return "cancelled";
-    }
-    if (wallet.cash < TAP_USD) return "no-cash";
+    if (wallet.cash < amount) return "no-cash";
 
     const isStrike = column === this.column && row === this.row;
     const tap: Tap = {
@@ -112,15 +123,29 @@ export class Raid {
       column,
       isTrap: !isStrike,
       status: "waiting",
+      amount,
       minimum: minimumTokens(row, feeAt(column)),
+      spent: 0,
       tokens: 0,
       placedAt: this.elapsed,
       settledAt: Infinity,
     };
-    wallet.cash -= TAP_USD;
+    wallet.cash -= amount;
     this.taps.push(tap);
     if (isStrike) this.#buy(tap);
     return isStrike ? "strike" : "trap";
+  }
+
+  cancelTraps(trader: number) {
+    let returned = 0;
+    for (let index = this.taps.length - 1; index >= 0; index--) {
+      const tap = this.taps[index];
+      if (tap.trader !== trader || tap.status !== "waiting") continue;
+      returned += tap.amount;
+      this.taps.splice(index, 1);
+    }
+    this.wallets[trader].cash += returned;
+    return returned;
   }
 
   sell(trader: number, share = 1) {
@@ -174,25 +199,30 @@ export class Raid {
   }
 
   #buy(tap: Tap) {
-    const needed = (TARGET_USD - this.raised) / (1 - this.fee);
-    const spent = Math.min(TAP_USD, needed);
-    const next = Math.min(TARGET_USD, this.raised + spent * (1 - this.fee));
-    const tokens = tokensBetween(this.raised, next);
-    if (tokens < tap.minimum * (spent / TAP_USD)) {
-      this.#miss(tap);
-      return;
-    }
+    const { next, spent, tokens } = this.#fill(tap);
     const wallet = this.wallets[tap.trader];
-    wallet.cash += TAP_USD - spent;
+    wallet.cash += tap.amount - spent;
     wallet.spent += spent;
     this.volume += spent;
     wallet.tokens += tokens;
     wallet.hits += 1;
     this.raised = next;
+    tap.spent = spent;
     tap.tokens = tokens;
     tap.status = "hit";
     tap.settledAt = this.elapsed;
     this.#recordBrokenRows();
+  }
+
+  #fill({ amount, minimum }: Tap) {
+    const fillUpTo = (next: number) => ({
+      next,
+      spent: Math.min(amount, (next - this.raised) / (1 - this.fee)),
+      tokens: tokensBetween(this.raised, next),
+    });
+    const full = fillUpTo(Math.min(TARGET_USD, this.raised + amount * (1 - this.fee)));
+    const keepsMinimum = full.tokens >= minimum * full.spent;
+    return keepsMinimum ? full : fillUpTo(rowEnd(this.row));
   }
 
   #recordBrokenRows() {
@@ -205,7 +235,7 @@ export class Raid {
 
   #miss(tap: Tap) {
     const wallet = this.wallets[tap.trader];
-    wallet.cash += TAP_USD;
+    wallet.cash += tap.amount;
     wallet.misses += 1;
     tap.status = "missed";
     tap.settledAt = this.elapsed;

@@ -27,6 +27,8 @@ const rowStarts = rowCosts.map((_, row) =>
   rowCosts.slice(0, row).reduce((total, cost) => total + cost, 0),
 );
 
+export const rowEnd = (row: number) => rowStarts[row] + rowCosts[row];
+
 export const isArmoured = (row: number) => ROW_WEIGHTS[row] > 1;
 
 export const rowAt = (raised: number) =>

@@ -8,7 +8,7 @@ import {
   rowCosts,
   tokensBetween,
 } from "../domain/curve.ts";
-import { Raid } from "../domain/raid.ts";
+import { LARGEST_TAP, Raid, readTapAmount, tapSizes } from "../domain/raid.ts";
 import { CROWD_SIZE, Crowd, seededRandom } from "./crowd.ts";
 import { COPY_LIMIT, PLAYER, RaidSession } from "./raid-session.ts";
 
@@ -128,4 +128,75 @@ test("a raider profile adds up to the raid record", () => {
   const { hits, misses } = session.raid.wallets[3];
   assert.equal(profile.rowHits.reduce((total, count) => total + count, 0), hits);
   near(profile.accuracy, hits / (hits + misses), 1e-9);
+});
+
+test("tapping the same box again adds to it", () => {
+  const raid = new Raid([20]);
+  raid.tap(0, 0, 1, 5);
+  raid.tap(0, 0, 1, 10);
+  assert.equal(raid.wallets[0].cash, 5);
+  assert.equal(raid.taps.length, 2);
+  assert.equal(raid.tap(0, 0, 1, 10), "no-cash");
+});
+
+test("taking traps back returns all of their money", () => {
+  const raid = new Raid([20, 20]);
+  raid.tap(0, 5, 3, 5);
+  raid.tap(0, 6, 4, 2);
+  raid.tap(1, 5, 3, 5);
+  assert.equal(raid.cancelTraps(0), 7);
+  assert.equal(raid.wallets[0].cash, 20);
+  assert.deepEqual(raid.taps.map(({ trader }) => trader), [1]);
+});
+
+test("a missed trap of any size returns its money", () => {
+  const raid = new Raid([25]);
+  raid.tap(0, 9, 0, 25);
+  raid.advance(5.1);
+  assert.equal(raid.taps[0].status, "missed");
+  assert.equal(raid.wallets[0].cash, 25);
+});
+
+test("a tap of any size keeps its minimum and stops at the end of its row", () => {
+  for (const size of [...tapSizes, 7.35, LARGEST_TAP]) {
+    const raid = new Raid([5000]);
+    while (!raid.isDefeated) {
+      const { row } = raid;
+      const cash = raid.wallets[0].cash;
+      raid.tap(0, row, raid.column, size);
+      const tap = raid.taps.at(-1);
+      assert.ok(tap);
+      assert.equal(tap.status, "hit");
+      assert.ok(tap.spent > 0 && tap.spent <= size);
+      assert.ok(tap.tokens >= tap.minimum * tap.spent * (1 - 1e-9));
+      near(cash - raid.wallets[0].cash, tap.spent, 1e-6);
+    }
+    near(raid.raised, TARGET_USD, 1e-6);
+  }
+});
+
+test("copied taps stay at one dollar whatever size the player picks", () => {
+  const session = new RaidSession(7, 14);
+  session.chooseSize(25);
+  session.startCopying(2);
+  for (let time = 0; time < 60; time += 0.05) session.advance(0.05);
+  const own = session.raid.taps.filter((tap) => tap.trader === PLAYER);
+  assert.ok(own.length > 0 && own.every(({ amount }) => amount === 1));
+});
+
+test("a written amount is read only inside the limits", () => {
+  const accepted: [string, number][] = [["1", 1], [" $12.50 ", 12.5], ["7,35", 7.35], ["100", 100]];
+  for (const [text, amount] of accepted) assert.equal(readTapAmount(text), amount);
+  for (const text of ["", "0", "0.99", "100.01", "1.234", "-5", "1e2", "ten", "1,000"]) {
+    assert.equal(readTapAmount(text), null, text);
+  }
+});
+
+test("a raid refuses amounts outside the limits and takes no money", () => {
+  const raid = new Raid([500]);
+  for (const amount of [0, -5, NaN, Infinity, LARGEST_TAP + 1]) {
+    assert.equal(raid.tap(0, 0, 0, amount), "bad-amount");
+  }
+  assert.equal(raid.wallets[0].cash, 500);
+  assert.equal(raid.taps.length, 0);
 });

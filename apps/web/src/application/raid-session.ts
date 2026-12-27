@@ -1,5 +1,5 @@
 import { FEE_COLUMNS, ROWS, TARGET_USD, minimumTokens } from "../domain/curve.ts";
-import { Raid, secondsLeft } from "../domain/raid.ts";
+import { LARGEST_TAP, Raid, SMALLEST_TAP, secondsLeft } from "../domain/raid.ts";
 import type { Tap, TapResult } from "../domain/raid.ts";
 import { CROWD_SIZE, Crowd, seededRandom } from "./crowd.ts";
 import { PLAYER, raiderName } from "./raiders.ts";
@@ -13,7 +13,7 @@ export const playerAvatar = (choice: number) => CROWD_SIZE + choice;
 
 export const COPY_LIMIT = 5;
 
-const PLAYER_CASH = 20;
+export const PLAYER_CASH = 100;
 const BOT_CASH = 60;
 const WARM_UP_STEP = 0.05;
 const PUBLISH_INTERVAL = 0.1;
@@ -21,6 +21,7 @@ const NOTICE_SECONDS = 2;
 const RESTART_SECONDS = 10;
 const REACTION_SECONDS = 1.6;
 const FINAL_ROWS = 3;
+const SMALLEST_CHANGE = 0.005;
 
 export type BossMood =
   | "taunting"
@@ -29,17 +30,27 @@ export type BossMood =
   | "furious"
   | "defeated";
 
-const notices: Record<TapResult, string> = {
-  strike: "Strike! $1 bought",
-  trap: "Trap set. Miss = no purchase",
-  cancelled: "Trap cancelled, $1 returned",
-  "no-cash": "No test dollars left. Sell or top up",
+const refusals = {
+  "no-cash": "Not enough test cash. Pick less, sell or top up",
   closed: "That box is already in the past",
+  "bad-amount": `Use $${SMALLEST_TAP} to $${LARGEST_TAP} per tap`,
 };
+
+export const formatCents = (amount: number) => `$${amount.toFixed(2).replace(".00", "")}`;
+
+function describeTap(result: TapResult, { amount, spent }: Pick<Tap, "amount" | "spent">) {
+  if (result === "trap") return `${formatCents(amount)} trap set. Miss = no purchase`;
+  if (result !== "strike") return refusals[result];
+  const returned = amount - spent;
+  return returned < SMALLEST_CHANGE
+    ? `Strike! ${formatCents(amount)} bought`
+    : `Row full. Bought ${formatCents(spent)}, ${formatCents(returned)} came back`;
+}
 
 export class RaidSession {
   raid: Raid;
   #choice = 0;
+  #size = SMALLEST_TAP;
   #crowd: Crowd;
   #listeners = new Set<() => void>();
   #notice = "";
@@ -91,9 +102,21 @@ export class RaidSession {
   }
 
   tap(row: number, column: number) {
-    const result = this.raid.tap(PLAYER, row, column);
-    if (result === "strike" || result === "trap") this.#hasTapped = true;
-    this.#announce(notices[result]);
+    const amount = this.#size;
+    const result = this.raid.tap(PLAYER, row, column, amount);
+    const isPlaced = result === "strike" || result === "trap";
+    if (isPlaced) this.#hasTapped = true;
+    const placed = isPlaced ? this.raid.taps.at(-1) : undefined;
+    this.#announce(describeTap(result, placed ?? { amount, spent: 0 }));
+  }
+
+  chooseSize(size: number) {
+    this.#size = size;
+    this.#publish();
+  }
+
+  cancelTraps() {
+    this.#announce(`${formatCents(this.raid.cancelTraps(PLAYER))} returned from your traps`);
   }
 
   strike() {
@@ -179,7 +202,7 @@ export class RaidSession {
   #openList(title: string, traders: number[]) {
     const others = traders.filter((trader) => trader !== PLAYER);
     if (others.length === 0) {
-      this.#announce(notices.closed);
+      this.#announce(refusals.closed);
       return;
     }
     const ordered = others
@@ -302,6 +325,12 @@ export class RaidSession {
       strikeMinimum: minimumTokens(raid.row, raid.fee),
       chain: raid.chain,
       bestChain: raid.bestChain,
+      size: this.#size,
+      inTraps: raid.taps.reduce(
+        (total, tap) =>
+          total + (tap.trader === PLAYER && tap.status === "waiting" ? tap.amount : 0),
+        0,
+      ),
       wallet: { ...wallet, value: wallet.tokens * raid.price },
       avatar: this.avatarOf(PLAYER),
       hasTapped: this.#hasTapped,
