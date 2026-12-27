@@ -41,6 +41,8 @@ export type RaidSnapshot = {
   secondsLeft: number;
   strikeMinimum: number;
   chain: number;
+  elapsed: number;
+  raiders: number;
   size: number;
   inTraps: number;
   wallet: { cash: number; tokens: number; spent: number; hits: number; misses: number; value: number };

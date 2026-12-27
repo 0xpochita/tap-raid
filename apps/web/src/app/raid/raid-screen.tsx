@@ -219,7 +219,7 @@ export function RaidScreen({
             </button>
             <button
               onClick={() => session.sellAll()}
-              disabled={wallet.tokens === 0}
+              disabled={wallet.tokens < 1}
               className="group pointer-events-auto h-13 rounded-full bg-[url(/candy-stripe.svg)] p-[3px] text-sm font-semibold disabled:bg-line disabled:bg-none"
             >
               <span className="flex h-full items-center gap-2 rounded-full bg-panel px-4.5 group-enabled:group-hover:text-red group-disabled:text-muted whitespace-nowrap">

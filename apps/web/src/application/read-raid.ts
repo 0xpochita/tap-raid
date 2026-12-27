@@ -12,7 +12,7 @@ export function readRaid(state: LiveRaidState) {
   const raid = new LiveRaid(curveFor(state), NOBODY);
   raid.sync((state.finishedAt ?? state.now) - state.startedAt);
   raid.absorb(state.swaps, state.startedAt);
-  if (state.isOver) raid.raised = raid.curve.target;
+  raid.settle(state.raised);
   return raid;
 }
 

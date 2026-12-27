@@ -96,8 +96,10 @@ function thin(points: Point[]) {
   const kept: Point[] = [];
   points.forEach((point, index) => {
     const last = kept.at(-1);
+    const next = points[index + 1];
     const isFar =
       !last ||
+      (next && next.x - point.x >= CURVE_STEP) ||
       Math.abs(point.x - last.x) >= CURVE_STEP ||
       Math.abs(point.y - last.y) >= CURVE_STEP;
     if (isFar || index === points.length - 1) kept.push(point);
@@ -347,7 +349,7 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
   const drawTrail = () => {
     const points = raid.trail
       .map(({ time, position }) => ({ x: left(time / COLUMN_SECONDS), y: bottom(position) }))
-      .filter(({ x }) => x > -width);
+      .filter((_, index, all) => (all[index + 1]?.x ?? nowX) > 0);
     pen.strokeStyle = palette.red;
     pen.lineWidth = 2;
     pen.lineJoin = "round";

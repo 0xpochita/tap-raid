@@ -31,7 +31,7 @@ export class LiveRaid implements RaidView {
   lastSaleAt = -Infinity;
   lastArmourBreakAt = -Infinity;
   readonly taps: Tap[] = [];
-  readonly trail: { time: number; position: number }[] = [];
+  readonly trail: { time: number; position: number }[] = [{ time: 0, position: 0 }];
   readonly wallets: Wallet[] = [emptyWallet()];
   readonly traders: string[];
   readonly curve: Curve;
@@ -87,6 +87,10 @@ export class LiveRaid implements RaidView {
     if (!this.#isLoaded) this.#shownPosition = this.curve.positionAt(this.raised);
     this.#isLoaded = true;
     return fresh;
+  }
+
+  settle(raised: number) {
+    this.raised = snapToRow(this.curve, Math.min(this.curve.target, raised));
   }
 
   indexOf(address: string) {

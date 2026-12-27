@@ -13,8 +13,8 @@ import { tradersIn } from "./social.ts";
 
 const PUBLISH_INTERVAL = 0.1;
 const NOTICE_SECONDS = 3;
-const READ_EVERY = 1_000;
-const BALANCE_EVERY = 6;
+const READ_EVERY = 1_300;
+const BALANCE_EVERY = 12;
 const FAILURES_BEFORE_NOTICE = 3;
 const FEE_RESERVE = 0.005;
 
@@ -230,17 +230,15 @@ export class LiveRaidSession implements RaidControls {
     const end = state.finishedAt ?? state.now;
     this.raid.sync(end - state.startedAt);
     const fresh = this.raid.absorb(state.swaps, state.startedAt);
+    const isKnownBalance = this.#balance > 0;
     for (const swap of fresh) {
       const [oldest] = this.#firing;
-      const isOwnBuy = swap.isBuy && swap.trader === this.raid.traders[PLAYER];
-      if (!isOwnBuy || !oldest) continue;
-      const landed = this.raid.taps.findLast(
-        (tap) => tap.trader === PLAYER && tap.status === "hit",
-      );
-      if (landed) landed.isTrap = oldest.isTrap;
+      if (swap.trader !== this.raid.traders[PLAYER]) continue;
+      if (isKnownBalance) this.#balance += swap.isBuy ? -swap.spent : swap.spent;
+      if (!swap.isBuy || !oldest) continue;
       this.#remove(oldest);
     }
-    if (state.isOver) this.raid.raised = this.raid.curve.target;
+    this.raid.settle(state.raised);
   }
 
   #waiting = () =>
@@ -274,6 +272,12 @@ export class LiveRaidSession implements RaidControls {
     this.raid.wallets[PLAYER].misses += 1;
   }
 
+  #catchUp() {
+    this.refresh().catch((error: unknown) =>
+      console.warn("The board catches up on its next read", error),
+    );
+  }
+
   async #fire(tap: Tap) {
     this.#firing.add(tap);
     const { row, column, amount, isTrap } = tap;
@@ -287,7 +291,7 @@ export class LiveRaidSession implements RaidControls {
         return;
       }
       this.#announce("Hit! Confirmed on devnet", outcome.signature);
-      await Promise.all([this.refresh(), this.refreshBalance()]);
+      this.#catchUp();
     } catch {
       this.#miss(tap);
       this.#announce("No answer from devnet. Check your balance before you tap again");
@@ -319,7 +323,7 @@ export class LiveRaidSession implements RaidControls {
         return;
       }
       this.#announce("Sold everything. The boss heals", outcome.signature);
-      await Promise.all([this.refresh(), this.refreshBalance()]);
+      this.#catchUp();
     } catch {
       this.#announce("No answer from devnet. Check your balance before you sell again");
     }
@@ -349,6 +353,8 @@ export class LiveRaidSession implements RaidControls {
       secondsLeft: secondsLeft(raid.elapsed, FEE_COLUMNS),
       strikeMinimum: raid.curve.minimumTokens(raid.row, raid.fee) * raid.curve.stakes.lot,
       chain: raid.chain,
+      elapsed: raid.elapsed,
+      raiders: raid.wallets.filter(({ hits }) => hits > 0).length,
       size: this.#size,
       inTraps: this.#sum(this.#traps()),
       wallet: { ...wallet, value: wallet.tokens * raid.price },

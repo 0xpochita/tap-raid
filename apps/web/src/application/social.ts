@@ -3,8 +3,6 @@ import type { RaidView, Tap } from "../domain/raid.ts";
 import { PLAYER } from "./raid-board.ts";
 
 const RECENT_TAPS = 5;
-const TRAPPER_SHARE = 0.65;
-const STRIKER_SHARE = 0.35;
 const MILLION = 1e6;
 
 export const isHit = (tap: Tap) => tap.status === "hit";
@@ -27,14 +25,9 @@ export const rowHitsOf = (raid: RaidView, trader: number) =>
       raid.taps.filter((tap) => isHit(tap) && tap.trader === trader && tap.row === row).length,
   );
 
-export function describeStyle(raid: RaidView, trader: number) {
+function introduce(taps: Tap[], trader: number) {
   if (trader !== PLAYER) return "Trades from their own wallet";
-  const taps = raid.taps.filter((tap) => tap.trader === PLAYER);
-  if (taps.length === 0) return "New raider. Tap a box to start";
-  const trapShare = taps.filter((tap) => tap.isTrap).length / taps.length;
-  if (trapShare >= TRAPPER_SHARE) return "Trapper. You plan ahead";
-  if (trapShare <= STRIKER_SHARE) return "Striker. You buy right now";
-  return "All-rounder. You mix strikes and traps";
+  return taps.length === 0 ? "New raider. Tap a box to start" : "Your taps in this raid";
 }
 
 export function describeProfile(raid: RaidView, trader: number) {
@@ -46,14 +39,14 @@ export function describeProfile(raid: RaidView, trader: number) {
     hits,
     misses,
     tokens,
-    about: describeStyle(raid, trader),
+    about: introduce(taps, trader),
     titles: titlesOf(raid, trader),
     averagePrice: bought > 0 ? (spent / bought) * MILLION : null,
     rowHits: rowHitsOf(raid, trader),
     recent: taps
       .slice(-RECENT_TAPS)
       .reverse()
-      .map(({ row, isTrap, status, placedAt }) => ({ row, isTrap, status, placedAt })),
+      .map(({ row, amount, status, placedAt }) => ({ row, amount, status, placedAt })),
   };
 }
 

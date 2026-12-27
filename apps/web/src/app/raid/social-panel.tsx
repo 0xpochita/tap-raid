@@ -170,10 +170,10 @@ function RaiderProfile({ profile, wallet, session, unit, onFund }: RaiderProfile
         <h4 className="mb-1 text-xs text-muted">Latest taps</h4>
         <ul className="divide-y divide-line text-sm">
           {recent.length === 0 && <li className="py-1.5 text-muted">No taps yet</li>}
-          {recent.map(({ row, isTrap, status, placedAt }) => (
+          {recent.map(({ row, amount, status, placedAt }) => (
             <li key={`${placedAt}-${row}`} className="flex justify-between py-1.5">
               <span>
-                {isTrap ? "Trap" : "Strike"}, row {row + 1}
+                Row {row + 1}{profile.isPlayer && `, ${formatAmount(amount, unit)}`}
               </span>
               <span className={status === "hit" ? "font-semibold text-red" : "text-muted"}>
                 {outcomes[status]}
