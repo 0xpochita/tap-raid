@@ -80,7 +80,9 @@ Replace it with a database adapter when raids must persist.
 - The logo is `public/logo.svg`; `src/app/icon.svg`, `apple-icon.png` and `favicon.ico` use
   its mark. It appears only in red on white or white on red.
 - On the board Krampus looms as a flat, faint shadow and shows himself at the finish line. Hits
-  throw snowballs at him. Never show how much another raider's hit was worth.
+  throw snowballs at him. A hit box bursts into snow, a star, candy canes and flakes, and the coins
+  won pop up as a red and white sticker; other raiders' boxes only puff snow. Never show how much
+  another raider's hit was worth.
 - The guide in `src/app/tour` points at elements by `data-tour`. Keep the names and texts true when
   the interface changes. It opens once per visitor and again from its button.
 - While data loads, show a skeleton from `src/app/skeleton.tsx` with the same shape as the card it

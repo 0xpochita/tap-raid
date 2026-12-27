@@ -12,6 +12,7 @@ import { drawSnowfall } from "../snow/draw-snowfall";
 import { drawAvatar, pictureAt } from "./avatars";
 import { drawBoss, drawBossShadow, drawSnowballs } from "./draw-boss";
 import type { BossScene } from "./draw-boss";
+import { drawSplash, drawWinnings } from "./draw-splash";
 import { palette } from "./palette";
 
 type Pen = CanvasRenderingContext2D;
@@ -57,6 +58,9 @@ const HAT_REACH = 1.25;
 const ROOMY = 1000;
 const CARD_HEIGHT = 135;
 const EDGE = 14;
+const WINNINGS_ROOM = 72;
+const OWN_SPLASH = 0.9;
+const CROWD_SPLASH = 0.42;
 const CIRCLE = Math.PI * 2;
 
 const clamp = (value: number, low: number, high: number) =>
@@ -376,15 +380,32 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
   const drawOutcome = (tap: Tap) => {
     const since = raid.elapsed - tap.settledAt;
     if (since < 0 || since > OUTCOME_SECONDS) return;
-    const isMiss = tap.status === "missed";
     const progress = since / OUTCOME_SECONDS;
-    const x = isMiss ? left(tap.column) + cellWidth / 2 : nowX;
+    const x = left(tap.column) + cellWidth / 2;
     const y = bottom(tap.row + 1) - 22 - (view.isStill ? 0 : progress * 30);
-    const text = isMiss ? "Money safe" : `+${formatTokens(tap.tokens)}`;
+    if (tap.status === "hit") {
+      drawWinnings(pen, {
+        text: `+${formatTokens(tap.tokens)}`,
+        x: clamp(x, WINNINGS_ROOM, boardRight - WINNINGS_ROOM),
+        y,
+        size: isWide ? 32 : 26,
+        age: since,
+        lasts: OUTCOME_SECONDS,
+        isStill: view.isStill,
+        family,
+      });
+      return;
+    }
     pen.globalAlpha = 1 - progress ** 3;
+    drawSafeBadge(x, y);
+    pen.globalAlpha = 1;
+  };
+
+  const drawSafeBadge = (x: number, y: number) => {
+    const text = "Money safe";
     pen.font = `500 15px ${family}`;
     const badgeWidth = pen.measureText(text).width + 24;
-    pen.fillStyle = isMiss ? palette.ink : palette.red;
+    pen.fillStyle = palette.ink;
     pen.strokeStyle = palette.panel;
     pen.lineWidth = 3;
     pen.beginPath();
@@ -392,7 +413,19 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
     pen.stroke();
     pen.fill();
     write(text, x, y, { size: 15, weight: 500, color: palette.panel, align: "center" });
-    pen.globalAlpha = 1;
+  };
+
+  const drawHit = (tap: Tap) => {
+    if (tap.status !== "hit" || view.isStill) return;
+    const isOwn = tap.trader === PLAYER;
+    drawSplash(pen, {
+      x: left(tap.column) + cellWidth / 2,
+      y: bottom(tap.row) - cellHeight / 2,
+      size: Math.min(cellWidth, cellHeight) * (isOwn ? OWN_SPLASH : CROWD_SPLASH),
+      age: raid.elapsed - tap.settledAt,
+      seed: tap.column * ROWS + tap.row + tap.trader + 1,
+      isOwn,
+    });
   };
 
   const drawAxis = () => {
@@ -463,6 +496,7 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
   for (let column = firstColumn; column <= lastColumn; column++) {
     for (let row = lowestRow; row <= highestRow; row++) drawBox(row, column);
   }
+  for (const tap of raid.taps) drawHit(tap);
   drawPrice();
   drawSnowballs(scene);
   for (const drawLabel of labels) drawLabel();
