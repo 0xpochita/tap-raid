@@ -14,8 +14,10 @@ export function LoginButton() {
       <button
         data-tour="login"
         onClick={() => setIsOpen(true)}
-        className={`h-11 shrink-0 rounded-full px-3 text-sm font-semibold whitespace-nowrap sm:px-5 ${
-          account ? "border border-line hover:border-red" : "bg-red text-panel"
+        className={`rounded-r-full pr-4 pl-3 text-sm font-semibold whitespace-nowrap ${
+          account
+            ? "border-l border-line hover:bg-snow hover:text-red"
+            : "bg-ink text-panel hover:bg-red-deep"
         }`}
       >
         {account ? shortenAddress(account.address) : "Login"}

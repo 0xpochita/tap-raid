@@ -75,6 +75,8 @@ Replace it with a database adapter when raids must persist.
 - Characters, coin icons and portraits are illustrated WebP files in `apps/web/public`
   (`mascots`, `coins`, `portraits`). Do not redraw them in code. Export at twice the shown
   size, quality 80 or lower, and keep each file under 120 KB.
+- The header groups by purpose: logo and network on the left, pages in the middle, Launch coin and
+  one account pill (profile and wallet) on the right. Below 1024 px the pages get their own row.
 - The logo is `public/logo.svg`; `src/app/icon.svg`, `apple-icon.png` and `favicon.ico` use
   its mark. It appears only in red on white or white on red.
 - On the board Krampus looms as a flat, faint shadow and shows himself at the finish line. Hits

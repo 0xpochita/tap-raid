@@ -14,10 +14,10 @@ export function ProfileLink({ isCurrent }: { isCurrent: boolean }) {
       data-tour="profile"
       aria-label="Profile"
       aria-current={isCurrent ? "page" : undefined}
-      className="flex h-11 shrink-0 items-center gap-1.5 rounded-full border border-line px-1 text-sm font-semibold hover:border-red aria-[current=page]:bg-snow md:pr-4"
+      className="flex items-center gap-1.5 rounded-l-full px-1 text-sm font-semibold hover:bg-snow hover:text-red aria-[current=page]:bg-snow sm:pr-3"
     >
       <Avatar avatar={playerAvatar(avatar)} size={36} ring={palette.red} />
-      <span className="max-md:hidden">Profile</span>
+      <span className="max-sm:hidden">Profile</span>
     </Link>
   );
 }
