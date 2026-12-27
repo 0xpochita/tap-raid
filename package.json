@@ -1,0 +1,27 @@
+{
+  "name": "tap-raid",
+  "private": true,
+  "packageManager": "pnpm@10.27.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "prepare": "husky",
+    "dev": "pnpm run \"/^dev:/\"",
+    "dev:web": "pnpm --filter web dev",
+    "dev:api": "cargo run -p api",
+    "build": "pnpm run \"/^build:/\"",
+    "build:web": "pnpm --filter web build",
+    "build:api": "cargo build --release --locked -p api",
+    "lint": "pnpm run \"/^lint:/\"",
+    "lint:web": "pnpm --filter web lint",
+    "lint:rust": "cargo fmt --all --check",
+    "check": "pnpm run \"/^check:/\"",
+    "check:web": "pnpm lint:web && pnpm --filter web typecheck",
+    "check:rust": "pnpm lint:rust && cargo clippy --workspace --all-targets --locked -- -D warnings && cargo test --workspace --locked",
+    "check:commits": "sh scripts/commit-attribution.test.sh"
+  },
+  "devDependencies": {
+    "husky": "^9.1.7"
+  }
+}

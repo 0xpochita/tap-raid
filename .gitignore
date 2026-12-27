@@ -1,0 +1,6 @@
+node_modules/
+target/
+.env*
+!.env.example
+.DS_Store
+.claude/settings.local.json
