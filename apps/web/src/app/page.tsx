@@ -1,3 +1,5 @@
+import { RaidGame } from "./raid/raid-game";
+
 export default function Home() {
-  return <main>Tap Raid</main>;
+  return <RaidGame />;
 }
