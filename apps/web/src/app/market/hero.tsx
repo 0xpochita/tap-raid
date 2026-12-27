@@ -5,6 +5,7 @@ import { formatMoney } from "@/application/format-money";
 import type { Coin } from "@/domain/coin";
 import { SnowCap } from "../snow/snow-cap";
 import { Snowfall } from "../snow/snowfall";
+import { HomeTour } from "../tour/home-tour";
 import { MeteoraCredit } from "./pool-badge";
 
 type StatProps = { picture: string; value: string; label: string };
@@ -72,13 +73,17 @@ export function Hero({ children }: { children: ReactNode }) {
             Krampus stole the presents. Pick a coin, tap the board, and pull them back.
           </p>
           {children}
-          <Link
-            href="/launch"
-            className="relative rounded-full bg-panel px-7 py-3.5 text-lg font-semibold text-red hover:bg-snow"
-          >
-            <SnowCap size="wide" />
-            Launch coin
-          </Link>
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              href="/launch"
+              data-tour="launch"
+              className="relative rounded-full bg-panel px-7 py-3.5 text-lg font-semibold text-red hover:bg-snow"
+            >
+              <SnowCap size="wide" />
+              Launch coin
+            </Link>
+            <HomeTour />
+          </div>
           <span className="inline-flex rounded-full bg-panel px-3.5 py-1.5">
             <MeteoraCredit />
           </span>

@@ -13,6 +13,9 @@ import { PoolBadge } from "../market/pool-badge";
 import { PopUp } from "../motion";
 import { CurrencyMark } from "../purse/currency-mark";
 import { SnowCap } from "../snow/snow-cap";
+import { raidTour } from "../tour/steps";
+import { Tour } from "../tour/tour";
+import { useTour } from "../tour/use-tour";
 import { Board } from "./board";
 import { Boss } from "./boss";
 import { formatTokens } from "./draw-board";
@@ -45,6 +48,7 @@ export function RaidScreen({
   );
 
   const { wallet, mood, health, fee, chain, social, size, inTraps } = snapshot;
+  const tour = useTour("raid");
   const message = snapshot.notice || (snapshot.hasTapped ? "" : "Tap a box. Miss = no purchase.");
   const { unit, lot } = session.raid.curve.stakes;
   const canPay = wallet.cash >= size;
@@ -81,6 +85,7 @@ export function RaidScreen({
           ${coin.symbol}
         </Link>
         <section
+          data-tour="boss"
           className={`order-last flex w-full items-center gap-3 rounded-2xl border border-line bg-panel p-3 sm:order-none sm:w-80 ${
             mood === "defeated" ? "max-sm:hidden" : ""
           }`}
@@ -120,6 +125,13 @@ export function RaidScreen({
           <p className="rounded-full border border-red bg-panel px-2 py-2 text-[11px] whitespace-nowrap sm:px-3 sm:text-xs font-semibold text-red">
             DEVNET: test money
           </p>
+          <button
+            onClick={tour.open}
+            aria-label="Show the guide"
+            className="pointer-events-auto grid size-11 place-items-center rounded-full border border-line bg-panel text-lg font-semibold hover:border-red"
+          >
+            ?
+          </button>
           <button
             onClick={() => {
               sound.mute(!isMuted);
@@ -192,6 +204,7 @@ export function RaidScreen({
             <div className="flex w-full gap-2">
               <TapSizePicker size={size} session={session} />
               <button
+                data-tour="strike"
                 onClick={() => (canPay ? session.strike() : onFund())}
                 className="pointer-events-auto relative flex h-13 flex-1 items-center justify-center gap-3 rounded-full bg-red px-5 font-semibold max-sm:flex-col max-sm:gap-0 max-sm:leading-tight whitespace-nowrap text-panel md:w-64 md:flex-none lg:w-72"
               >
@@ -218,6 +231,7 @@ export function RaidScreen({
               </svg>
             </button>
             <button
+              data-tour="sell"
               onClick={() => session.sellAll()}
               disabled={wallet.tokens < 1}
               className="group pointer-events-auto h-13 rounded-full bg-[url(/candy-stripe.svg)] p-[3px] text-sm font-semibold disabled:bg-line disabled:bg-none"
@@ -230,6 +244,16 @@ export function RaidScreen({
           </div>
         </footer>
       )}
+      <span
+        aria-hidden
+        data-tour="board"
+        className="pointer-events-none absolute top-1/2 left-2 h-64 w-4/5 -translate-y-1/2 sm:left-[30%] sm:w-[42%]"
+      />
+      <AnimatePresence>
+        {tour.isOpen && mood !== "defeated" && (
+          <Tour key="tour" steps={raidTour} onClose={tour.close} />
+        )}
+      </AnimatePresence>
     </main>
   );
 }

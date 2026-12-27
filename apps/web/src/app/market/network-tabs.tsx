@@ -9,7 +9,7 @@ type Tab = (typeof tabs)[number];
 export function NetworkTabs({ children }: { children: ReactNode }) {
   const [current, setCurrent] = useState<Tab>("Devnet");
   return (
-    <section className="flex flex-col gap-5">
+    <section data-tour="coins" className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <div
           role="tablist"

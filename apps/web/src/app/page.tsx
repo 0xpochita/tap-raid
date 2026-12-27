@@ -25,6 +25,7 @@ function LeadingRaid({ coin }: { coin: Coin }) {
   return (
     <Link
       href={raidPath(coin.pool)}
+      data-tour="leading-raid"
       className="group relative flex flex-wrap items-center gap-5 rounded-2xl border border-red bg-panel p-5 pt-10"
     >
       <SnowCap />

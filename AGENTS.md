@@ -79,6 +79,8 @@ Replace it with a database adapter when raids must persist.
   its mark. It appears only in red on white or white on red.
 - On the board Krampus looms as a flat, faint shadow and shows himself at the finish line. Hits
   throw snowballs at him. Never show how much another raider's hit was worth.
+- The guide in `src/app/tour` points at elements by `data-tour`. Keep the names and texts true when
+  the interface changes. It opens once per visitor and again from its button.
 - While data loads, show a skeleton from `src/app/skeleton.tsx` with the same shape as the card it
   stands for. Flat grey bones that pulse, no shimmer. Never show an empty state before data arrives.
 - Text must stay readable on whatever is behind it: draw it above lines and faces, outline

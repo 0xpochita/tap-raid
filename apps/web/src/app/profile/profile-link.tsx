@@ -11,6 +11,7 @@ export function ProfileLink({ isCurrent }: { isCurrent: boolean }) {
   return (
     <Link
       href="/profile"
+      data-tour="profile"
       aria-label="Profile"
       aria-current={isCurrent ? "page" : undefined}
       className="flex h-11 shrink-0 items-center gap-1.5 rounded-full border border-line px-1 text-sm font-semibold hover:border-red aria-[current=page]:bg-snow md:pr-4"

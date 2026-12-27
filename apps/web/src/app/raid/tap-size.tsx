@@ -99,7 +99,7 @@ export function TapSizePicker({ size, session }: TapSizePickerProps) {
   }, [session, stakes]);
 
   return (
-    <div ref={ref} className="pointer-events-auto relative">
+    <div ref={ref} data-tour="amount" className="pointer-events-auto relative">
       <AnimatePresence>
         {isOpen && (
           <motion.div
