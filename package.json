@@ -17,7 +17,7 @@
     "lint:web": "pnpm --filter web lint",
     "lint:rust": "cargo fmt --all --check",
     "check": "pnpm run \"/^check:/\"",
-    "check:web": "pnpm lint:web && pnpm --filter web typecheck",
+    "check:web": "pnpm lint:web && pnpm --filter web typecheck && pnpm --filter web test",
     "check:rust": "pnpm lint:rust && cargo clippy --workspace --all-targets --locked -- -D warnings && cargo test --workspace --locked",
     "check:commits": "sh scripts/commit-attribution.test.sh"
   },
