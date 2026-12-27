@@ -12,6 +12,7 @@ export type Tap = {
   spent: number;
   tokens: number;
   placedAt: number;
+  touchedAt: number;
   settledAt: number;
 };
 

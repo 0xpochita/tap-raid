@@ -151,6 +151,7 @@ export class LiveRaidSession implements RaidControls {
       spent: 0,
       tokens: 0,
       placedAt: raid.elapsed,
+      touchedAt: Infinity,
       settledAt: Infinity,
     };
     raid.taps.push(tap);

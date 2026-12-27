@@ -13,6 +13,7 @@ const LOOKAHEAD = 0.2;
 const NOISE_SECONDS = 0.5;
 const TUNE = [0, 3, 7, 3, 5, 8, 12, 8, 7, 10, 14, 10, 12, 15, 19, 24];
 const CHAIN_SCALE = [7, 10, 12, 15, 17, 19, 22, 24, 27, 29, 31, 34];
+const SLEIGH_BELLS = [2093, 2637, 2093, 3136];
 const FINALE_CHORD = [0, 7, 12, 16, 19, 24];
 
 
@@ -20,6 +21,9 @@ const observe = (raid: RaidView) => ({
   raid,
   ownHits: raid.wallets[PLAYER].hits,
   ownMisses: raid.wallets[PLAYER].misses,
+  ownOpened: raid.taps.filter(
+    (tap) => tap.trader === PLAYER && tap.touchedAt <= raid.elapsed,
+  ).length,
   ownTraps: raid.taps.filter(
     (tap) => tap.trader === PLAYER && tap.status === "waiting",
   ).length,
@@ -85,8 +89,9 @@ export class RaidSound {
     const time = this.#context.currentTime;
     const canVibrate = !isStill && !this.#isMuted;
 
-    if (now.ownHits > before.ownHits) {
-      this.#playOwnHit();
+    if (now.ownHits > before.ownHits) this.#playReward();
+    if (now.ownOpened > before.ownOpened) {
+      this.#playOpening();
       if (canVibrate) navigator.vibrate?.(25);
     }
     if (now.ownTraps > before.ownTraps) this.#playTrap();
@@ -135,10 +140,17 @@ export class RaidSound {
     }
   }
 
-  #playOwnHit() {
+  #playOpening() {
     this.#tone({ from: 190, to: 60, seconds: 0.18, gain: 0.8 });
+    this.#hiss({ filter: "highpass", hertz: 2500, seconds: 0.12, gain: 0.3 });
+    SLEIGH_BELLS.forEach((from, index) =>
+      this.#tone({ from, seconds: 0.16, gain: 0.12, wave: "triangle", delay: 0.04 + index * 0.07 }),
+    );
+  }
+
+  #playReward() {
     this.#tone({ from: 620, to: 1240, seconds: 0.1, gain: 0.3, wave: "triangle" });
-    this.#hiss({ filter: "highpass", hertz: 2500, seconds: 0.05, gain: 0.25 });
+    this.#tone({ from: 1568, seconds: 0.22, gain: 0.16, wave: "triangle", delay: 0.09 });
   }
 
   #playTrap() {

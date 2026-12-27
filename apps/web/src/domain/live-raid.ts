@@ -19,6 +19,8 @@ const DRIFT_SHARE = 0.1;
 const CHAIN_SECONDS = 4;
 const GLIDE_SPEED = 4;
 const GLIDE_END = 0.004;
+const PLAYER = 0;
+const TOUCH_AHEAD_SECONDS = 0.5;
 
 const emptyWallet = (): Wallet => ({ cash: 0, tokens: 0, spent: 0, hits: 0, misses: 0 });
 
@@ -72,6 +74,7 @@ export class LiveRaid implements RaidView {
   advance(seconds: number) {
     if (!this.isDefeated) this.elapsed += seconds;
     this.#glide(seconds);
+    this.#touchBoxes();
     if (this.elapsed - this.#lastHitAt > CHAIN_SECONDS) this.chain = 0;
   }
 
@@ -137,6 +140,7 @@ export class LiveRaid implements RaidView {
       spent,
       tokens,
       placedAt: at,
+      touchedAt: this.#openedAt(index) ?? seenAt,
       settledAt: seenAt,
     });
     if (this.#isLoaded) this.#noticeBrokenArmour(row, seenAt);
@@ -148,6 +152,22 @@ export class LiveRaid implements RaidView {
     this.trail.push({ time: this.elapsed, position: this.#shownPosition });
     const share = Math.abs(left) < GLIDE_END ? 1 : 1 - Math.exp(-GLIDE_SPEED * seconds);
     this.#shownPosition += left * share;
+  }
+
+  #touchBoxes() {
+    const row = Math.floor(this.position);
+    const reached = columnAt(this.elapsed + TOUCH_AHEAD_SECONDS);
+    for (const tap of this.taps) {
+      const isClosed = tap.status !== "waiting" || tap.touchedAt <= this.elapsed;
+      if (isClosed || tap.row !== row) continue;
+      if (tap.column === this.column || tap.column === reached) tap.touchedAt = this.elapsed;
+    }
+  }
+
+  #openedAt(trader: number) {
+    if (trader !== PLAYER) return undefined;
+    return this.taps.find((tap) => tap.status === "waiting" && tap.touchedAt <= this.elapsed)
+      ?.touchedAt;
   }
 
   #noticeBrokenArmour(from: number, at: number) {

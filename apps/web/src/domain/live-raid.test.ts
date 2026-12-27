@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { createCurve, miniBoss } from "./curve.ts";
 import { LiveRaid } from "./live-raid.ts";
 import type { Swap } from "./live-raid.ts";
+import type { Tap } from "./raid.ts";
 
 const curve = createCurve(miniBoss);
 const START = 1_000;
@@ -57,4 +58,35 @@ test("the boss falls when the pool reaches its target", () => {
   const raid = new LiveRaid(curve, "me");
   raid.absorb([buy("a", "me", curve.target, 9)], START);
   assert.ok(raid.isDefeated);
+});
+
+const trap = (row: number, column: number): Tap => ({
+  trader: 0, row, column, isTrap: true, status: "waiting", amount: 0.001, minimum: 0,
+  spent: 0, tokens: 0, placedAt: 0, touchedAt: Infinity, settledAt: Infinity,
+});
+
+test("a trap opens as the price touches it, and only in the row of the price", () => {
+  const raid = new LiveRaid(curve, "me");
+  raid.absorb([], START);
+  const [reached, above] = [trap(0, 1), trap(1, 1)];
+  raid.taps.push(reached, above);
+  raid.advance(4);
+  assert.equal(reached.touchedAt, Infinity);
+  raid.advance(0.6);
+  assert.equal(reached.touchedAt, 4.6);
+  raid.advance(1);
+  assert.equal(reached.touchedAt, 4.6);
+  assert.equal(above.touchedAt, Infinity);
+});
+
+test("a hit that already opened does not open again when it is confirmed", () => {
+  const raid = new LiveRaid(curve, "me");
+  raid.absorb([], START);
+  raid.taps.push(trap(0, 0));
+  raid.advance(1);
+  raid.advance(1);
+  raid.absorb([buy("a", "me", 0.0025, 1), buy("b", "other", 0.005, 2)], START);
+  const [, own, other] = raid.taps;
+  assert.deepEqual([own.touchedAt, own.settledAt], [1, 2]);
+  assert.equal(other.touchedAt, 2);
 });

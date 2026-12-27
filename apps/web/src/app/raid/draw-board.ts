@@ -12,7 +12,7 @@ import { drawSnowfall } from "../snow/draw-snowfall";
 import { drawAvatar, pictureAt } from "./avatars";
 import { drawBoss, drawBossShadow, drawSnowballs } from "./draw-boss";
 import type { BossScene } from "./draw-boss";
-import { drawSplash, drawWinnings } from "./draw-splash";
+import { BURST_SECONDS, drawGiftTag, drawPresentBurst, hopAt, squashAt } from "./draw-present";
 import { palette } from "./palette";
 
 type Pen = CanvasRenderingContext2D;
@@ -45,7 +45,7 @@ const WIDE = 640;
 const AXIS_WIDTH = 52;
 const DROP_SECONDS = 0.2;
 const PRESS_SECONDS = 0.14;
-const OUTCOME_SECONDS = 1.2;
+const OUTCOME_SECONDS = 1.5;
 const SHAKE_SECONDS = 0.5;
 const TICK = 10;
 const QUIET_LINE = 0.35;
@@ -58,9 +58,9 @@ const HAT_REACH = 1.25;
 const ROOMY = 1000;
 const CARD_HEIGHT = 135;
 const EDGE = 14;
-const WINNINGS_ROOM = 72;
-const OWN_SPLASH = 0.9;
-const CROWD_SPLASH = 0.42;
+const TAG_ROOM = 64;
+const CHEER_SIZE = 64;
+const HOP_HEIGHT = 16;
 const CIRCLE = Math.PI * 2;
 
 const clamp = (value: number, low: number, high: number) =>
@@ -271,13 +271,16 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
     const { row, column } = own[0];
     const newest = own[own.length - 1];
     const isPressed = raid.elapsed - newest.placedAt < PRESS_SECONDS;
-    const inset = isPressed && !view.isStill ? 6 : 3;
+    const touchedAt = Math.min(...own.map((tap) => tap.touchedAt));
+    const isOpen = touchedAt <= raid.elapsed;
+    const squash = view.isStill ? 0 : squashAt(raid.elapsed - touchedAt) * 9;
+    const inset = (isPressed && !view.isStill ? 6 : 3) - squash;
     const [x, y] = [left(column), bottom(row + 1)];
     pen.fillStyle = palette.red;
     pen.beginPath();
     pen.roundRect(x + inset, y + inset, cellWidth - inset * 2, cellHeight - inset * 2, 9);
     pen.fill();
-    drawSnowCap(x + inset, y + inset, cellWidth - inset * 2);
+    if (!isOpen) drawSnowCap(x + inset, y + inset, cellWidth - inset * 2);
     const staked = sumOf(own, (tap) => (tap.status === "hit" ? tap.spent : tap.amount));
     const stake = formatAmount(staked, raid.curve.stakes.unit);
     const stakeSize = isWide ? 19 : 16;
@@ -364,11 +367,16 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
   };
 
   const drawPrice = () => {
-    const santa = pictureAt("/mascots/santa.webp");
+    const cheerAge = raid.elapsed - openedAt;
+    const cheer = pictureAt("/mascots/santa-cheer.webp");
+    const isCheering =
+      cheer !== null && !view.isStill && cheerAge >= 0 && cheerAge < BURST_SECONDS;
+    const santa = isCheering ? cheer : pictureAt("/mascots/santa.webp");
     const y = bottom(raid.position);
     if (santa) {
-      const corner = SANTA_SIZE / 2;
-      pen.drawImage(santa, nowX - corner, y - corner, SANTA_SIZE, SANTA_SIZE);
+      const size = isCheering ? CHEER_SIZE : SANTA_SIZE;
+      const hop = isCheering ? hopAt(cheerAge) * HOP_HEIGHT : 0;
+      pen.drawImage(santa, nowX - size / 2, y - size / 2 - hop, size, size);
       return;
     }
     pen.fillStyle = palette.ink;
@@ -384,11 +392,11 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
     const x = left(tap.column) + cellWidth / 2;
     const y = bottom(tap.row + 1) - 22 - (view.isStill ? 0 : progress * 30);
     if (tap.status === "hit") {
-      drawWinnings(pen, {
+      drawGiftTag(pen, {
         text: `+${formatTokens(tap.tokens)}`,
-        x: clamp(x, WINNINGS_ROOM, boardRight - WINNINGS_ROOM),
-        y,
-        size: isWide ? 32 : 26,
+        x: clamp(x, TAG_ROOM, boardRight - TAG_ROOM),
+        y: y - 44,
+        size: isWide ? 22 : 18,
         age: since,
         lasts: OUTCOME_SECONDS,
         isStill: view.isStill,
@@ -415,14 +423,14 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
     write(text, x, y, { size: 15, weight: 500, color: palette.panel, align: "center" });
   };
 
-  const drawHit = (tap: Tap) => {
-    if (tap.status !== "hit" || view.isStill) return;
+  const drawOpening = (tap: Tap) => {
+    if (view.isStill) return;
     const isOwn = tap.trader === PLAYER;
-    drawSplash(pen, {
+    drawPresentBurst(pen, {
       x: left(tap.column) + cellWidth / 2,
-      y: bottom(tap.row) - cellHeight / 2,
-      size: Math.min(cellWidth, cellHeight) * (isOwn ? OWN_SPLASH : CROWD_SPLASH),
-      age: raid.elapsed - tap.settledAt,
+      top: isOwn ? bottom(tap.row + 1) + 6 : bottom(tap.row) - cellHeight / 2,
+      width: cellWidth,
+      age: raid.elapsed - tap.touchedAt,
       seed: tap.column * ROWS + tap.row + tap.trader + 1,
       isOwn,
     });
@@ -463,6 +471,13 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
     drawSnowCap,
   };
   const labels: (() => void)[] = [];
+  const openedAt = raid.taps.reduce(
+    (latest, tap) =>
+      tap.trader === PLAYER && tap.touchedAt <= raid.elapsed
+        ? Math.max(latest, tap.touchedAt)
+        : latest,
+    -Infinity,
+  );
   const boxes = Map.groupBy(
     raid.taps.filter((tap) => tap.column >= firstColumn && tap.column <= lastColumn),
     (tap) => tap.column * ROWS + tap.row,
@@ -496,7 +511,7 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
   for (let column = firstColumn; column <= lastColumn; column++) {
     for (let row = lowestRow; row <= highestRow; row++) drawBox(row, column);
   }
-  for (const tap of raid.taps) drawHit(tap);
+  for (const tap of raid.taps) drawOpening(tap);
   drawPrice();
   drawSnowballs(scene);
   for (const drawLabel of labels) drawLabel();
