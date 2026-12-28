@@ -29,7 +29,7 @@
 
 <p align="center">
   <a href="#see-it-in-action">See it</a> ·
-  <a href="#for-judges-where-to-look">For judges</a> ·
+  <a href="JUDGE.md">Judge guide</a> ·
   <a href="#architecture">Architecture</a> ·
   <a href="#evidence">Evidence</a> ·
   <a href="#setup">Setup</a> ·
@@ -152,12 +152,14 @@ Every won raid keeps a page with a ranking by profit in percent, the winning box
 
 | Question | Where to see it |
 | --- | --- |
-| Does it work? | [Live demo](https://tap-raid.vercel.app), the [two minute video](https://youtu.be/hBSmVLia09c), and one full raid of 31 transactions in [Evidence](#evidence). |
+| Does it work? | [Live demo](https://tap-raid.vercel.app), the [two minute video](https://youtu.be/hBSmVLia09c), and one full raid of 31 transactions in [Evidence](#evidence). `pnpm install && pnpm verify` checks the devnet accounts and replays three rejections by simulation, with no keys. |
 | Is Meteora at the heart of it? | The board **is** the DBC config: 16 rows are 16 curve segments, ice armour is extra liquidity, the shield is the fee scheduler, and the boss's health is the migration threshold. See [Meteora Integration](#meteora-integration). |
 | What is new? | A tap grid for a token launch, where a miss costs nothing and the crowd shares one goal. The melting fee becomes a choice in the game, not a line in the small print. |
 | Is it honest? | No mock data, no bots and no odds. Each multiple says "if the boss falls", and losses are shown as losses. See [What is real and what is not](#what-is-real-and-what-is-not). |
 | Is the code sound? | 68 web tests. One of them compares our curve with the one the Meteora SDK builds. Lint rules keep the layers apart, and CI runs on every push. |
 | Can a player understand it? | A guide inside the game and [34 pages of docs](https://tap-raid.vercel.app/docs) with real screens. Tests keep their numbers equal to the code. |
+
+The step-by-step guide, with every claim mapped to a test, a command or a transaction, is in [JUDGE.md](JUDGE.md).
 
 ---
 
@@ -280,6 +282,23 @@ The game has no price logic of its own. Each mechanic is a DBC setting:
 | Solana RPC | `DEVNET_RPC_URL` | Pools, trades, balances and sending transactions |
 | Jupiter price API | `https://lite-api.jup.ag/price/v3` | SOL price for market caps in dollars |
 | Solscan | `https://solscan.io` with `cluster=devnet` | Every transaction link in the app |
+
+---
+
+## Game Integration
+
+| Component | File | Description |
+| --- | --- | --- |
+| **Board** | [`draw-board.ts`](apps/web/src/app/raid/draw-board.ts), [`use-board-canvas.ts`](apps/web/src/app/raid/use-board-canvas.ts) | Draws rows, columns, boxes, Santa's line and the faces of buyers on a canvas |
+| **Boss** | [`draw-boss.ts`](apps/web/src/app/raid/draw-boss.ts), [`boss.tsx`](apps/web/src/app/raid/boss.tsx) | Five moods: taunting, healing, cracked, furious and defeated |
+| **Raid session** | [`live-raid-session.ts`](apps/web/src/application/live-raid-session.ts) | Reads the pool every 1.3 seconds, fires traps, watches the auto sell, explains refusals |
+| **Raid state** | [`live-raid.ts`](apps/web/src/domain/live-raid.ts) | Turns swaps into boxes, wallets, chains and the price line |
+| **Tap planner** | [`live-tap.ts`](apps/web/src/domain/live-tap.ts) | Decides if a tap is late, moved, too big or good, and which minimum it carries |
+| **Presents and sound** | [`draw-present.ts`](apps/web/src/app/raid/draw-present.ts), [`raid-sound.ts`](apps/web/src/app/raid/raid-sound.ts) | The box that opens on touch, gift tags, effects and music |
+| **Social** | [`social-desk.ts`](apps/web/src/application/social-desk.ts), [`career.ts`](apps/web/src/application/career.ts) | Ranking in a raid, titles, following, and records over many raids |
+| **Replay** | [`replay.ts`](apps/web/src/application/replay.ts), [`victory.ts`](apps/web/src/application/victory.ts) | Plays a won raid again from its trades and finds the winning boxes |
+| **Wallets** | [`browser-wallet.ts`](apps/web/src/infrastructure/browser-wallet.ts), [`wallet-standard.ts`](apps/web/src/infrastructure/wallet-standard.ts) | Quick play key in the browser, or any Wallet Standard wallet |
+| **Guide and docs** | [`tour`](apps/web/src/app/tour), [`content/docs`](apps/web/content/docs) | The guide inside the game and the player docs |
 
 ---
 
@@ -412,7 +431,19 @@ pnpm devnet config --send
 2. `config` creates the raid config on DBC and saves its address.
 3. Restart `pnpm dev:web`. Anyone can now launch a coin on your site.
 
-`pnpm devnet raid` starts a raid from the terminal, and `pnpm devnet graduate --pool <POOL>` moves a won one.
+### Commands
+
+| Command | What it does |
+| --- | --- |
+| `pnpm verify` | Read-only check of the devnet accounts and three rejections by simulation. No keys needed |
+| `pnpm dev:web` | The site on port 3000 |
+| `pnpm devnet wallet` | Creates a test wallet for the server |
+| `pnpm devnet config` | Creates the raid config on DBC |
+| `pnpm devnet raid --symbol --name --picture --opening` | Launches a coin and starts its raid |
+| `pnpm devnet graduate --pool <POOL>` | Moves a won raid to DAMM v2 |
+| `pnpm check` | Everything CI checks, except the production build |
+
+The `devnet` steps only simulate unless you add `--send`.
 
 ### Checks and Tests
 
@@ -464,12 +495,92 @@ One full raid, $ELF, on 27 December 2026. It took 3 minutes and 53 seconds, with
 
 The pool moved to DAMM v2 four seconds after the final blow.
 
-### Rules the program enforces
+### Raider against raider
 
-- **Fee**: DBC takes the fee of the current 5 second period, whoever sends the trade.
-- **Minimum output**: a swap that returns too few coins fails as a whole.
-- **Finish**: the curve ends at the migration threshold. Then it takes no more trades, and anyone may start the move to DAMM v2.
-- **Lock**: the DAMM v2 positions are permanently locked, and only their fees can be claimed.
+| Raider | What happened | Result |
+| --- | --- | --- |
+| `2vbD…vLip` | Bought early, sold into the first climb, then bought back in the dip | +102%, first place |
+| `GjMs…buyy` | Four small hits, the last one was the final blow | +93% |
+| `8n8h…xMDx` | The creator. Opening buy, strike, trap, an auto sell with a profit, then two more buys | +85% |
+
+Coins still held count at the finish price. The full ranking is on the [raid page](https://tap-raid.vercel.app/raids/4ehs3Hv7w7NJgQRt9LLTD8c5hZiUz86AiPpmEd3HfpkQ).
+
+### Rejections enforced by the program
+
+`pnpm verify` replays these against the live pools. Rejected calls fail in simulation, so they have no transaction hash:
+
+| Attempt | Answer of the DBC program |
+| --- | --- |
+| A tap that would get fewer coins than its box promised | `ExceededSlippage` (6002) |
+| A tap after the boss has fallen | `PoolIsCompleted` (6013) |
+| Moving a raid to DAMM v2 before the boss falls | `NotPermitToDoThisAction` (6022) |
+
+### Rules on chain
+
+`pnpm verify` also compares the accounts on devnet with the code:
+
+- The 16 segments and the start price of the curve are the same as in [`raid-config.ts`](apps/web/src/infrastructure/meteora/raid-config.ts).
+- The fee scheduler runs from 20% to 1% in 36 steps of 5 seconds.
+- The migration threshold is 253,150,326 lamports, which is 0.2532 SOL.
+- In the $ELF pool on DAMM v2, permanently locked liquidity equals total liquidity.
+
+---
+
+## Game layer
+
+### Traps
+
+A trap is a box, an amount and a minimum. It lives in the open page and moves no money. When the price enters its row during its column, the browser asks the server for a buy, and the server checks the box again against the chain. Boxes open two columns ahead of the price, which leaves at least 5 seconds between a tap and the first possible touch.
+
+### Minimum coins
+
+Every box promises a multiple, so every buy carries the coins behind that promise: the highest price in the row, the fee of the column and a 6% margin for small moves. If a tap is too big for its row, it buys up to the top of the row and leaves the rest in the wallet.
+
+### Auto sell
+
+One target row per raid, above for a profit or below for a limit. It sells everything when the price gets there, with 1% slippage, and tries again if the price jumps in that second.
+
+### Sealed orders
+
+The server builds each transaction and signs its bytes with an HMAC. The browser returns the seal with the player's signature. The server sends nothing if the seal, the bytes or the signature do not match, so it cannot be used to send other transactions.
+
+### Trade history
+
+Trades come from DBC's swap events in the transactions of a pool. They are decoded once, kept in a small file, and turned into the board, the ranking, the profiles and the replay. Nothing is written by hand.
+
+### Graduation
+
+After each answer the server looks for won raids and moves them to DAMM v2. It pays the cost itself and tries again every 20 seconds if devnet refuses. After 20 seconds without a move, players see a button that does the same.
+
+### Request budget
+
+The public devnet RPC allows few calls. [`rpc-budget.ts`](apps/web/src/infrastructure/meteora/rpc-budget.ts) keeps reads below that limit and leaves room for taps. With a private RPC the limits switch off.
+
+---
+
+## Launch Economics
+
+| | Value |
+| --- | --- |
+| Supply | 1 billion coins, fixed. Nobody can print more or change the name |
+| Sold on the curve | 72% of the supply, for 0.2532 SOL in the pool |
+| Moved to DAMM v2 | 28% of the supply together with the raised SOL |
+| Climb from start to finish | 10 times, in 16 equal steps of about 15% |
+| Opening buy, optional | 0.0158 SOL for 11% of the supply |
+
+**What a box shows**: `multiple = coins per SOL at the top of the row × (1 − fee) × 0.94 × finish price`. It leaves out the 2% fee of the normal pool and the effect of your own sale.
+
+**What rushing in costs**: 0.01 SOL bought and sold at once returns 0.0064 SOL in the first 5 seconds, and 0.0098 SOL after 3 minutes.
+
+**Who gets the launch fee**:
+
+| Recipient | Share |
+| --- | --- |
+| Meteora protocol | 20% |
+| Coin creator | 40% |
+| Tap Raid | 40% |
+
+**After the raid**: Tap Raid takes no migration fee, and Meteora's program keeps 0.2% of the liquidity. The locked positions belong half to the creator and half to Tap Raid. They can claim trading fees but never the liquidity.
 
 ---
 
@@ -511,6 +622,7 @@ Not built yet:
 - [x] Quick play wallet and Wallet Standard login
 - [x] Guide in the game and player docs
 - [x] 68 web tests and CI
+- [x] `pnpm verify`, a check of the devnet accounts without keys
 
 ---
 
@@ -519,13 +631,14 @@ Not built yet:
 | | |
 | --- | --- |
 | **Event** | Shipmas by Meteora |
+| **Challenge** | Challenge 5: Ship it |
 | **Built on** | Meteora Dynamic Bonding Curve and DAMM v2 |
 | **Network** | Solana devnet |
 | **Live demo** | <https://tap-raid.vercel.app> |
 | **Video** | <https://youtu.be/hBSmVLia09c> |
 | **Docs** | <https://tap-raid.vercel.app/docs> |
 | **Repository** | <https://github.com/0xpochita/tap-raid> |
-| **Evidence** | [Addresses](#on-chain-addresses-solana-devnet) · [Transactions](#evidence) |
+| **Evidence** | [Addresses](#on-chain-addresses-solana-devnet) · [Transactions](#evidence) · [Judge guide](JUDGE.md) |
 
 Tap Raid is an independent project and is not made by Meteora.
 
