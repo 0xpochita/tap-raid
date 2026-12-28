@@ -131,6 +131,17 @@ Replace it with a database adapter when raids must persist.
   open page like a trap, and a new one replaces the old one.
 - Raiders are wallets. Show a shortened address, never a guessed identity.
 
+## Docs
+
+- `/docs` explains the game to players. Pages are Markdown files in `apps/web/content/docs`; their order and
+  sections are in `src/application/docs-menu.ts`. `docs.ts` reads a small part of Markdown: headings,
+  lists, tables, notes, figures, bold, code and links. A file starts with its title and one summary paragraph.
+- Change the docs together with the rule, text or screen they describe. Tests compare titles, links, figures
+  and the number tables with the code.
+- Figures are real screens from devnet raids in `public/docs`. Clips are muted, loop, have a poster of the
+  same name and can be paused. Charts are drawn from the domain rules.
+- The docs have no site header. The logo and Play in the menu lead back to the game.
+
 ## Commits and pull requests
 
 - Never credit an AI tool: no `Co-Authored-By` trailer, "Generated with" line,
