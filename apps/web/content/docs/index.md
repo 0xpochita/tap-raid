@@ -10,6 +10,12 @@ You play by tapping boxes on a board. A box is a price and a moment in time. If 
 
 > Tap Raid runs on Solana **devnet**, a public test network. The pools, coins and trades are real transactions, but devnet SOL has no value. Nobody can win or lose real money here.
 
+## Watch the video
+
+Two minutes, from the idea to a won raid.
+
+![Tap Raid in two minutes. It plays from YouTube when you press play](https://youtu.be/hBSmVLia09c "1280x720")
+
 ## What you can do
 
 - **Join a raid.** Pick a live coin, choose an amount and [strike](/docs/strike) to buy at once.

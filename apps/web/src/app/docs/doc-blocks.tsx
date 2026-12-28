@@ -3,6 +3,7 @@ import Link from "next/link";
 import { readInline } from "@/application/docs";
 import type { Block } from "@/application/docs";
 import { DocClip } from "./doc-clip";
+import { DocVideo } from "./doc-video";
 import { FeeChart } from "./fee-chart";
 import { RowCostChart } from "./row-cost-chart";
 
@@ -105,6 +106,9 @@ function Table({ head, rows }: Of<"table">) {
 function Picture({ caption, source, width, height }: Of<"figure">) {
   const Chart = charts[source];
   if (Chart) return <Chart />;
+  if (source.startsWith("https://youtu.be/")) {
+    return <DocVideo source={source} label={caption} width={width} height={height} />;
+  }
   if (source.endsWith(".mp4")) {
     return <DocClip source={source} label={caption} width={width} height={height} />;
   }

@@ -2,7 +2,7 @@
 
 Every won raid keeps a page with its story. Open it from the home page under **Boss down**.
 
-![The result page of a raid that took 3 minutes and 53 seconds](/docs/result.webp "1360x714")
+![The result page of a raid that took 3 minutes and 53 seconds](/docs/result.webp "1360x752")
 
 ## The numbers at the top
 
@@ -16,7 +16,7 @@ Every won raid keeps a page with its story. Open it from the home page under **B
 
 Four moments that made the raid. Tap one to watch it happen.
 
-![First Blood, busiest box, top raider and final blow](/docs/winning-boxes.webp "1360x408")
+![First Blood, busiest box, top raider and final blow](/docs/winning-boxes.webp "1360x405")
 
 ## Replay
 

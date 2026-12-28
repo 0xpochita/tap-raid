@@ -8,6 +8,7 @@ import { ROWS, feeAt, isArmoured, miniCurve } from "../domain/curve.ts";
 import { readDoc, readDocSections, readMarkdown } from "./doc-files.ts";
 
 const CHARTS = ["chart:fee", "chart:rows"];
+const VIDEO_SITE = "https://youtu.be/";
 const OTHER_PAGES = ["/", "/raiders", "/launch", "/profile"];
 const SECONDS_PER_COLUMN = 5;
 
@@ -60,8 +61,10 @@ test("every figure exists and every heading has its own anchor", () => {
   for (const { slug, doc } of docs) {
     for (const block of doc.blocks) {
       if (block.kind !== "figure" || CHARTS.includes(block.source)) continue;
-      assert.ok(existsSync(`public${block.source}`), `${slug} shows ${block.source}`);
-      const poster = block.source.replace(".mp4", ".webp");
+      const isVideo = block.source.startsWith(VIDEO_SITE);
+      const file = isVideo ? `/docs/${block.source.replace(VIDEO_SITE, "")}.webp` : block.source;
+      assert.ok(existsSync(`public${file}`), `${slug} shows ${file}`);
+      const poster = file.replace(".mp4", ".webp");
       assert.ok(existsSync(`public${poster}`), `${slug} has a poster for ${block.source}`);
       assert.ok(block.width > 0 && block.height > 0, `${slug} sizes ${block.source}`);
     }

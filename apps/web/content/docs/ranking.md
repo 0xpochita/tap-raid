@@ -2,7 +2,7 @@
 
 Raiders are ranked by profit in percent. Skill counts, the size of the wallet does not.
 
-![The ranking of a won raid](/docs/ranking.webp "1360x571")
+![The ranking of a won raid](/docs/ranking.webp "1360x572")
 
 ## How profit is counted
 

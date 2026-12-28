@@ -27,7 +27,7 @@ Clear the site data in your browser to delete all of it. That also deletes your 
 
 Solana is a public ledger. Your address, your trades and your coins can be looked up by anyone, like those of every other wallet. In the game we show your short address, your hits and your profit in percent, but no amounts.
 
-We do not ask for your name, email or phone number. Like any website, our host receives the requests your browser sends.
+We do not ask for your name, email or phone number. Like any website, our host receives the requests your browser sends. The video in these docs loads from YouTube, and only after you press play.
 
 ## Before you play for real one day
 
