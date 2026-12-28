@@ -9,6 +9,7 @@ const pages = [
   { name: "Raids", path: "/" },
   { name: "Raiders", path: "/raiders" },
   { name: "How it works", path: "/how-it-works" },
+  { name: "Docs", path: "/docs" },
 ] as const;
 
 export type PageName = (typeof pages)[number]["name"] | "Launch coin" | "Profile";
@@ -19,7 +20,7 @@ function PageLinks({ current }: { current?: PageName }) {
       key={name}
       href={path}
       aria-current={name === current ? "page" : undefined}
-      className="grid h-10 place-items-center rounded-full px-2.5 text-sm font-semibold whitespace-nowrap text-muted hover:text-ink aria-[current=page]:bg-snow aria-[current=page]:text-ink sm:px-3.5"
+      className="grid h-10 place-items-center rounded-full px-2 text-sm font-semibold whitespace-nowrap text-muted hover:text-ink aria-[current=page]:bg-snow aria-[current=page]:text-ink sm:px-3.5"
     >
       {name}
     </Link>
@@ -34,7 +35,9 @@ function LaunchLink({ current }: { current?: PageName }) {
       className="relative grid h-10 place-items-center rounded-full bg-red px-3.5 text-sm font-semibold whitespace-nowrap text-panel lg:h-11 lg:px-5"
     >
       <SnowCap size="button" />
-      Launch coin
+      <span>
+        Launch<span className="max-sm:hidden"> coin</span>
+      </span>
     </Link>
   );
 }
