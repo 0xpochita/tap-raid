@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { after, connection } from "next/server";
 import { Suspense } from "react";
 import { PublicKey } from "@solana/web3.js";
-import { describeCoin, readRaid } from "@/application/read-raid";
+import { describeCoin, hasUnreadTrades, readRaid } from "@/application/read-raid";
 import { describeVictory } from "@/application/victory";
 import { UnknownRaidError } from "@/infrastructure/meteora/devnet-raids";
 import { devnetRaids } from "@/infrastructure/meteora/devnet-settings";
@@ -58,11 +58,11 @@ async function Raid({ params }: Pick<PageProps<"/raids/[pool]">, "params">) {
   if (!victory) return <LiveGame key={pool} state={state} />;
   return (
     <PageFrame current="Raids">
-      {!state.normalPool && <RefreshEvery seconds={MOVING_SECONDS} />}
+      {(!state.normalPool || hasUnreadTrades(state)) && <RefreshEvery seconds={MOVING_SECONDS} />}
       <VictoryBanner coin={describeCoin(state)} victory={victory} />
       <WonCoin state={state} />
       <ArenaRanking ranking={victory.ranking} />
-      <ReplayResult state={state} victory={victory} />
+      <ReplayResult key={state.swaps.length} state={state} victory={victory} />
     </PageFrame>
   );
 }

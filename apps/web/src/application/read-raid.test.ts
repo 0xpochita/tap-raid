@@ -4,7 +4,7 @@ import { miniBoss } from "../domain/curve.ts";
 import type { Swap } from "../domain/live-raid.ts";
 import { describeCareers } from "./career.ts";
 import type { LiveRaidState } from "./live-raid.ts";
-import { describeCoin, readRaid } from "./read-raid.ts";
+import { describeCoin, hasUnreadTrades, readRaid } from "./read-raid.ts";
 import { RaidReplay } from "./replay.ts";
 import { describeVictory } from "./victory.ts";
 
@@ -99,4 +99,10 @@ test("seeking a replay shows only what had happened by then", () => {
   assert.equal(replay.raid.taps.length, 11);
   replay.seek(0);
   assert.equal(replay.raid.taps.length, 1);
+});
+
+test("a won raid has unread trades until its last one is read", () => {
+  assert.equal(hasUnreadTrades(won), false);
+  assert.equal(hasUnreadTrades({ ...won, swaps: swaps.slice(0, -2) }), true);
+  assert.equal(hasUnreadTrades({ ...won, swaps: [] }), true);
 });

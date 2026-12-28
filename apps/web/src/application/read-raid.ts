@@ -8,6 +8,9 @@ export const NOBODY = "";
 export const curveFor = ({ target }: Pick<LiveRaidState, "target">) =>
   createCurve({ ...miniBoss, target });
 
+export const hasUnreadTrades = ({ raised, swaps }: LiveRaidState) =>
+  (swaps.at(-1)?.raised ?? 0) < raised;
+
 export function readRaid(state: LiveRaidState) {
   const raid = new LiveRaid(curveFor(state), NOBODY);
   raid.sync((state.finishedAt ?? state.now) - state.startedAt);
