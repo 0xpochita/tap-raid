@@ -8,6 +8,7 @@ Monorepo: Next.js web app (pnpm workspace) and Rust HTTP API (Cargo workspace).
 - `pnpm dev:web`: the web app alone, which is all the site needs
 - `pnpm check`: everything CI checks except the production web build
 - `pnpm build`: production builds
+- `pnpm verify`: compares the devnet accounts with the code, without keys. It signs and sends nothing
 - `pnpm devnet`: launch steps for devnet raids. They only simulate unless `--send` is given
 
 ## Architecture
