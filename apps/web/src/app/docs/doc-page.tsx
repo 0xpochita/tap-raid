@@ -38,14 +38,14 @@ export function DocPage({ slug }: { slug: string }) {
 
   return (
     <div className="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_13rem] xl:gap-8 2xl:grid-cols-[minmax(0,1fr)_15rem] 2xl:gap-10">
-      <main className="min-w-0">
-        <article className="relative rounded-2xl border border-line bg-panel px-5 pt-10 pb-8 sm:px-10 sm:pt-12 sm:pb-10 2xl:px-20 2xl:pt-14 2xl:text-[17px]">
+      <main className="mx-auto w-full max-w-[58rem] min-w-0">
+        <article className="relative rounded-2xl border border-line bg-panel px-5 pt-10 pb-8 sm:px-10 sm:pt-12 sm:pb-10 2xl:px-20 2xl:pt-14">
           <SnowCap />
           <p className="text-sm text-muted">{place.section}</p>
           <h1 className="mt-1 text-4xl leading-none font-normal tracking-tight text-balance sm:text-5xl">
             {doc.title}
           </h1>
-          <p className="mt-3 text-lg text-pretty text-muted 2xl:mt-4 2xl:text-xl">{doc.summary}</p>
+          <p className="mt-3 text-lg text-pretty text-muted">{doc.summary}</p>
           <DocBlocks blocks={doc.blocks} />
           <div className="mt-10 border-t border-line pt-4 xl:hidden">
             <PageTools slug={slug} />

@@ -145,7 +145,8 @@ Replace it with a database adapter when raids must persist.
   same name and can be paused. Charts are drawn from the domain rules.
 - The docs have no site header. The logo and Play in the menu lead back to the game.
 - On wide screens the docs use the full width: the menu and the page contents stand on the page without
-  a box, and only the article is a white card. Figures are about 1760 px wide so they stay sharp in it.
+  a box, and only the article is a white card. Its text column is at most 768 px wide, so lines stay short.
+  Figures are about 1760 px wide so they stay sharp in it.
 
 ## Commits and pull requests
 
