@@ -4,7 +4,7 @@ import { useState } from "react";
 import { loadMarkdown, markdownPath } from "@/infrastructure/http-docs";
 import { CopyMark, PageMark } from "./icons";
 
-const tool = "flex items-center gap-2 py-1 text-sm text-muted hover:text-red";
+const tool = "flex items-center gap-2 py-1 text-sm text-muted hover:text-red 2xl:text-[15px]";
 
 const labels = { ready: "Copy as Markdown", copied: "Copied", failed: "Not copied. Try again" };
 

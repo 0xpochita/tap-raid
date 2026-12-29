@@ -37,15 +37,15 @@ export function DocPage({ slug }: { slug: string }) {
   const headings = doc.blocks.filter((block) => block.kind === "heading");
 
   return (
-    <div className="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_13rem]">
+    <div className="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_13rem] xl:gap-8 2xl:grid-cols-[minmax(0,1fr)_15rem] 2xl:gap-10">
       <main className="min-w-0">
-        <article className="relative rounded-2xl border border-line bg-panel px-5 pt-10 pb-8 sm:px-10 sm:pt-12 sm:pb-10">
+        <article className="relative rounded-2xl border border-line bg-panel px-5 pt-10 pb-8 sm:px-10 sm:pt-12 sm:pb-10 2xl:px-20 2xl:pt-14 2xl:text-[17px]">
           <SnowCap />
           <p className="text-sm text-muted">{place.section}</p>
           <h1 className="mt-1 text-4xl leading-none font-normal tracking-tight text-balance sm:text-5xl">
             {doc.title}
           </h1>
-          <p className="mt-3 text-lg text-pretty text-muted">{doc.summary}</p>
+          <p className="mt-3 text-lg text-pretty text-muted 2xl:mt-4 2xl:text-xl">{doc.summary}</p>
           <DocBlocks blocks={doc.blocks} />
           <div className="mt-10 border-t border-line pt-4 xl:hidden">
             <PageTools slug={slug} />
@@ -56,7 +56,7 @@ export function DocPage({ slug }: { slug: string }) {
           <Neighbour label="Next" page={place.next} />
         </nav>
       </main>
-      <aside className="sticky top-4 flex max-h-[calc(100dvh-2rem)] flex-col gap-4 overflow-y-auto rounded-2xl border border-line bg-panel p-4 max-xl:hidden">
+      <aside className="sticky top-0 flex max-h-dvh flex-col gap-4 overflow-y-auto py-5 max-xl:hidden">
         {headings.length > 0 && <OnThisPage key={slug} headings={headings} />}
         <PageTools key={`${slug}-tools`} slug={slug} />
       </aside>

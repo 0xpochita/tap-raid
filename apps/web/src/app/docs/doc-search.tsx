@@ -132,11 +132,11 @@ export function DocSearch() {
     <>
       <button
         onClick={() => setIsOpen(true)}
-        className="flex h-11 w-full shrink-0 items-center gap-2.5 rounded-xl border border-line bg-snow px-3 text-sm text-muted hover:border-red"
+        className="flex h-11 w-full shrink-0 items-center gap-2.5 rounded-xl border border-line bg-snow px-3 text-sm text-muted hover:border-red lg:bg-panel"
       >
         <SearchMark className="size-4" />
         Search docs
-        <kbd className="ml-auto rounded-md border border-line bg-panel px-1.5 py-0.5 font-sans text-xs max-lg:hidden">
+        <kbd className="ml-auto rounded-md border border-line bg-snow px-1.5 py-0.5 font-sans text-xs max-lg:hidden">
           {hasCommandKey ? "⌘ K" : "Ctrl K"}
         </kbd>
       </button>

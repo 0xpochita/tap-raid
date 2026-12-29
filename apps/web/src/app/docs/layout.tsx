@@ -28,8 +28,8 @@ export default function DocsLayout({ children }: LayoutProps<"/docs">) {
     <>
       <Snowfall />
       <ChristmasLights />
-      <div className="mx-auto grid w-full max-w-7xl items-start gap-4 px-4 pt-5 pb-14 sm:px-6 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-6">
-        <aside className="rounded-2xl border border-line bg-panel p-3 lg:sticky lg:top-4 lg:flex lg:max-h-[calc(100dvh-2rem)] lg:flex-col">
+      <div className="mx-auto grid w-full max-w-[112rem] items-start gap-4 px-4 pt-5 pb-14 sm:px-6 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-8 xl:px-8 2xl:grid-cols-[18rem_minmax(0,1fr)] 2xl:gap-10">
+        <aside className="rounded-2xl border border-line bg-panel p-3 lg:sticky lg:top-0 lg:flex lg:max-h-dvh lg:flex-col lg:rounded-none lg:border-0 lg:bg-transparent lg:px-0 lg:py-4">
           <WayBack />
           <DocSearch />
           <DocMenu />

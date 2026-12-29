@@ -9,7 +9,7 @@ import { Chevron } from "./icons";
 function MenuSections({ path }: { path: string }) {
   return docMenu.map(({ title, pages }) => (
     <details key={title} open className="group/section">
-      <summary className="flex h-9 cursor-pointer list-none items-center justify-between rounded-lg px-2.5 text-sm font-semibold hover:bg-snow [&::-webkit-details-marker]:hidden">
+      <summary className="flex h-9 cursor-pointer list-none items-center justify-between rounded-lg px-2.5 text-sm font-semibold hover:bg-snow lg:hover:bg-panel 2xl:h-10 2xl:text-[15px] [&::-webkit-details-marker]:hidden">
         {title}
         <Chevron className="size-4 text-muted group-open/section:rotate-180" />
       </summary>
@@ -21,7 +21,7 @@ function MenuSections({ path }: { path: string }) {
               <Link
                 href={href}
                 aria-current={href === path ? "page" : undefined}
-                className="block rounded-lg px-2.5 py-1.5 text-sm text-muted hover:text-ink aria-[current=page]:bg-red aria-[current=page]:font-semibold aria-[current=page]:text-panel"
+                className="block rounded-lg px-2.5 py-1.5 text-sm text-muted hover:text-ink 2xl:py-2 2xl:text-[15px] aria-[current=page]:bg-red aria-[current=page]:font-semibold aria-[current=page]:text-panel"
               >
                 {page.title}
               </Link>

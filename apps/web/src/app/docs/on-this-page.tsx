@@ -29,8 +29,8 @@ export function OnThisPage({ headings }: { headings: PageHeading[] }) {
 
   return (
     <nav aria-label="On this page">
-      <p className="mb-2 text-sm font-semibold">On this page</p>
-      <ul className="border-l-2 border-line text-sm">
+      <p className="mb-2 text-sm font-semibold 2xl:text-[15px]">On this page</p>
+      <ul className="border-l-2 border-line text-sm 2xl:text-[15px]">
         {headings.map(({ id, text, level }) => (
           <li key={id}>
             <a
