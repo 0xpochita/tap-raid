@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { describeCareers } from "@/application/career";
 import { exploreOn } from "@/infrastructure/explorer";
 import { loadRaids } from "../../load-raids";
-import { DevnetDown } from "../../market/devnet-notes";
+import { DevnetDown } from "../../market/devnet-down";
 import { PageFrame } from "../../market/page-shell";
 import { RaiderSkeleton } from "../../skeleton";
 import { RaidRecords, RecordBanner, RowChart } from "../record-parts";

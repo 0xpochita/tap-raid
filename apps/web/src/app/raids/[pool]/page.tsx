@@ -7,7 +7,8 @@ import { describeCoin, hasUnreadTrades, readRaid } from "@/application/read-raid
 import { describeVictory } from "@/application/victory";
 import { UnknownRaidError } from "@/infrastructure/meteora/devnet-raids";
 import { devnetRaids } from "@/infrastructure/meteora/devnet-settings";
-import { DevnetDown, RefreshEvery } from "../../market/devnet-notes";
+import { DevnetDown } from "../../market/devnet-down";
+import { RefreshEvery } from "../../market/devnet-notes";
 import { PageFrame } from "../../market/page-shell";
 import { ArenaRanking } from "../../result/arena-ranking";
 import { ReplayResult } from "../../result/replay-result";

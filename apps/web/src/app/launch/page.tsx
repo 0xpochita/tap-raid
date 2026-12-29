@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { isDevnetOpen } from "@/infrastructure/meteora/devnet-settings";
+import { ComingSoon } from "../market/coming-soon";
 import { PageShell } from "../market/page-shell";
 import { LaunchForm } from "./launch-form";
 
@@ -11,7 +13,7 @@ export default function LaunchPage() {
       title="Launch your own boss fight"
       intro="Name a coin and pick its face. It gets a real Meteora pool on Solana devnet, and its raid starts at once."
     >
-      <LaunchForm />
+      {isDevnetOpen() ? <LaunchForm /> : <ComingSoon network="Devnet" />}
     </PageShell>
   );
 }

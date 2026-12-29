@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { describeCareers } from "@/application/career";
 import { loadRaids } from "../load-raids";
-import { DevnetDown } from "../market/devnet-notes";
+import { DevnetDown } from "../market/devnet-down";
 import { PageShell } from "../market/page-shell";
 import { RaidersSkeleton } from "../skeleton";
 import { RaiderCard } from "./raider-card";

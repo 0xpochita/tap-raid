@@ -6,6 +6,10 @@ Find what you see, then follow the steps.
 
 The site cannot reach Solana devnet. The page tries again on its own every few seconds. If it lasts longer than a few minutes, devnet itself may be down.
 
+## The page says "Devnet is coming soon"
+
+The game is not open on this site yet, so you cannot launch a coin or join a raid. Everything in these docs already describes how it works. [What is Tap Raid?](/docs) has a video of a real raid.
+
 ## I cannot get test SOL
 
 - **"You still have SOL."** Gifts are for wallets with less than 0.02 SOL. Choose a smaller amount.

@@ -97,6 +97,8 @@ Replace it with a database adapter when raids must persist.
 
 - Every page shows real devnet data and says DEVNET. Never add mock coins, bots or made-up numbers.
   When devnet does not answer, say so. Mainnet stays closed until the owner opens it.
+- Without the three `DEVNET_` settings the site says that devnet is coming soon and points to the docs.
+  Some pages read them while building, so deploy again after changing them.
 - Only `src/infrastructure/meteora` and the devnet scripts import Solana or Meteora packages.
 - The server never holds a player's key. It builds a transaction, seals it, and sends it only when
   the seal and the player's signature match.

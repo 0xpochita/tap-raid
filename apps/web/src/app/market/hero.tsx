@@ -38,7 +38,39 @@ export function HeroStats({ coins }: { coins: Coin[] }) {
   );
 }
 
-export function Hero({ children }: { children: ReactNode }) {
+const mainButton =
+  "relative rounded-full bg-panel px-7 py-3.5 text-lg font-semibold text-red hover:bg-snow";
+
+function PlayButtons() {
+  return (
+    <>
+      <Link href="/launch" data-tour="launch" className={mainButton}>
+        <SnowCap size="wide" />
+        Launch coin
+      </Link>
+      <HomeTour />
+    </>
+  );
+}
+
+function ReadButtons() {
+  return (
+    <>
+      <Link href="/docs" className={mainButton}>
+        <SnowCap size="wide" />
+        Read the docs
+      </Link>
+      <Link
+        href="/how-it-works"
+        className="rounded-full bg-[url(/candy-stripe.svg)] p-[3px] text-lg font-semibold text-ink"
+      >
+        <span className="block rounded-full bg-panel px-6 py-2.5 hover:text-red">How it works</span>
+      </Link>
+    </>
+  );
+}
+
+export function Hero({ isOpen, children }: { isOpen: boolean; children: ReactNode }) {
   return (
     <section className="relative">
       <div className="relative overflow-hidden rounded-3xl bg-red text-panel xl:min-h-80">
@@ -74,15 +106,7 @@ export function Hero({ children }: { children: ReactNode }) {
           </p>
           {children}
           <div className="flex flex-wrap items-center gap-3">
-            <Link
-              href="/launch"
-              data-tour="launch"
-              className="relative rounded-full bg-panel px-7 py-3.5 text-lg font-semibold text-red hover:bg-snow"
-            >
-              <SnowCap size="wide" />
-              Launch coin
-            </Link>
-            <HomeTour />
+            {isOpen ? <PlayButtons /> : <ReadButtons />}
           </div>
           <span className="inline-flex rounded-full bg-panel px-3.5 py-1.5">
             <MeteoraCredit />

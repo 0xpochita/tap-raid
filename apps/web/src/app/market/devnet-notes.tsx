@@ -15,9 +15,3 @@ export function RefreshEvery({ seconds }: { seconds: number }) {
   }, [router, seconds]);
   return null;
 }
-
-const note = "rounded-2xl border border-line bg-panel p-6 text-muted";
-
-export const DevnetDown = () => (
-  <p className={note}>Devnet is not answering right now. This page tries again on its own.</p>
-);

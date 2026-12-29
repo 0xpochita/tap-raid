@@ -4,11 +4,13 @@ import { leadingRaid } from "@/application/coins";
 import { formatMarketCap } from "@/application/format-money";
 import { describeCoin } from "@/application/read-raid";
 import type { Coin } from "@/domain/coin";
+import { isDevnetOpen } from "@/infrastructure/meteora/devnet-settings";
 import { loadRaids } from "./load-raids";
 import { CoinExplorer } from "./market/coin-explorer";
 import { CoinLogo } from "./market/coin-logo";
 import { BossHealth, Stat } from "./market/coin-stats";
-import { DevnetDown, RefreshEvery } from "./market/devnet-notes";
+import { DevnetDown } from "./market/devnet-down";
+import { RefreshEvery } from "./market/devnet-notes";
 import { ChristmasLights } from "./market/festive";
 import { raidPath } from "./market/format";
 import { Hero, HeroStats } from "./market/hero";
@@ -86,12 +88,12 @@ export default function Home() {
       <ChristmasLights />
       <RefreshEvery seconds={REFRESH_SECONDS} />
       <main className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-4 pt-5 pb-12 tabular-nums sm:px-6">
-        <Hero>
+        <Hero isOpen={isDevnetOpen()}>
           <Suspense fallback={<HeroStatsSkeleton />}>
             <LiveHeroStats />
           </Suspense>
         </Hero>
-        <NetworkTabs>
+        <NetworkTabs isDevnetOpen={isDevnetOpen()}>
           <Suspense fallback={<CoinsSkeleton />}>
             <LiveCoins />
           </Suspense>
