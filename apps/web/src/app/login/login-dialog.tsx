@@ -100,7 +100,7 @@ function LoginChoices({ options, onDone }: LoginChoicesProps) {
 }
 
 function LoggedIn({ account, onDone }: { account: Account; onDone: () => void }) {
-  const [balance, setBalance] = useState<number | null>(null);
+  const [balance, setBalance] = useState<number | "unknown" | null>(null);
   const [isCopied, setIsCopied] = useState(false);
 
   useEffect(() => {
@@ -109,7 +109,10 @@ function LoggedIn({ account, onDone }: { account: Account; onDone: () => void })
       (found) => {
         if (isCurrent) setBalance(found);
       },
-      (error: unknown) => console.warn("The devnet balance is not readable", error),
+      (error: unknown) => {
+        console.warn("The devnet balance is not readable", error);
+        if (isCurrent) setBalance("unknown");
+      },
     );
     return () => {
       isCurrent = false;
@@ -129,7 +132,9 @@ function LoggedIn({ account, onDone }: { account: Account; onDone: () => void })
         <span className="text-sm text-muted">Devnet balance</span>
         <span className="flex items-center gap-2 font-semibold">
           <CurrencyMark currency="SOL" size={20} />
-          {balance === null ? <Bone className="h-4 w-20" /> : formatMoney(balance, "SOL")}
+          {balance === null && <Bone className="h-4 w-20" />}
+          {balance === "unknown" && "Not available"}
+          {typeof balance === "number" && formatMoney(balance, "SOL")}
         </span>
       </p>
       <div className="flex gap-2">
