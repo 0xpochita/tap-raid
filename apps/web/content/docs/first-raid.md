@@ -8,7 +8,7 @@ You need a wallet with some test SOL. If you do not have that yet, start with [G
 
 The home page shows the raid that is closest to the finish at the top, then all other coins. Press **Join raid**.
 
-![The home page. Every coin on it is a real Meteora pool on Solana devnet](/docs/home.webp "1360x648")
+![The home page. Every coin on it is a real Meteora pool on Solana devnet](/docs/home.webp "1760x839")
 
 No raid is running? [Launch a coin](/docs/launch) and be the first raider.
 
@@ -16,7 +16,7 @@ No raid is running? [Launch a coin](/docs/launch) and be the first raider.
 
 Santa is the price right now. Higher on the board means a higher price. The red line behind him is where the price has been. The boxes ahead of him are prices and times you can still catch.
 
-![Santa on the left, a trap in front of him, and open boxes to the right](/docs/board.webp "1360x748")
+![Santa on the left, a trap in front of him, and open boxes to the right](/docs/board.webp "1760x968")
 
 ## 3. Choose your amount
 
@@ -26,7 +26,7 @@ The button left of **Strike** is how much SOL each tap spends. It starts at 0.00
 
 Press **Strike**. You buy at the price of this moment and throw a snowball at Krampus. A few seconds later the board says **Hit! Confirmed on devnet**. Press **View** to see the transaction on Solscan.
 
-![A confirmed strike. The gift tag shows how many coins you got](/docs/strike.webp "1360x765")
+![A confirmed strike. The gift tag shows how many coins you got](/docs/strike.webp "1440x810")
 
 ## 5. Set a trap
 

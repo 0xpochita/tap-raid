@@ -2,7 +2,7 @@
 
 Raiders are ranked by profit in percent. Skill counts, the size of the wallet does not.
 
-![The ranking of a won raid](/docs/ranking.webp "1360x572")
+![The ranking of a won raid](/docs/ranking.webp "1760x740")
 
 ## How profit is counted
 
@@ -19,7 +19,7 @@ Two raiders with the same profit are ordered by their number of hits.
 - **After a raid:** the arena ranking on the result page shows the best five.
 - **Over many raids:** the [Raiders](/raiders) page ranks every wallet from the latest 24 raids.
 
-![The Raiders page](/docs/raiders.webp "1360x762")
+![The Raiders page](/docs/raiders.webp "1760x986")
 
 ## Titles
 

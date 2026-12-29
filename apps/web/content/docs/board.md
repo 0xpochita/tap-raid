@@ -2,7 +2,7 @@
 
 Rows are the price, columns are time, and Santa is right now.
 
-![The board during a raid](/docs/board.webp "1360x748")
+![The board during a raid](/docs/board.webp "1760x968")
 
 ## Santa and his line
 
@@ -28,7 +28,7 @@ Point at a box to see the same thing in SOL and in coins.
 
 A round picture on the line is a raider who bought there. Tap a past box to see who bought in it. When somebody sells, their face shows up next to Santa with the number of rows he drops.
 
-![A raider sold, and Santa dropped 4 rows](/docs/rival.webp "1360x765")
+![A raider sold, and Santa dropped 4 rows](/docs/rival.webp "1440x810")
 
 ## The snow at the bottom
 

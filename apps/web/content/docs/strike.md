@@ -11,7 +11,7 @@ Strike buys the coin at the price of this moment, with the amount you chose.
 
 The button also shows the current multiple, for example `4.2x if the boss falls`.
 
-![A strike lands and the price moves up](/docs/strike.webp "1360x765")
+![A strike lands and the price moves up](/docs/strike.webp "1440x810")
 
 ## What you pay
 

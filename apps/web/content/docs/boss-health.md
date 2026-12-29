@@ -20,7 +20,7 @@ Santa can be in row 10 of 16 while the boss still has 68% health. The rows near 
 - **Cracked.** The crowd just broke through an ice row.
 - **Furious.** Santa has reached the last three rows. Krampus comes out and waits at the finish line.
 
-![Krampus at the finish line](/docs/furious.webp "1360x765")
+![Krampus at the finish line](/docs/furious.webp "1440x810")
 
 ## Chains
 

@@ -2,7 +2,7 @@
 
 Name it, pick a face, and Krampus comes for it at once.
 
-![The launch form](/docs/launch-form.webp "1360x765")
+![The launch form](/docs/launch-form.webp "1760x990")
 
 ## Fill in the form
 

@@ -17,7 +17,7 @@ Press the button. It sells everything you hold in this raid. If the price moves 
 
 Your sale pulls Santa down and heals Krampus. Everybody sees your face next to Santa and how many rows he dropped. Nobody sees the amount.
 
-![Other raiders see a sale like this](/docs/rival.webp "1360x765")
+![Other raiders see a sale like this](/docs/rival.webp "1440x810")
 
 ## Why your first number is a loss
 

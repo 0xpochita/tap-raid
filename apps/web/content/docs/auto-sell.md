@@ -8,11 +8,11 @@ Pick a row, and all your coins are sold when Santa gets there.
 2. Every row now shows the result in percent if you sold there.
 3. Tap the row you want.
 
-![Choosing a row. Each row shows your result if you sold there](/docs/aim.webp "1360x765")
+![Choosing a row. Each row shows your result if you sold there](/docs/aim.webp "1600x900")
 
 A dashed line marks your row, and the button shows the expected result.
 
-![An auto sell waiting in row 7](/docs/auto-sell.webp "1360x766")
+![An auto sell waiting in row 7](/docs/auto-sell.webp "1680x946")
 
 ## Above or below
 
@@ -25,7 +25,7 @@ You can have one auto sell at a time. A new one replaces the old one.
 
 Your browser sends the sale at once, and the board says **Sold at your target**. If the price jumps in that second, it tries again on its own.
 
-![The auto sell went through with a profit](/docs/profit.webp "1360x765")
+![The auto sell went through with a profit](/docs/profit.webp "1440x810")
 
 ## Good to know
 

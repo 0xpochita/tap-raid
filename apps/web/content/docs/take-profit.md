@@ -13,7 +13,7 @@ The boss may not fall today. Selling into a climb gives you a sure result, while
 3. Tap a row that you would be happy with, for example the first one that shows more than +20%.
 4. Keep the page open. When Santa gets there, everything is sold.
 
-![Every row shows your result before you choose](/docs/aim.webp "1360x765")
+![Every row shows your result before you choose](/docs/aim.webp "1600x900")
 
 ## Sell just before the ice
 

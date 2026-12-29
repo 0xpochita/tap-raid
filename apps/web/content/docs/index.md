@@ -6,7 +6,7 @@ Krampus stole the presents and hides them behind a new coin. The coin starts che
 
 You play by tapping boxes on a board. A box is a price and a moment in time. If the price enters your box, you buy the coin there.
 
-![A real raid on devnet, from the first tap to the end of the boss](/docs/play.mp4 "1280x800")
+![A real raid on devnet, from the first tap to the end of the boss](/docs/play.mp4 "1792x1120")
 
 > Tap Raid runs on Solana **devnet**, a public test network. The pools, coins and trades are real transactions, but devnet SOL has no value. Nobody can win or lose real money here.
 

@@ -19,7 +19,7 @@ Join a raid and press the big red button. While you cannot pay for a tap, it say
 
 You can ask again when you have less than 0.02 SOL.
 
-![Test SOL has arrived, and the red button now says Strike](/docs/funds.webp "1360x249")
+![Test SOL has arrived, and the red button now says Strike](/docs/funds.webp "1640x300")
 
 ## 3. Take the guide
 
