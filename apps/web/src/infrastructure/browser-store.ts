@@ -4,6 +4,7 @@ export function createBrowserStore<Value>(
   key: string,
   empty: Value,
   parse: (saved: unknown) => Value,
+  storage: () => Storage = () => localStorage,
 ): Store<Value> {
   const listeners = new Set<() => void>();
   let text: string | null = null;
@@ -28,7 +29,7 @@ export function createBrowserStore<Value>(
   function refresh() {
     if (isStorageBlocked || typeof window === "undefined") return;
     try {
-      const latest = localStorage.getItem(key);
+      const latest = storage().getItem(key);
       if (latest === text) return;
       text = latest;
       value = parseText(latest);
@@ -46,7 +47,7 @@ export function createBrowserStore<Value>(
       value = next;
       text = JSON.stringify(next);
       try {
-        if (!isStorageBlocked) localStorage.setItem(key, text);
+        if (!isStorageBlocked) storage().setItem(key, text);
       } catch (error) {
         blockStorage(error);
       }

@@ -21,6 +21,7 @@ Coins, raids and records of one network never show up on the other.
 
 > Every tap on mainnet spends real SOL, and you can lose all of it. The game is not audited.
 
+- A notice opens each time you come to mainnet in a new tab. **Beta: read this first** on the home page opens it again.
 - Before you log in on mainnet, you confirm that you know the risk.
 - Start with the smallest tap, 0.001 SOL. One tap can never spend more than 0.05 SOL.
 - Use a separate wallet with a small balance.

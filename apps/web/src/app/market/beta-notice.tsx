@@ -4,10 +4,11 @@ import { AnimatePresence } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { solStakes } from "@/domain/money";
+import { betaStore } from "@/infrastructure/beta-store";
 import { Dialog } from "../dialog";
 import { SnowCap } from "../snow/snow-cap";
-import { useTour } from "../tour/use-tour";
 import { pathsOn } from "./format";
+import { useBetaRead } from "./use-beta";
 
 const SHIPMAS = "https://meteco.xyz/shipmas";
 
@@ -36,7 +37,8 @@ const warnings = [
 ];
 
 export function BetaNotice() {
-  const { isOpen, close } = useTour("beta");
+  const isOpen = !useBetaRead();
+  const close = () => betaStore.write(true);
   return (
     <AnimatePresence>
       {isOpen && (
