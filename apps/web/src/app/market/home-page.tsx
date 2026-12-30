@@ -16,6 +16,7 @@ import { CoinLogo } from "./coin-logo";
 import { BossHealth, Stat } from "./coin-stats";
 import { NetworkDown } from "./network-down";
 import { RefreshEvery } from "./refresh-every";
+import { BetaButton } from "./beta-button";
 import { BetaNotice } from "./beta-notice";
 import { ChristmasLights } from "./festive";
 import { pathsOn } from "./format";
@@ -60,9 +61,10 @@ async function LiveCoins({ network }: OnNetwork) {
   if (raids.length === 0) {
     return (
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line bg-panel p-6">
-        <div>
+        <div className="flex flex-col">
           <h2 className="text-2xl font-normal tracking-tight">No raid is running</h2>
-          <p className="text-muted">Launch a coin and Krampus comes for it at once.</p>
+          <p className="mb-3 text-muted">Launch a coin and Krampus comes for it at once.</p>
+          {network === "mainnet" && <BetaButton />}
         </div>
         <Link
           href={pathsOn(network).launch}
@@ -77,6 +79,7 @@ async function LiveCoins({ network }: OnNetwork) {
   const leader = leadingRaid(coins);
   return (
     <>
+      {network === "mainnet" && <BetaButton />}
       {leader && <LeadingRaid coin={leader} network={network} />}
       <CoinExplorer coins={coins} />
     </>

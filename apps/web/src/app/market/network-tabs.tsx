@@ -2,7 +2,6 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { networks } from "@/domain/network";
 import type { NetworkName } from "@/domain/network";
-import { BetaButton } from "./beta-button";
 import { pathsOn } from "./format";
 
 const tabs: Record<NetworkName, { label: string; money: string }> = {
@@ -33,7 +32,6 @@ export function NetworkTabs({ network, isOpen, children }: NetworkTabsProps) {
           ))}
         </nav>
         {isOpen && <p className="text-muted">{tabs[network].money}</p>}
-        {isOpen && network === "mainnet" && <BetaButton />}
       </div>
       {children}
     </section>

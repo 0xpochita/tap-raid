@@ -103,7 +103,7 @@ Replace it with a database adapter when raids must persist.
 - A network without its settings says that it is coming soon and points to the docs.
   Some pages read them while building, so deploy again after changing them.
 - Get the network from `useNetwork` or the route, and paths from `pathsOn`. Never assume one.
-- Mainnet is a beta. A notice says so once per browser session, a button beside the network tabs opens it again, and login needs the risk box. Do not remove either.
+- Mainnet is a beta. A notice says so once per browser session, a button by the coins opens it again, and login needs the risk box. Do not remove either.
 - The server has no key on mainnet and sends nothing. `WalletOrders` simulates every transaction first, and the
   player's wallet signs and sends it. Quick play and the faucet are for devnet only.
 - The server refuses a raid config whose curve, fee, target or lock differ from the code.
