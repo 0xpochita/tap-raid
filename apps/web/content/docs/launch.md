@@ -6,9 +6,9 @@ Name it, pick a face, and Krampus comes for it at once.
 
 ## Fill in the form
 
-1. Open [Launch coin](/launch).
+1. Open **Launch coin** on [mainnet](/mainnet/launch) or in the [demo](/devnet/launch).
 2. **Coin name:** 2 to 24 characters.
-3. **Ticker:** 2 to 8 letters or numbers. It must not be on the current list yet.
+3. **Ticker:** 2 to 8 letters or numbers. It must not be on the current list yet, and not be the ticker of a well-known coin such as USDC.
 4. **Picture:** choose one of 12.
 5. Decide about the [opening buy](/docs/opening-buy).
 6. Press **Launch and start the raid** and approve it if you use your own wallet.
@@ -19,12 +19,12 @@ The raid opens by itself, and its clock is already running.
 
 ## What it costs
 
-| Launch | Test SOL |
+| Launch | Cost |
 | --- | --- |
 | Without an opening buy | about 0.02 SOL |
 | With an opening buy | about 0.0358 SOL |
 
-The 0.02 SOL pays Solana for the new accounts. Tap Raid charges nothing. If you are short, the form asks for free test SOL and tries again.
+The 0.02 SOL pays Solana for the new accounts. Tap Raid charges nothing. On mainnet this is real SOL. In the demo, the form asks for free test SOL if you are short.
 
 ## What you get
 

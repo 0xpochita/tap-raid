@@ -1,11 +1,12 @@
 # Safety and privacy
 
-Test money only, your key stays with you, and we ask for no personal data.
+Your key stays with you, mainnet costs real money, and we ask for no personal data.
 
 ## Your money
 
-- Tap Raid runs on **devnet**. Its SOL and coins have no value.
-- Mainnet is closed. No button on this site can spend real money.
+- On **mainnet** you spend real SOL and can lose all of it. It is in beta and not audited.
+- In the **devnet demo**, SOL and coins have no value. See [Mainnet and the demo](/docs/networks).
+- Your own wallet asks you before every trade. If you did not expect the question, decline it.
 - Never send real SOL or tokens to a Quick play address.
 
 ## Your key
@@ -19,7 +20,7 @@ Test money only, your key stays with you, and we ask for no personal data.
 - the Quick play key,
 - which login you used last,
 - your avatar,
-- which guides you have seen.
+- which guides and notices you have seen, and that you accepted the risk of mainnet.
 
 Clear the site data in your browser to delete all of it. That also deletes your Quick play wallet.
 
@@ -29,7 +30,7 @@ Solana is a public ledger. Your address, your trades and your coins can be looke
 
 We do not ask for your name, email or phone number. Like any website, our host receives the requests your browser sends. The video in these docs loads from YouTube, and only after you press play.
 
-## Before you play for real one day
+## Before you play with real SOL
 
 These rules hold for any token launch:
 

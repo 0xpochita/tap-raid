@@ -13,7 +13,7 @@ The words of the game and the words behind it.
 | Box | A price range during 5 seconds |
 | Strike | Buy now |
 | Trap | Buy only if Santa touches your box |
-| Hit | A buy that devnet confirmed |
+| Hit | A buy that Solana confirmed |
 | Ice armour | A row with much more liquidity |
 | Chain | Hits that follow each other within 4 seconds |
 | Overtime | The time after the fee has reached 1% |
@@ -29,5 +29,6 @@ The words of the game and the words behind it.
 | Liquidity | What is in a pool to trade against. More of it means the price moves less |
 | Migration | The move from the curve to DAMM v2 |
 | Slippage | The difference between the price you saw and the price you got |
-| Devnet | Solana's public test network, with free SOL |
+| Devnet | Solana's public test network, with free SOL. The demo runs here |
+| Mainnet | The real Solana network, with real SOL. In beta here |
 | Sniper | A bot that buys in the first second of a launch |

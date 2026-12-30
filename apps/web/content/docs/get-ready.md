@@ -1,6 +1,8 @@
 # Get ready to play
 
-You need a wallet and a little test SOL. Both are free, and there is nothing to install.
+Start in the free demo, or bring your own wallet to mainnet.
+
+This page is about the demo. Open it with the **Devnet demo** tab on the home page. For real SOL, read [Mainnet and the demo](/docs/networks) first.
 
 ## 1. Log in
 
@@ -15,7 +17,7 @@ New here? Take Quick play. [Quick play or your wallet](/docs/wallets) explains t
 
 ## 2. Get test SOL
 
-Join a raid and press the big red button. While you cannot pay for a tap, it says **Get test SOL** and sends 0.05 SOL to your wallet. You can also press **Get test SOL** on your [profile](/profile).
+Join a raid and press the big red button. While you cannot pay for a tap, it says **Get test SOL** and sends 0.05 SOL to your wallet. You can also press **Get test SOL** on your [profile](/devnet/profile).
 
 You can ask again when you have less than 0.02 SOL.
 
@@ -27,8 +29,8 @@ The guide opens by itself the first time you visit and points at each part of th
 
 ## If you use your own wallet
 
-- Switch the wallet to **devnet** if it shows a warning or an empty balance.
-- Tap Raid only ever sends devnet transactions. Mainnet is closed.
+- **In the demo:** switch the wallet to **devnet** if it shows a warning or an empty balance.
+- **On mainnet:** keep the wallet on mainnet. Quick play and free SOL do not exist there.
 
 ## Next steps
 

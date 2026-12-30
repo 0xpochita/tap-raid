@@ -18,7 +18,7 @@ Tap the same box again. The board says how much is back. You can also take back 
 
 ## When Santa touches it
 
-The box opens like a present, and your browser sends the buy at that moment. A gift tag with your coins appears once devnet confirms it.
+The box opens like a present, and your browser sends the buy at that moment. A gift tag with your coins appears once Solana confirms it.
 
 A touch is not yet a purchase. If the price jumps away in that second, the trade is refused and you keep your SOL.
 

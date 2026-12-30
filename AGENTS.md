@@ -9,7 +9,7 @@ Monorepo: Next.js web app (pnpm workspace) and Rust HTTP API (Cargo workspace).
 - `pnpm check`: everything CI checks except the production web build
 - `pnpm build`: production builds
 - `pnpm verify`: compares the devnet accounts with the code, without keys. It signs and sends nothing
-- `pnpm devnet`: launch steps for devnet raids. They only simulate unless `--send` is given
+- `pnpm devnet` and `pnpm mainnet`: launch steps for raids. They only simulate unless `--send` is given
 
 ## Architecture
 
@@ -24,7 +24,7 @@ Dependencies point inward only. Business rules never import a framework.
 
 Cargo enforces this through crate dependencies, ESLint through `no-restricted-imports`.
 Rules about money are enforced on chain by Meteora's program. All coins, raids, raiders and records
-are read from Solana devnet; there is no mock data and there are no bots. The curve and raid rules
+are read from Solana; there is no mock data and there are no bots. The curve and raid rules
 are in the web app, because the Meteora SDK is TypeScript only. Its server routes under
 `apps/web/src/app/api` build transactions; the Rust API is not used yet.
 
@@ -71,7 +71,10 @@ Replace it with a database adapter when raids must persist.
 - Everything else stays flat: no gradients, glows, blurs, 3D bevels or browser-default select arrows.
 - Type is Helvetica Neue, with Inter Tight where it is missing. Set headlines large, in
   regular weight and tightly tracked; use medium, not bold, for emphasis.
-- The home hero is a red banner with an original drawing of Santa and Krampus fighting over
+- `/` is the landing page: the board as the sky, a white snow hill with the headline, Launch app to `/mainnet`
+  and Open demo to `/devnet`. The board replays the real $ELF raid from `src/app/landing/elf-raid.json`. Never edit
+  its numbers by hand.
+- The hero of each network is a red banner with an original drawing of Santa and Krampus fighting over
   the presents. Falling snow stays on the drawing, never behind white text.
 - Characters, coin icons and portraits are illustrated WebP files in `apps/web/public`
   (`mascots`, `coins`, `portraits`). Do not redraw them in code. Export at twice the shown
@@ -93,24 +96,29 @@ Replace it with a database adapter when raids must persist.
 - Solid colour marks only what matters now: the player's own taps, the main button and the
   current price.
 
-## Devnet
+## Networks
 
-- Every page shows real devnet data and says DEVNET. Never add mock coins, bots or made-up numbers.
-  When devnet does not answer, say so. Mainnet stays closed until the owner opens it.
-- Without the three `DEVNET_` settings the site says that devnet is coming soon and points to the docs.
+- The game runs at `/mainnet` with real SOL and at `/devnet` as a free demo. Every page shows real data of its
+  network and says which one it is. Never add mock coins, bots or made-up numbers. When Solana does not answer, say so.
+- A network without its settings says that it is coming soon and points to the docs.
   Some pages read them while building, so deploy again after changing them.
-- Only `src/infrastructure/meteora` and the devnet scripts import Solana or Meteora packages.
-- The server never holds a player's key. It builds a transaction, seals it, and sends it only when
+- Get the network from `useNetwork` or the route, and paths from `pathsOn`. Never assume one.
+- Mainnet is a beta. A notice says so on the first visit, and login needs the risk box. Do not remove either.
+- The server has no key on mainnet and sends nothing. `WalletOrders` simulates every transaction first, and the
+  player's wallet signs and sends it. Quick play and the faucet are for devnet only.
+- The server refuses a raid config whose curve, fee, target or lock differ from the code.
+- Only `src/infrastructure/meteora` and the raid scripts import Solana or Meteora packages.
+- The server never holds a player's key. On devnet it builds a transaction, seals it, and sends it only when
   the seal and the player's signature match.
-- A won raid moves to DAMM v2 on its own: every request looks for won raids after it has answered
+- On mainnet the raider who presses the button pays for the move to DAMM v2. On devnet a won raid moves on its own: every request looks for won raids after it has answered
   (`graduateWonRaids`), and the server wallet pays. The button only shows when that takes too long.
-- Before sending anything with `--send`, show the simulation and get the owner's yes.
+- Before sending anything with `--send`, show the simulation and get the owner's yes for that action and network.
 
 ## Paying
 
 - Every tap buys the coin of its raid, paid in SOL or USDC. There is no play token to buy first.
-- A Meteora pool takes one quote token, so a raid has one unit. Devnet raids are in SOL. `Stakes`
-  holds the unit, presets and limits. `mainBoss` is the planned USDC raid for mainnet.
+- A Meteora pool takes one quote token, so a raid has one unit. Raids on both networks are in SOL. `Stakes`
+  holds the unit, presets and limits. `mainBoss` is a planned larger USDC raid.
 - Boxes show a multiple: what the least coins of that box are worth at the finish price, per SOL paid,
   fees included. Always say "if the boss falls" near it. Pointing at a box spells it out in SOL and coins.
 - The sell button shows what a sale returns now and calls it Profit or Loss, against the average cost.

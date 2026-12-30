@@ -27,7 +27,7 @@ The rules sit in a single on-chain config account, and every raid points to it. 
 
 ## What Tap Raid adds
 
-The board, traps, auto sells, rankings and replays. They read the pool from Solana and build normal swaps. You could trade the same pool with any other tool that supports DBC on devnet.
+The board, traps, auto sells, rankings and replays. They read the pool from Solana and build normal swaps. You could trade the same pool with any other tool that supports DBC.
 
 ## Read more
 

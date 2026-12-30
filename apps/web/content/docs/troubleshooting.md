@@ -2,18 +2,19 @@
 
 Find what you see, then follow the steps.
 
-## The page says "Devnet is not answering right now"
+## The page says that a network is not answering
 
-The site cannot reach Solana devnet. The page tries again on its own every few seconds. If it lasts longer than a few minutes, devnet itself may be down.
+The site cannot reach Solana. The page tries again on its own every few seconds. Your coins are safe in your wallet.
 
-## The page says "Devnet is coming soon"
+## The page says that a network is coming soon
 
-The game is not open on this site yet, so you cannot launch a coin or join a raid. Everything in these docs already describes how it works. [What is Tap Raid?](/docs) has a video of a real raid.
+That network is not open on this site yet, so you cannot launch a coin or join a raid. Everything in these docs already describes how it works. [What is Tap Raid?](/docs) has a video of a real raid.
 
 ## I cannot get test SOL
 
 - **"You still have SOL."** Gifts are for wallets with less than 0.02 SOL. Choose a smaller amount.
-- **"Devnet is busy."** Many raiders asked at the same time, or the game wallet is empty. Wait a few minutes.
+- **"Solana is busy."** Many raiders asked at the same time, or the game wallet is empty. Wait a few minutes.
+- It only exists in the devnet demo. On mainnet you bring your own SOL.
 - With your own wallet, you can also use the public faucet at [faucet.solana.com](https://faucet.solana.com). Choose devnet.
 
 ## My taps do not go through
@@ -30,7 +31,7 @@ The game is not open on this site yet, so you cannot launch a coin or join a rai
 
 ## My wallet shows a warning or no balance
 
-It is probably set to mainnet. Switch it to devnet in its settings, often under developer settings or test networks.
+In the demo, the wallet is probably set to mainnet. Switch it to devnet in its settings, often under developer settings or test networks. On mainnet, a new site can show a notice that the wallet has not reviewed it yet. Read what the wallet says the trade will do, and decline it if that is not what you tapped.
 
 ## My wallet does not appear in the login window
 
@@ -43,7 +44,7 @@ It lives in one browser on one device. A private window, another browser or clea
 
 ## I won, but I cannot sell yet
 
-The coin is moving to its normal pool. That takes a few seconds. If a **Move to DAMM v2** button appears, press it. It costs you nothing.
+The coin still has to move to its normal pool. In the demo that takes a few seconds, and the game pays. On mainnet one raider presses **Move to DAMM v2** and pays about 0.012 SOL. After that everyone can sell.
 
 ## Quick play does not start
 

@@ -1,6 +1,6 @@
 # Quick play or your wallet
 
-Two ways to log in. Both keep the key with you.
+Two ways to log in to the demo, and one for mainnet. All keep the key with you.
 
 | | Quick play | Your own wallet |
 | --- | --- | --- |
@@ -8,7 +8,8 @@ Two ways to log in. Both keep the key with you.
 | Approvals | None | Every buy, sale and launch |
 | Traps and auto sells | Run by themselves | You approve when they fire |
 | Works on other devices | No | Yes |
-| Best for | Playing | Launching a coin you want to keep |
+| Works on mainnet | No | Yes |
+| Best for | The demo | Mainnet, and coins you want to keep |
 
 ## Quick play
 
@@ -23,7 +24,7 @@ Your browser makes a new key and stores it on this device. Tap Raid signs with i
 
 Tap Raid finds the Solana wallets in your browser, such as Phantom, Solflare and Backpack. Choose one and approve the connection. We only see your address.
 
-You approve each transaction in the wallet. Set the wallet to devnet so it can show you a correct preview.
+You approve each transaction in the wallet. For the demo, set the wallet to devnet so it can show you a correct preview.
 
 ## Switch or log out
 

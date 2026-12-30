@@ -10,11 +10,12 @@ Krampus tumbles, and a card sums up your raid: your coins, what you paid, and ab
 
 ## What happens on chain
 
-1. The curve closes. Nobody can buy or sell for a few seconds.
-2. The game server moves the pool to [Meteora DAMM v2](/docs/damm-v2) and pays the cost.
+1. The curve closes. Nobody can buy or sell until the coin has moved.
+2. The pool moves to [Meteora DAMM v2](/docs/damm-v2).
 3. The new pool opens at the finish price, and its liquidity is locked for good.
 
-You do not have to do anything. If it ever takes longer than 20 seconds, a **Move to DAMM v2** button appears on the raid page. Anyone can press it, and the game still pays.
+- **On mainnet** one raider presses **Move to DAMM v2** on the raid page and pays the network cost of about 0.012 SOL. Anyone can do it, and nobody can sell before it is done.
+- **In the demo** the game server does it and pays. If it ever takes longer than 20 seconds, the same button appears, and the game still pays.
 
 ## Sell or hold
 

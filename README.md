@@ -21,7 +21,7 @@
 <p align="center">
   <a href="https://tap-raid.vercel.app"><img src="https://img.shields.io/badge/Live_Demo-Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white" alt="Live demo on Vercel" /></a>
   <a href="https://youtu.be/hBSmVLia09c"><img src="https://img.shields.io/badge/Demo_Video-YouTube-FF0000?style=for-the-badge&logo=youtube&logoColor=white" alt="Demo video on YouTube" /></a>
-  <a href="https://tap-raid.vercel.app/docs"><img src="https://img.shields.io/badge/Docs-34_pages-D42426?style=for-the-badge&logo=readthedocs&logoColor=white" alt="Docs with 34 pages" /></a>
+  <a href="https://tap-raid.vercel.app/docs"><img src="https://img.shields.io/badge/Docs-35_pages-D42426?style=for-the-badge&logo=readthedocs&logoColor=white" alt="Docs with 35 pages" /></a>
   <a href="https://solscan.io/account/4ehs3Hv7w7NJgQRt9LLTD8c5hZiUz86AiPpmEd3HfpkQ?cluster=devnet"><img src="https://img.shields.io/badge/Solana-Devnet-9945FF?style=for-the-badge&logo=solana&logoColor=white" alt="Solana devnet" /></a>
   <a href="https://docs.meteora.ag/core-products/dbc/what-is-dbc"><img src="https://img.shields.io/badge/Meteora-DBC_+_DAMM_v2-F54B00?style=for-the-badge" alt="Meteora DBC and DAMM v2" /></a>
   <img src="https://img.shields.io/badge/Next.js-16-000000?style=for-the-badge&logo=nextdotjs&logoColor=white" alt="Next.js 16" />
@@ -38,18 +38,18 @@
 
 ---
 
-Tap Raid turns a token launch into a boss fight. Krampus stole the presents and hides behind a new coin. The coin is a real pool on Meteora's **Dynamic Bonding Curve (DBC)** on Solana devnet, and the boss's health is what the launch still has to raise. Raiders play on a board where rows are the price and columns are time. Every buy hurts him, every sale heals him.
+Tap Raid turns a token launch into a boss fight. Krampus stole the presents and hides behind a new coin. The coin is a real pool on Meteora's **Dynamic Bonding Curve (DBC)** on Solana, and the boss's health is what the launch still has to raise. Raiders play on a board where rows are the price and columns are time. Every buy hurts him, every sale heals him.
 
-When the crowd has raised everything, he falls. The coin then moves to a **DAMM v2** pool on its own, with its liquidity locked for good.
+When the crowd has raised everything, he falls. The coin then moves to a **DAMM v2** pool, with its liquidity locked for good.
 
 > **The game draws the curve. The chain decides.**
 >
 > - **A miss costs nothing** → a trap buys only if the price touches your box in time. If not, your SOL never left your wallet.
 > - **Being first costs more** → the launch fee starts at 20% and melts to 1% in 3 minutes, so a sniper pays 20 times the fee of somebody who waits.
 
-**Live demo: <https://tap-raid.vercel.app>** (press **Login**, choose **Quick play**, and get free test SOL inside a raid).
+**Free demo: <https://tap-raid.vercel.app/devnet>** (press **Login**, choose **Quick play**, and get free test SOL inside a raid).
 
-Everything here is **devnet only** and not audited. The pools, coins and trades are real transactions, but devnet SOL has no value. Every wallet in the evidence below belongs to the team.
+The same game runs on two networks. **Mainnet** is a beta at [`/mainnet`](https://tap-raid.vercel.app/mainnet) with real SOL that you can lose. **Devnet** is the free demo at [`/devnet`](https://tap-raid.vercel.app/devnet). Neither is audited. Every wallet in the evidence below belongs to the team.
 
 ---
 
@@ -67,11 +67,11 @@ Everything here is **devnet only** and not audited. The pools, coins and trades 
 
 Name it, pick a face, and Krampus comes for it at once. One transaction creates the coin, its DBC pool and, if you like, an opening buy of the first 3 rows.
 
-[Launch a coin](https://tap-raid.vercel.app/launch) · [Docs](https://tap-raid.vercel.app/docs/launch)
+[Launch a coin](https://tap-raid.vercel.app/devnet/launch) · [Docs](https://tap-raid.vercel.app/docs/launch)
 
 </td>
 <td width="50%">
-  <a href="https://tap-raid.vercel.app/launch"><img src=".github/readme/launch.gif" alt="Filling in the launch form for Jolly Elf and landing in its raid" width="100%" /></a>
+  <a href="https://tap-raid.vercel.app/devnet/launch"><img src=".github/readme/launch.gif" alt="Filling in the launch form for Jolly Elf and landing in its raid" width="100%" /></a>
 </td>
 </tr>
 <tr>
@@ -156,8 +156,8 @@ Every won raid keeps a page with a ranking by profit in percent, the winning box
 | Is Meteora at the heart of it? | The board **is** the DBC config: 16 rows are 16 curve segments, ice armour is extra liquidity, the shield is the fee scheduler, and the boss's health is the migration threshold. See [Meteora Integration](#meteora-integration). |
 | What is new? | A tap grid for a token launch, where a miss costs nothing and the crowd shares one goal. The melting fee becomes a choice in the game, not a line in the small print. |
 | Is it honest? | No mock data, no bots and no odds. Each multiple says "if the boss falls", and losses are shown as losses. See [What is real and what is not](#what-is-real-and-what-is-not). |
-| Is the code sound? | 68 web tests. One of them compares our curve with the one the Meteora SDK builds. Lint rules keep the layers apart, and CI runs on every push. |
-| Can a player understand it? | A guide inside the game and [34 pages of docs](https://tap-raid.vercel.app/docs) with real screens. Tests keep their numbers equal to the code. |
+| Is the code sound? | 77 web tests. One of them compares our curve with the one the Meteora SDK builds. Lint rules keep the layers apart, and CI runs on every push. |
+| Can a player understand it? | A guide inside the game and [35 pages of docs](https://tap-raid.vercel.app/docs) with real screens. Tests keep their numbers equal to the code. |
 
 The step-by-step guide, with every claim mapped to a test, a command or a transaction, is in [JUDGE.md](JUDGE.md).
 
@@ -202,7 +202,7 @@ Tap Raid turns each part of a DBC launch into something you can see and play:
 
 **5. Raider against raider** ([`social.ts`](apps/web/src/application/social.ts)): Sales show up next to Santa with a face and the rows he drops, never the amount. The ranking uses profit in percent, so a small wallet can win.
 
-**6. Graduation on its own** ([`devnet-raids.ts`](apps/web/src/infrastructure/meteora/devnet-raids.ts)): The server notices a won raid and moves it to DAMM v2. The liquidity is permanently locked.
+**6. Graduation** ([`onchain-raids.ts`](apps/web/src/infrastructure/meteora/onchain-raids.ts)): In the demo the server notices a won raid and moves it to DAMM v2. On mainnet a raider presses the button and pays about 0.012 SOL. The liquidity is permanently locked.
 
 ---
 
@@ -211,7 +211,7 @@ Tap Raid turns each part of a DBC launch into something you can see and play:
 | | **The game** | **The chain** |
 | --- | --- | --- |
 | **What it does** | Draws the board, waits with your traps, ranks raiders | Holds the pool, sets the price, takes the fee |
-| **Where it lives** | Browser and Next.js routes | Meteora DBC and DAMM v2 on Solana devnet |
+| **Where it lives** | Browser and Next.js routes | Meteora DBC and DAMM v2 on Solana mainnet or devnet |
 | **Who can act** | Anyone may watch, a login is needed to tap | Only a wallet that signs |
 | **Limits** | 0.001 to 0.05 SOL per tap, boxes 2 columns ahead | Fee schedule, minimum coins out, migration threshold |
 | **When it fails** | It says so and keeps trying | The whole trade is refused and your SOL stays with you |
@@ -227,11 +227,11 @@ Tap Raid turns each part of a DBC launch into something you can see and play:
 - **Anti-sniper fee**: 20% melting to 1% over 3 minutes, shown as the boss's shield
 - **Clear money**: the sell button shows what a sale returns now, fees included, as Profit or Loss
 - **Launch in one transaction**: coin, pool and an optional opening buy that everybody can see
-- **Automatic graduation**: from DBC to DAMM v2, with all liquidity permanently locked
+- **Graduation**: from DBC to DAMM v2, automatic in the demo, with all liquidity permanently locked
 - **Results and replay**: ranking, winning boxes and a replay rebuilt from on-chain trades
 - **Two ways to play**: a Quick play wallet without popups, or your own Solana wallet
 - **Raider profiles**: hits, bosses down, titles and favourite rows, read from the chain
-- **Docs for players**: 34 pages with search, clips and charts at [`/docs`](https://tap-raid.vercel.app/docs)
+- **Docs for players**: 35 pages with search, clips and charts at [`/docs`](https://tap-raid.vercel.app/docs)
 
 ---
 
@@ -243,7 +243,7 @@ Tap Raid turns each part of a DBC launch into something you can see and play:
 | Board | Canvas 2D, drawn at the frame rate of the screen |
 | Launch pools | Meteora Dynamic Bonding Curve, `@meteora-ag/dynamic-bonding-curve-sdk` 2.0.0 |
 | After the raid | Meteora DAMM v2, `@meteora-ag/cp-amm-sdk` 1.5.1 |
-| Chain | Solana devnet, `@solana/web3.js` 1.98, `@solana/spl-token` |
+| Chain | Solana mainnet and devnet, `@solana/web3.js` 1.98, `@solana/spl-token` |
 | Wallets | Quick play key from WebCrypto (Ed25519, not exportable), Wallet Standard for Phantom, Solflare, Backpack and others |
 | Prices | SOL in dollars from the Jupiter price API |
 | Tooling | pnpm workspaces, ESLint layer rules, Node test runner, Husky, GitHub Actions |
@@ -271,17 +271,18 @@ The game has no price logic of its own. Each mechanic is a DBC setting:
 | **Curve rules** | [`curve.ts`](apps/web/src/domain/curve.ts) | Prices, row costs, multiples and sale values, tested against the SDK |
 | **Launch** | [`launch.ts`](apps/web/src/infrastructure/meteora/launch.ts) | Builds the config, the pool with its opening buy, and the graduation |
 | **Swaps** | [`dbc-swap.ts`](apps/web/src/infrastructure/meteora/dbc-swap.ts) | `swap2` with wrapped SOL and a minimum output |
-| **Raids** | [`devnet-raids.ts`](apps/web/src/infrastructure/meteora/devnet-raids.ts) | Quotes taps and sales, sells in DAMM v2, graduates won raids |
+| **Raids** | [`onchain-raids.ts`](apps/web/src/infrastructure/meteora/onchain-raids.ts) | Quotes taps and sales, sells in DAMM v2, graduates won raids |
 | **Trades** | [`chain-reader.ts`](apps/web/src/infrastructure/meteora/chain-reader.ts) | Reads pools and decodes swap events into rankings and replays |
-| **Sealed orders** | [`sealed-orders.ts`](apps/web/src/infrastructure/meteora/sealed-orders.ts) | Seals a transaction and sends it only when seal and signature match |
+| **Wallet orders** | [`wallet-orders.ts`](apps/web/src/infrastructure/meteora/wallet-orders.ts) | Mainnet: simulates a transaction before the wallet is asked to sign and send it |
+| **Sealed orders** | [`sealed-orders.ts`](apps/web/src/infrastructure/meteora/sealed-orders.ts) | Devnet: seals a transaction and sends it only when seal and signature match |
 
 ### Endpoints in Use
 
 | Service | Endpoint | Purpose |
 | --- | --- | --- |
-| Solana RPC | `DEVNET_RPC_URL` | Pools, trades, balances and sending transactions |
+| Solana RPC | `MAINNET_RPC_URL`, `DEVNET_RPC_URL` | Pools, trades, balances and sending transactions |
 | Jupiter price API | `https://lite-api.jup.ag/price/v3` | SOL price for market caps in dollars |
-| Solscan | `https://solscan.io` with `cluster=devnet` | Every transaction link in the app |
+| Solscan | `https://solscan.io`, with `cluster=devnet` for the demo | Every transaction link in the app |
 
 ---
 
@@ -416,7 +417,7 @@ pnpm install
 pnpm dev:web
 ```
 
-Open http://localhost:3000. Without the settings below the pages load, but the site says that devnet is not answering. The docs at `/docs` work without any settings.
+Open http://localhost:3000. Without the settings below the pages load, but both networks say that they are coming soon. The docs at `/docs` work without any settings.
 
 ### Your own raid server on devnet
 
@@ -431,6 +432,20 @@ pnpm devnet config --send
 2. `config` creates the raid config on DBC and saves its address.
 3. Restart `pnpm dev:web`. Anyone can now launch a coin on your site.
 
+### Mainnet
+
+The server needs no wallet on mainnet. It only builds and simulates, and players sign and send with their own wallet. A local wallet is used once, to create the raid config.
+
+```bash
+pnpm mainnet wallet
+pnpm mainnet config --fees-to <YOUR_WALLET>
+pnpm mainnet config --fees-to <YOUR_WALLET> --send
+```
+
+1. `wallet` creates a wallet in `apps/web/.env.local`. Send it about 0.01 SOL.
+2. `config` simulates the raid config. It costs about 0.003 SOL. Trading fees go to the address in `--fees-to`.
+3. With `--send` it is created for good. Its rules can never be changed.
+
 ### Commands
 
 | Command | What it does |
@@ -441,9 +456,10 @@ pnpm devnet config --send
 | `pnpm devnet config` | Creates the raid config on DBC |
 | `pnpm devnet raid --symbol --name --picture --opening` | Launches a coin and starts its raid |
 | `pnpm devnet graduate --pool <POOL>` | Moves a won raid to DAMM v2 |
+| `pnpm mainnet <step>` | The same steps on mainnet. `--send` spends real SOL |
 | `pnpm check` | Everything CI checks, except the production build |
 
-The `devnet` steps only simulate unless you add `--send`.
+The `devnet` and `mainnet` steps only simulate unless you add `--send`.
 
 ### Checks and Tests
 
@@ -451,17 +467,20 @@ The `devnet` steps only simulate unless you add `--send`.
 pnpm check
 ```
 
-It runs ESLint with the layer rules, TypeScript, 68 web tests, `cargo fmt`, `clippy` and the Rust tests. CI runs the same checks and a production build on every push.
+It runs ESLint with the layer rules, TypeScript, 77 web tests, `cargo fmt`, `clippy` and the Rust tests. CI runs the same checks and a production build on every push.
 
 ### Environment Variables
 
 | Variable | Where | Purpose |
 | --- | --- | --- |
+| `MAINNET_RPC_URL` | `.env.local`, Vercel | Private mainnet RPC. Keep it secret, it contains your key |
+| `MAINNET_RAID_CONFIG` | `.env.local`, Vercel | Address of the raid config on mainnet. It is public |
+| `MAINNET_WALLET` | `.env.local` only | Creates the config once. Never copy it to Vercel |
 | `DEVNET_RPC_URL` | `.env.local`, Vercel | Solana devnet RPC. Use a private one for a crowd: the public RPC only carries one or two players |
 | `DEVNET_WALLET` | `.env.local`, Vercel | Key of the server's test wallet. It pays for graduations and gives out test SOL |
 | `DEVNET_RAID_CONFIG` | `.env.local`, Vercel | Address of the DBC config that every raid uses |
 
-Never put a wallet with real money here.
+A network stays closed on the site until its settings are complete. Never put a wallet with real money on the server.
 
 ---
 
@@ -542,7 +561,9 @@ One target row per raid, above for a profit or below for a limit. It sells every
 
 ### Sealed orders
 
-The server builds each transaction and signs its bytes with an HMAC. The browser returns the seal with the player's signature. The server sends nothing if the seal, the bytes or the signature do not match, so it cannot be used to send other transactions.
+On devnet the server builds each transaction and signs its bytes with an HMAC. The browser returns the seal with the player's signature. The server sends nothing if the seal, the bytes or the signature do not match, so it cannot be used to send other transactions.
+
+On mainnet the server sends nothing. It simulates the transaction, and only if that works the player's wallet shows, signs and sends it. The server learns the signature and looks up the result.
 
 ### Trade history
 
@@ -550,7 +571,7 @@ Trades come from DBC's swap events in the transactions of a pool. They are decod
 
 ### Graduation
 
-After each answer the server looks for won raids and moves them to DAMM v2. It pays the cost itself and tries again every 20 seconds if devnet refuses. After 20 seconds without a move, players see a button that does the same.
+On devnet the server looks for won raids after each answer and moves them to DAMM v2. It pays the cost itself and tries again every 20 seconds if devnet refuses. After 20 seconds without a move, players see a button that does the same. On mainnet the button is there at once, and the raider who presses it pays the network cost.
 
 ### Request budget
 
@@ -588,8 +609,8 @@ The public devnet RPC allows few calls. [`rpc-budget.ts`](apps/web/src/infrastru
 
 | Part | Status |
 | --- | --- |
-| Pools, coins, trades, graduation | Real transactions on Solana devnet |
-| SOL | Test SOL without value |
+| Pools, coins, trades, graduation | Real transactions on Solana |
+| SOL | Real on mainnet, test SOL without value in the demo |
 | Market caps in dollars | Pool value in SOL times the live SOL price |
 | Raiders in the evidence and the video | Wallets of the team |
 | Traps and auto sells | Run in the open page, not on chain. They stop when the page closes |
@@ -603,7 +624,7 @@ There are no bots, no made-up trades and no user or revenue numbers. A multiple 
 
 Not built yet:
 
-- Mainnet raids, paid in USDC with a larger boss. They stay closed until the game is tested and the rules for each country are clear.
+- Raids paid in USDC with a larger boss.
 - Traps that run without an open page.
 - A claim button for creator fees.
 - Raids with different curves and bosses.
@@ -616,12 +637,12 @@ Not built yet:
 - [x] DBC config with 16 weighted segments and a melting fee, created on devnet
 - [x] Coin, pool and opening buy in one transaction
 - [x] Strikes, traps, sales and auto sells as real swaps
-- [x] Automatic move to DAMM v2 with permanently locked liquidity
+- [x] Move to DAMM v2 with permanently locked liquidity
 - [x] Selling in the DAMM v2 pool after the raid
 - [x] Ranking, profiles and replay from on-chain trades
 - [x] Quick play wallet and Wallet Standard login
 - [x] Guide in the game and player docs
-- [x] 68 web tests and CI
+- [x] 77 web tests and CI
 - [x] `pnpm verify`, a check of the devnet accounts without keys
 
 ---
@@ -633,7 +654,7 @@ Not built yet:
 | **Event** | Shipmas by Meteora |
 | **Challenge** | Challenge 5: Ship it |
 | **Built on** | Meteora Dynamic Bonding Curve and DAMM v2 |
-| **Network** | Solana devnet |
+| **Network** | Solana mainnet (beta) and devnet (demo) |
 | **Live demo** | <https://tap-raid.vercel.app> |
 | **Video** | <https://youtu.be/hBSmVLia09c> |
 | **Docs** | <https://tap-raid.vercel.app/docs> |

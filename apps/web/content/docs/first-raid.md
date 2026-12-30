@@ -24,7 +24,7 @@ The button left of **Strike** is how much SOL each tap spends. It starts at 0.00
 
 ## 4. Strike
 
-Press **Strike**. You buy at the price of this moment and throw a snowball at Krampus. A few seconds later the board says **Hit! Confirmed on devnet**. Press **View** to see the transaction on Solscan.
+Press **Strike**. You buy at the price of this moment and throw a snowball at Krampus. A few seconds later the board says **Hit! Confirmed on Solana**. Press **View** to see the transaction on Solscan.
 
 ![A confirmed strike. The gift tag shows how many coins you got](/docs/strike.webp "1440x810")
 

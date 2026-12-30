@@ -5,11 +5,11 @@ This file is written for judges and for anyone who reviews the repository. Every
 - **Project:** Tap Raid, a token launch you play together as a boss fight.
 - **Event:** Shipmas by Meteora.
 - **Built on:** Meteora Dynamic Bonding Curve (DBC) and DAMM v2.
-- **Network:** Solana devnet.
+- **Network:** Solana mainnet as a beta with real SOL, and devnet as a free demo. This guide uses the demo.
 - **Live demo:** <https://tap-raid.vercel.app>
 - **Video:** <https://youtu.be/hBSmVLia09c> (2 minutes)
 - **Player docs:** <https://tap-raid.vercel.app/docs>
-- **Status:** devnet only, not audited.
+- **Status:** beta, not audited.
 
 ---
 
@@ -17,13 +17,13 @@ This file is written for judges and for anyone who reviews the repository. Every
 
 ### In the browser
 
-1. Open <https://tap-raid.vercel.app> and press **Login**, then **Quick play**. A test wallet is ready in one tap.
+1. Open <https://tap-raid.vercel.app/devnet> and press **Login**, then **Quick play**. A test wallet is ready in one tap.
 2. Press **Join raid**, or **Launch coin** if no raid is running.
 3. In the raid, press **Get test SOL**. You receive 0.05 devnet SOL.
-4. Press **Strike**. The board shows **Hit! Confirmed on devnet** with a link to Solscan.
+4. Press **Strike**. The board shows **Hit! Confirmed on Solana** with a link to Solscan.
 5. Tap a box ahead of Santa to set a trap. Tap it again to cancel.
 6. Press **Set an auto sell** and pick a row, or press **Sell**.
-7. Open a [won raid](https://tap-raid.vercel.app/raids/4ehs3Hv7w7NJgQRt9LLTD8c5hZiUz86AiPpmEd3HfpkQ) and press **Watch replay**.
+7. Open a [won raid](https://tap-raid.vercel.app/devnet/raids/4ehs3Hv7w7NJgQRt9LLTD8c5hZiUz86AiPpmEd3HfpkQ) and press **Watch replay**.
 
 If the site says that devnet is not answering, use the video and the commands below. They show the same product.
 
@@ -63,7 +63,7 @@ The last two checks need a raid that is still running. Without one they are skip
 | **Is it a working product?** | Launch, buy, trap, sell, auto sell, graduation and selling in DAMM v2 are real devnet transactions. See the README's [Evidence](README.md#evidence). |
 | **How deep is the Meteora part?** | The game has no price logic of its own. Rows, ice, shield, boss health and the finish are DBC settings in [`raid-config.ts`](apps/web/src/infrastructure/meteora/raid-config.ts). The README maps [each mechanic to its setting](README.md#meteora-integration). |
 | **What is new?** | A tap grid for a token launch. A miss makes no purchase, and the anti-sniper fee is a choice that players see and weigh. |
-| **Is it fun and clear?** | The [video](https://youtu.be/hBSmVLia09c), the clips in the [README](README.md#see-it-in-action), the guide in the game and [34 pages of docs](https://tap-raid.vercel.app/docs). |
+| **Is it fun and clear?** | The [video](https://youtu.be/hBSmVLia09c), the clips in the [README](README.md#see-it-in-action), the guide in the game and [35 pages of docs](https://tap-raid.vercel.app/docs). |
 | **Is it honest?** | No mock data, no bots, no odds. Losses are shown as losses, and every multiple says "if the boss falls". |
 | **Is the code sound?** | Layers enforced by ESLint ([`eslint.config.mjs`](apps/web/eslint.config.mjs)), 68 web tests, and [CI](.github/workflows) with a production build. The rules are in [AGENTS.md](AGENTS.md). |
 
@@ -92,7 +92,7 @@ The last two checks need a raid that is still running. Without one they are skip
 
 ## 4. What is real and what is not
 
-| Part | On this devnet deployment |
+| Part | In the devnet demo |
 | --- | --- |
 | Meteora DBC and DAMM v2 | Meteora's own programs on devnet, not copies |
 | Coins, pools and trades | Real transactions |
@@ -129,7 +129,7 @@ Open any of them at `https://solscan.io/account/<ADDRESS>?cluster=devnet`.
 | [`apps/web/src/infrastructure/meteora`](apps/web/src/infrastructure/meteora) | Everything that touches DBC, DAMM v2 and Solana |
 | [`apps/web/src/app`](apps/web/src/app) | Pages, API routes, the board, the guide and the docs |
 | [`apps/web/content/docs`](apps/web/content/docs) | The player docs in Markdown |
-| [`apps/web/scripts`](apps/web/scripts) | `verify.ts` and the devnet launch steps |
+| [`apps/web/scripts`](apps/web/scripts) | `verify.ts` and the launch steps for both networks |
 | [`crates`](crates), [`apps/api`](apps/api) | Rust API scaffold with the same layers |
 | [`AGENTS.md`](AGENTS.md) | Architecture, code, interface and commit rules |
 
@@ -137,7 +137,7 @@ Open any of them at `https://solscan.io/account/<ADDRESS>?cluster=devnet`.
 
 ## 7. Known limits
 
-- Devnet only and not audited.
+- Not audited, and mainnet is a beta.
 - Traps and auto sells stop when the page closes.
 - The public devnet RPC carries one or two players. A crowd needs a private RPC in `DEVNET_RPC_URL`.
 - Trade history is kept per server instance and is read again from the chain after a restart.

@@ -25,6 +25,10 @@ The locked positions still earn trading fees. Half of them belong to the creator
 
 ## Who moves it
 
-The game server checks for won raids each time somebody uses the site, and sends the move within seconds. Tap Raid takes no fee for it. Meteora's program keeps 0.2% of the liquidity.
+On mainnet, the raider who presses **Move to DAMM v2** on the raid page. It costs about 0.012 SOL for the new accounts. In the demo, the game server does it within seconds and pays.
+
+Meteora moves some pools by itself, but only those with a target of 10 SOL. A raid is smaller.
+
+Tap Raid takes no fee for the move. Meteora's program keeps 0.2% of the liquidity.
 
 You find the new pool behind **See pool** on the raid page. More about the process is in [Meteora's migration docs](https://docs.meteora.ag/core-products/dbc/migration-and-liquidity).

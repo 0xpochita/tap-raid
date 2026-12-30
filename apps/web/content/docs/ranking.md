@@ -17,7 +17,7 @@ Two raiders with the same profit are ordered by their number of hits.
 
 - **In a raid:** press the button with two people, next to **Sell**.
 - **After a raid:** the arena ranking on the result page shows the best five.
-- **Over many raids:** the [Raiders](/raiders) page ranks every wallet from the latest 24 raids.
+- **Over many raids:** the [Raiders](/mainnet/raiders) page ranks every wallet from the latest 24 raids.
 
 ![The Raiders page](/docs/raiders.webp "1760x986")
 

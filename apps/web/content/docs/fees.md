@@ -12,7 +12,7 @@ Each trade on the curve pays the launch fee in SOL. The program splits it at onc
 
 Example: somebody buys with 0.01 SOL while the fee is 20%. The fee is 0.002 SOL. Meteora gets 0.0004, the creator 0.0008 and Tap Raid 0.0008 SOL.
 
-The shares come from [Meteora's fee rules](https://docs.meteora.ag/core-products/dbc/fees/overview) and the raid config. All of it is devnet SOL without value.
+The shares come from [Meteora's fee rules](https://docs.meteora.ag/core-products/dbc/fees/overview) and the raid config. In the demo it is SOL without value.
 
 ## If you launched a coin
 

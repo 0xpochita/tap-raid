@@ -4,11 +4,11 @@ Short answers to what raiders ask most.
 
 ## Is this real?
 
-The pools, coins and trades are real transactions on Solana devnet. The money is test money without value.
+Yes. The pools, coins and trades are real transactions on Solana. On mainnet they cost real SOL. In the devnet demo the SOL has no value.
 
 ## Can I lose money?
 
-Not here. On devnet nobody can win or lose real money. In the game you can end a raid with less test SOL than you started with.
+On mainnet, yes, all of it. Early buyers earn from later buyers, and a coin can go to almost nothing. In the devnet demo you can only lose test SOL.
 
 ## Who do I play against?
 
@@ -36,15 +36,15 @@ A creator cannot change the curve, the fee, the supply or the locked liquidity. 
 
 ## Which wallet should I use?
 
-Quick play for playing. Your own wallet if you want to keep your record on several devices or launch a coin. See [the comparison](/docs/wallets).
+On mainnet, your own wallet with a small balance. In the demo, Quick play is the fastest. See [the comparison](/docs/wallets).
 
 ## Is there a token of Tap Raid?
 
 No. You pay in SOL and buy the coin of the raid you play.
 
-## When does mainnet open?
+## Is mainnet finished?
 
-There is no date. Raids with real money stay closed until the game has been tested on devnet and the rules for each country are clear.
+No, it is in beta and not audited. The boss is small on purpose: a whole raid raises 0.2532 SOL. Check that you may use a game like this where you live. More in [Mainnet and the demo](/docs/networks).
 
 ## Is Tap Raid made by Meteora?
 

@@ -4,10 +4,10 @@ Every wallet that hits a box has a record. It is read from Solana, so it follows
 
 ## Your profile
 
-Open [Profile](/profile) at the top right. You find:
+Open [Profile](/devnet/profile) at the top right. You find:
 
 - your profit, hits, bosses down and titles,
-- your test SOL, with a button to get more,
+- your SOL, with a button to get more in the demo,
 - your avatar. Pick one of eight, and it marks your boxes on your screen,
 - the rows you hit most, and every raid you joined.
 

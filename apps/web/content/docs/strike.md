@@ -7,7 +7,7 @@ Strike buys the coin at the price of this moment, with the amount you chose.
 1. Choose your [amount](/docs/amounts).
 2. Press **Strike**.
 3. With your own wallet, approve the transaction. With Quick play there is nothing to approve.
-4. Wait for **Hit! Confirmed on devnet**.
+4. Wait for **Hit! Confirmed on Solana**.
 
 The button also shows the current multiple, for example `4.2x if the boss falls`.
 

@@ -8,7 +8,7 @@ You play by tapping boxes on a board. A box is a price and a moment in time. If 
 
 ![A real raid on devnet, from the first tap to the end of the boss](/docs/play.mp4 "1792x1120")
 
-> Tap Raid runs on Solana **devnet**, a public test network. The pools, coins and trades are real transactions, but devnet SOL has no value. Nobody can win or lose real money here.
+> Tap Raid runs on Solana **mainnet** as a beta, with real SOL that you can lose, and on **devnet** as a free demo. See [Mainnet and the demo](/docs/networks).
 
 ## Watch the video
 

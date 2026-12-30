@@ -6,7 +6,7 @@ Every raid uses the same numbers. They are fixed on chain.
 
 | Setting | Value |
 | --- | --- |
-| Network | Solana devnet |
+| Network | Solana mainnet or devnet |
 | Supply | 1 billion, fixed |
 | Decimals | 6 |
 | Paid in | SOL |
@@ -42,11 +42,11 @@ Every raid uses the same numbers. They are fixed on chain.
 | Chain | Hits within 4 seconds |
 | Opening buy | First 3 rows, 0.0158 SOL |
 
-## Test SOL
+## SOL in your wallet
 
 | Setting | Value |
 | --- | --- |
-| One gift | 0.05 SOL |
+| One gift, demo only | 0.05 SOL |
 | You can ask when you have | Less than 0.02 SOL |
 | Kept for network fees | 0.005 SOL |
 
