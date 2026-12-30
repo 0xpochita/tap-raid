@@ -1,24 +1,18 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { describeCareers } from "@/application/career";
+import type { NetworkName } from "@/domain/network";
 import { exploreOn } from "@/infrastructure/explorer";
-import { loadRaids } from "../../../load-raids";
-import { pathsOn } from "../../../market/format";
-import { NetworkDown } from "../../../market/network-down";
-import { RaidRecords, RecordBanner, RowChart } from "../../../raiders/record-parts";
-import { networkOf, networkParams } from "../../../read-network";
-import { RaiderSkeleton } from "../../../skeleton";
+import { loadRaids } from "../load-raids";
+import { pathsOn } from "../market/format";
+import { NetworkDown } from "../market/network-down";
+import { RaidRecords, RecordBanner, RowChart } from "./record-parts";
+import { RaiderSkeleton } from "../skeleton";
 
-export const metadata: Metadata = { title: "Raider | Tap Raid" };
+type RaiderPageProps = { network: NetworkName; params: Promise<{ address: string }> };
 
-export const generateStaticParams = networkParams;
-
-type Params = Pick<PageProps<"/[network]/raiders/[address]">, "params">;
-
-async function RaiderDetail({ params }: Params) {
-  const network = await networkOf(params);
+async function RaiderDetail({ network, params }: RaiderPageProps) {
   const { address } = await params;
   const raids = await loadRaids(network);
   if (!raids) return <NetworkDown network={network} />;
@@ -50,10 +44,10 @@ async function RaiderDetail({ params }: Params) {
   );
 }
 
-export default function RaiderPage({ params }: Params) {
+export function RaiderPage({ network, params }: RaiderPageProps) {
   return (
     <Suspense fallback={<RaiderSkeleton />}>
-      <RaiderDetail params={params} />
+      <RaiderDetail network={network} params={params} />
     </Suspense>
   );
 }

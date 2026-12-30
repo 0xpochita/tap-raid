@@ -1,17 +1,11 @@
-import type { Metadata } from "next";
 import { Suspense } from "react";
 import { describeCareers } from "@/application/career";
 import type { NetworkName } from "@/domain/network";
-import { loadRaids } from "../../load-raids";
-import { NetworkDown } from "../../market/network-down";
-import { PageIntro } from "../../market/page-shell";
-import { RaiderCard } from "../../raiders/raider-card";
-import { networkOf, networkParams } from "../../read-network";
-import { RaidersSkeleton } from "../../skeleton";
-
-export const metadata: Metadata = { title: "Raiders | Tap Raid" };
-
-export const generateStaticParams = networkParams;
+import { loadRaids } from "../load-raids";
+import { NetworkDown } from "../market/network-down";
+import { PageIntro } from "../market/page-shell";
+import { RaiderCard } from "./raider-card";
+import { RaidersSkeleton } from "../skeleton";
 
 async function Raiders({ network }: { network: NetworkName }) {
   const raids = await loadRaids(network);
@@ -35,8 +29,7 @@ async function Raiders({ network }: { network: NetworkName }) {
   );
 }
 
-export default async function RaidersPage({ params }: PageProps<"/[network]/raiders">) {
-  const network = await networkOf(params);
+export function RaidersPage({ network }: { network: NetworkName }) {
   return (
     <>
       <PageIntro

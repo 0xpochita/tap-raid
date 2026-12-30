@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { after, connection } from "next/server";
 import { Suspense } from "react";
@@ -8,27 +7,22 @@ import { describeVictory } from "@/application/victory";
 import type { NetworkName } from "@/domain/network";
 import { UnknownRaidError } from "@/infrastructure/meteora/onchain-raids";
 import { raidsOn } from "@/infrastructure/meteora/network-settings";
-import { BetaNotice } from "../../../market/beta-notice";
-import { NetworkDown } from "../../../market/network-down";
-import { PageFrame } from "../../../market/page-shell";
-import { RefreshEvery } from "../../../market/refresh-every";
-import { NetworkProvider } from "../../../network";
-import { LiveGame } from "../../../raids/live-game";
-import { networkOf, networkParams } from "../../../read-network";
-import { ArenaRanking } from "../../../result/arena-ranking";
-import { ReplayResult } from "../../../result/replay-result";
-import { VictoryBanner } from "../../../result/victory-banner";
-import { WonCoin } from "../../../result/won-coin";
-import { RaidSkeleton } from "../../../skeleton";
+import { BetaNotice } from "../market/beta-notice";
+import { NetworkDown } from "../market/network-down";
+import { PageFrame } from "../market/page-shell";
+import { RefreshEvery } from "../market/refresh-every";
+import { NetworkProvider } from "../network";
+import { LiveGame } from "./live-game";
+import { ArenaRanking } from "../result/arena-ranking";
+import { ReplayResult } from "../result/replay-result";
+import { VictoryBanner } from "../result/victory-banner";
+import { WonCoin } from "../result/won-coin";
+import { RaidSkeleton } from "../skeleton";
 
 const RETRY_SECONDS = 5;
 const MOVING_SECONDS = 3;
 
-export const metadata: Metadata = { title: "Raid | Tap Raid" };
-
-export const generateStaticParams = networkParams;
-
-type Params = Pick<PageProps<"/[network]/raids/[pool]">, "params">;
+type RaidPageProps = { network: NetworkName; params: Promise<{ pool: string }> };
 
 function readPool(text: string) {
   try {
@@ -51,8 +45,7 @@ async function loadRaid(network: NetworkName, pool: PublicKey) {
   }
 }
 
-async function Raid({ params }: Params) {
-  const network = await networkOf(params);
+async function Raid({ network, params }: RaidPageProps) {
   const { pool } = await params;
   await connection();
   const state = await loadRaid(network, readPool(pool));
@@ -84,10 +77,10 @@ async function Raid({ params }: Params) {
   );
 }
 
-export default function RaidPage({ params }: Params) {
+export function RaidPage({ network, params }: RaidPageProps) {
   return (
     <Suspense fallback={<RaidSkeleton />}>
-      <Raid params={params} />
+      <Raid network={network} params={params} />
     </Suspense>
   );
 }

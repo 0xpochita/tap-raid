@@ -1,14 +1,9 @@
-import type { Metadata } from "next";
+import type { NetworkName } from "@/domain/network";
 import { isOpen } from "@/infrastructure/meteora/network-settings";
-import { LaunchForm } from "../../launch/launch-form";
-import { BetaNotice } from "../../market/beta-notice";
-import { ComingSoon } from "../../market/coming-soon";
-import { PageShell } from "../../market/page-shell";
-import { networkOf, networkParams } from "../../read-network";
-
-export const metadata: Metadata = { title: "Launch a coin | Tap Raid" };
-
-export const generateStaticParams = networkParams;
+import { LaunchForm } from "./launch-form";
+import { BetaNotice } from "../market/beta-notice";
+import { ComingSoon } from "../market/coming-soon";
+import { PageShell } from "../market/page-shell";
 
 const intros = {
   mainnet:
@@ -17,8 +12,7 @@ const intros = {
     "Name a coin and pick its face. It gets a real Meteora pool on Solana devnet, and its raid starts at once.",
 };
 
-export default async function LaunchPage({ params }: PageProps<"/[network]/launch">) {
-  const network = await networkOf(params);
+export function LaunchPage({ network }: { network: NetworkName }) {
   return (
     <PageShell
       network={network}
