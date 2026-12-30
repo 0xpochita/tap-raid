@@ -5,9 +5,9 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import type { Account } from "@/application/account";
 import type { LiveRaidState } from "@/application/live-raid";
 import { LiveRaidSession } from "@/application/live-raid-session";
-import { liveRaids } from "@/infrastructure/http-live-raids";
 import { LoginDialog } from "../login/login-dialog";
 import { useAccount } from "../login/use-account";
+import { useNetwork, useRaids } from "../network";
 import { useAvatar } from "../profile/use-avatar";
 import { RaidScreen } from "../raid/raid-screen";
 import { RaidSound } from "../raid/raid-sound";
@@ -34,6 +34,13 @@ export function LiveGame({ state }: { state: LiveRaidState }) {
   );
 }
 
+function inviteTo(isLoggedIn: boolean, isDemo: boolean) {
+  if (!isLoggedIn) return { action: "Login", hint: "to join this raid" };
+  return isDemo
+    ? { action: "Get test SOL", hint: "it is free" }
+    : { action: "Not enough SOL", hint: "add some to your wallet" };
+}
+
 type LiveTableProps = {
   state: LiveRaidState;
   account: Account | null;
@@ -42,8 +49,10 @@ type LiveTableProps = {
 };
 
 function LiveTable({ state, account, avatar, onLogin }: LiveTableProps) {
+  const raids = useRaids();
+  const isDemo = useNetwork() === "devnet";
   const [session] = useState(
-    () => new LiveRaidSession(liveRaids, state, account?.address ?? null, avatar),
+    () => new LiveRaidSession(raids, state, account?.address ?? null, avatar),
   );
   const [sound] = useState(() => new RaidSound());
   const snapshot = useSyncExternalStore(session.subscribe, session.getSnapshot, session.getSnapshot);
@@ -55,12 +64,8 @@ function LiveTable({ state, account, avatar, onLogin }: LiveTableProps) {
       session={session}
       sound={sound}
       coin={state}
-      onFund={() => (account ? session.fund() : onLogin())}
-      invitation={
-        account
-          ? { action: "Get test SOL", hint: "it is free" }
-          : { action: "Login", hint: "to join this raid" }
-      }
+      onFund={() => (account && isDemo ? session.fund() : onLogin())}
+      invitation={inviteTo(account !== null, isDemo)}
       result={
         <LiveResult
           symbol={state.symbol}

@@ -1,14 +1,17 @@
 import Link from "next/link";
 import { formatShare } from "@/application/format-money";
 import type { Career } from "@/application/career";
-import { countOf, raiderPath } from "../market/format";
+import type { NetworkName } from "@/domain/network";
+import { countOf, pathsOn } from "../market/format";
 import { Avatar } from "../raid/avatar";
 import { palette } from "../raid/palette";
 
-export function RaiderCard({ career, rank }: { career: Career; rank: number }) {
+type RaiderCardProps = { network: NetworkName; career: Career; rank: number };
+
+export function RaiderCard({ network, career, rank }: RaiderCardProps) {
   return (
     <Link
-      href={raiderPath(career.address)}
+      href={pathsOn(network).raider(career.address)}
       className="flex items-center gap-3 rounded-2xl border border-line bg-panel p-3 hover:border-red"
     >
       <Avatar avatar={career.avatar} size={56} ring={palette.line} />

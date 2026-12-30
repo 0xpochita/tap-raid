@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { homeNetwork } from "@/infrastructure/meteora/network-settings";
+import { pathsOn } from "../market/format";
 import { PageShell } from "../market/page-shell";
 import { MeteoraCredit } from "../market/pool-badge";
 import { SnowCap } from "../snow/snow-cap";
@@ -32,7 +34,7 @@ const facts = [
   ],
   [
     "What do I pay with?",
-    "SOL. Every tap buys the coin of that raid straight from its Meteora pool. On devnet the SOL is free test money. Market caps are shown in dollars at the SOL price of the moment.",
+    "SOL. Every tap buys the coin of that raid straight from its Meteora pool. On mainnet that is real SOL from your own wallet. In the devnet demo it is free test money. Market caps are shown in dollars at the SOL price of the moment.",
   ],
   [
     "What is an opening buy?",
@@ -48,17 +50,18 @@ const facts = [
   ],
   [
     "What happens after the boss falls?",
-    "Within seconds the coin moves on its own to a normal Meteora DAMM v2 pool, with its liquidity locked for good. Then anyone can trade it there, and you can sell yours.",
+    "The coin moves to a normal Meteora DAMM v2 pool, with its liquidity locked for good. In the demo the game does that on its own. On mainnet one raider presses the button and pays the network cost. Then anyone can trade the coin there, and you can sell yours.",
   ],
   [
     "Is any of this real?",
-    "The pools, coins and trades are real transactions on Solana devnet. Devnet SOL has no value, so nobody can win or lose real money. Traps run in your open page and stop when you close it.",
+    "Yes. The pools, coins and trades are real transactions on Solana. On mainnet they cost real SOL, and you can lose all of it. In the devnet demo the SOL has no value. The game is not audited.",
   ],
 ];
 
 export default function HowItWorksPage() {
   return (
     <PageShell
+      network={homeNetwork()}
       current="How it works"
       title="A token launch you play together"
       intro="Three steps, one boss, and no odds or random payouts."
@@ -92,7 +95,7 @@ export default function HowItWorksPage() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <MeteoraCredit />
         <Link
-          href="/"
+          href={pathsOn(homeNetwork()).home}
           className="relative rounded-full bg-red px-7 py-3.5 font-semibold text-panel"
         >
           <SnowCap size="wide" />

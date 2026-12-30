@@ -3,9 +3,10 @@ import { useEffect, useState } from "react";
 import { LoginError } from "@/application/account";
 import type { Account, WalletOption } from "@/application/account";
 import { formatMoney } from "@/application/format-money";
+import { networkLabels } from "@/domain/network";
 import { accounts } from "@/infrastructure/browser-accounts";
-import { liveRaids } from "@/infrastructure/http-live-raids";
 import { Dialog } from "../dialog";
+import { useNetwork, useRaids } from "../network";
 import { CurrencyMark } from "../purse/currency-mark";
 import { Bone } from "../skeleton";
 import { useAccount } from "./use-account";
@@ -31,10 +32,68 @@ function WalletIcon({ icon, size }: { icon: string | null; size: number }) {
   );
 }
 
+type WalletListProps = {
+  options: WalletOption[];
+  isDisabled: boolean;
+  onPick: (name: string) => void;
+};
+
+function WalletList({ options, isDisabled, onPick }: WalletListProps) {
+  if (options.length === 0) {
+    return (
+      <p className="-mt-2 px-1 text-sm text-muted">
+        No Solana wallet found in this browser. Add Phantom, Solflare or Backpack to use your own.
+      </p>
+    );
+  }
+  return (
+    <>
+      <p className="-mt-2 px-1 text-sm text-muted">It asks you to approve every tap.</p>
+      <ul className="grid grid-cols-2 gap-2">
+        {options.map(({ name, icon }) => (
+          <li key={name}>
+            <button
+              onClick={() => onPick(name)}
+              disabled={isDisabled}
+              className="flex w-full items-center gap-2.5 rounded-2xl border border-line p-2.5 text-left text-sm font-semibold enabled:hover:border-red disabled:opacity-60"
+            >
+              <WalletIcon icon={icon} size={32} />
+              <span className="truncate">{name}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+function RiskCheck({ isChecked, onChange }: { isChecked: boolean; onChange: (is: boolean) => void }) {
+  return (
+    <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-line p-4 hover:border-red">
+      <input
+        type="checkbox"
+        checked={isChecked}
+        onChange={(event) => onChange(event.target.checked)}
+        className="mt-0.5 size-5 shrink-0 accent-red"
+      />
+      <span className="text-sm">
+        <span className="block font-semibold">I know this is real money</span>
+        <span className="block text-pretty text-muted">
+          Every tap spends real SOL, and I can lose all of it. The launch fee starts at 20%, the
+          game is not audited, and nothing here is financial advice. I am an adult and may use this
+          where I live.
+        </span>
+      </span>
+    </label>
+  );
+}
+
 type LoginChoicesProps = { options: WalletOption[]; onDone: () => void };
 
 function LoginChoices({ options, onDone }: LoginChoicesProps) {
+  const isDemo = useNetwork() === "devnet";
   const [isBusy, setIsBusy] = useState(false);
+  const [knowsRisk, setKnowsRisk] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
   const login = async (enter: () => Promise<void>) => {
@@ -42,6 +101,7 @@ function LoginChoices({ options, onDone }: LoginChoicesProps) {
     setProblem(null);
     try {
       await enter();
+      if (!isDemo) accounts.acceptRisk();
       onDone();
     } catch (error) {
       setProblem(error instanceof LoginError ? error.message : "Login was cancelled");
@@ -51,48 +111,36 @@ function LoginChoices({ options, onDone }: LoginChoicesProps) {
 
   return (
     <div className="flex flex-col gap-2.5">
-      <button
-        onClick={() => login(accounts.loginQuick)}
-        disabled={isBusy}
-        className="flex w-full items-center gap-3 rounded-2xl border border-line p-3 text-left enabled:hover:border-red disabled:opacity-60"
-      >
-        <QuickPlayMark size={40} />
-        <span>
-          <span className="block font-semibold">Quick play</span>
-          <span className="block text-sm text-muted">
-            No install and no popups. Lives in this browser, for test money only.
+      {isDemo ? (
+        <button
+          onClick={() => login(accounts.loginQuick)}
+          disabled={isBusy}
+          className="flex w-full items-center gap-3 rounded-2xl border border-line p-3 text-left enabled:hover:border-red disabled:opacity-60"
+        >
+          <QuickPlayMark size={40} />
+          <span>
+            <span className="block font-semibold">Quick play</span>
+            <span className="block text-sm text-muted">
+              No install and no popups. Lives in this browser, for test money only.
+            </span>
           </span>
-        </span>
-      </button>
-      <h3 className="px-1 pt-2 font-semibold">Your own wallet</h3>
-      {options.length > 0 ? (
-        <>
-          <p className="-mt-2 px-1 text-sm text-muted">It asks you to approve every tap.</p>
-          <ul className="grid grid-cols-2 gap-2">
-            {options.map(({ name, icon }) => (
-              <li key={name}>
-                <button
-                  onClick={() => login(() => accounts.loginWith(name))}
-                  disabled={isBusy}
-                  className="flex w-full items-center gap-2.5 rounded-2xl border border-line p-2.5 text-left text-sm font-semibold enabled:hover:border-red disabled:opacity-60"
-                >
-                  <WalletIcon icon={icon} size={32} />
-                  <span className="truncate">{name}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </>
+        </button>
       ) : (
-        <p className="-mt-2 px-1 text-sm text-muted">
-          No Solana wallet found in this browser. Add Phantom, Solflare or Backpack to use your own.
-        </p>
+        <RiskCheck isChecked={knowsRisk} onChange={setKnowsRisk} />
       )}
+      <h3 className="px-1 pt-2 font-semibold">Your own wallet</h3>
+      <WalletList
+        options={isDemo ? options : options.filter(({ canSend }) => canSend)}
+        isDisabled={isBusy || (!isDemo && !knowsRisk)}
+        onPick={(name) => login(() => accounts.loginWith(name))}
+      />
       <p role="status" className="px-1 pt-1 text-sm text-muted">
         {problem ? (
           <span className="font-semibold text-red">{problem}</span>
-        ) : (
+        ) : isDemo ? (
           "Login only shows us your address. Everything here is on devnet, with test money."
+        ) : (
+          "Login only shows us your address. Use a wallet with a small amount, not your savings."
         )}
       </p>
     </div>
@@ -100,24 +148,26 @@ function LoginChoices({ options, onDone }: LoginChoicesProps) {
 }
 
 function LoggedIn({ account, onDone }: { account: Account; onDone: () => void }) {
+  const raids = useRaids();
+  const network = useNetwork();
   const [balance, setBalance] = useState<number | "unknown" | null>(null);
   const [isCopied, setIsCopied] = useState(false);
 
   useEffect(() => {
     let isCurrent = true;
-    liveRaids.balance().then(
+    raids.balance().then(
       (found) => {
         if (isCurrent) setBalance(found);
       },
       (error: unknown) => {
-        console.warn("The devnet balance is not readable", error);
+        console.warn("The balance is not readable", error);
         if (isCurrent) setBalance("unknown");
       },
     );
     return () => {
       isCurrent = false;
     };
-  }, [account.address]);
+  }, [raids, account.address]);
 
   return (
     <div className="flex flex-col gap-4">
@@ -129,7 +179,7 @@ function LoggedIn({ account, onDone }: { account: Account; onDone: () => void })
         </div>
       </div>
       <p className="flex items-center justify-between rounded-2xl bg-snow px-4 py-3">
-        <span className="text-sm text-muted">Devnet balance</span>
+        <span className="text-sm text-muted">{networkLabels[network]} balance</span>
         <span className="flex items-center gap-2 font-semibold">
           <CurrencyMark currency="SOL" size={20} />
           {balance === null && <Bone className="h-4 w-20" />}

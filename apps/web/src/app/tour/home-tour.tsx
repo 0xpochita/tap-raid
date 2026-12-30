@@ -1,11 +1,13 @@
 "use client";
 
 import { AnimatePresence } from "motion/react";
-import { homeTour } from "./steps";
+import { useNetwork } from "../network";
+import { homeTourOn } from "./steps";
 import { Tour } from "./tour";
 import { useTour } from "./use-tour";
 
 export function HomeTour() {
+  const network = useNetwork();
   const tour = useTour("home");
   return (
     <>
@@ -16,7 +18,7 @@ export function HomeTour() {
         <span className="block rounded-full bg-panel px-6 py-2.5 hover:text-red">Show me around</span>
       </button>
       <AnimatePresence>
-        {tour.isOpen && <Tour key="tour" steps={homeTour} onClose={tour.close} />}
+        {tour.isOpen && <Tour key="tour" steps={homeTourOn(network)} onClose={tour.close} />}
       </AnimatePresence>
     </>
   );

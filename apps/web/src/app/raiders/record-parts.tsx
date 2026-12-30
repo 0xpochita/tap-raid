@@ -3,8 +3,9 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { formatShare } from "@/application/format-money";
 import type { Career } from "@/application/career";
+import type { NetworkName } from "@/domain/network";
 import { CoinLogo } from "../market/coin-logo";
-import { countOf, raidPath } from "../market/format";
+import { countOf, pathsOn } from "../market/format";
 import { RaidAction } from "../market/raid-action";
 import { Avatar } from "../raid/avatar";
 import { palette } from "../raid/palette";
@@ -70,7 +71,9 @@ export function RecordBanner({ career, name, rank, hasHat, children }: RecordBan
   );
 }
 
-export function RaidRecords({ raids }: { raids: Career["raids"] }) {
+type RaidRecordsProps = { network: NetworkName; raids: Career["raids"] };
+
+export function RaidRecords({ network, raids }: RaidRecordsProps) {
   return (
     <section>
       <h2 className="mb-3 text-2xl font-normal tracking-tight">Raids</h2>
@@ -78,7 +81,7 @@ export function RaidRecords({ raids }: { raids: Career["raids"] }) {
         {raids.map(({ pool, symbol, name, picture, hits, share, isOver, titles }) => (
           <li key={pool}>
             <Link
-              href={raidPath(pool)}
+              href={pathsOn(network).raid(pool)}
               className="group flex items-center gap-3 p-3 sm:gap-4 sm:px-4"
             >
               <CoinLogo picture={picture} size={48} />

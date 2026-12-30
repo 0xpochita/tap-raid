@@ -6,7 +6,8 @@ import { BossHealth, Stat } from "./coin-stats";
 import { SnowCap } from "../snow/snow-cap";
 import { PoolBadge } from "./pool-badge";
 import { RaidAction } from "./raid-action";
-import { formatAge, formatChange, raidPath } from "./format";
+import { useNetwork } from "../network";
+import { formatAge, formatChange, pathsOn } from "./format";
 
 const feeLabel = (coin: Coin) =>
   coin.isOver ? "Raid over" : `${(coin.fee * 100).toFixed(1)}% fee`;
@@ -14,12 +15,13 @@ const feeLabel = (coin: Coin) =>
 const poolOf = (coin: Coin) => (coin.isGraduated ? "DAMM v2" : "DBC");
 
 export function CoinCards({ coins }: { coins: Coin[] }) {
+  const paths = pathsOn(useNetwork());
   return (
     <ul className="grid gap-x-4 gap-y-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
       {coins.map((coin) => (
         <li key={coin.pool}>
           <Link
-            href={raidPath(coin.pool)}
+            href={paths.raid(coin.pool)}
             className="group relative flex h-full flex-col rounded-2xl border border-line bg-panel hover:border-red"
           >
             <SnowCap />
@@ -58,6 +60,7 @@ export function CoinCards({ coins }: { coins: Coin[] }) {
 }
 
 export function CoinLedger({ coins }: { coins: Coin[] }) {
+  const paths = pathsOn(useNetwork());
   return (
     <div className="overflow-x-auto rounded-2xl border border-line bg-panel">
       <table className="w-full min-w-3xl text-right text-sm">
@@ -78,7 +81,7 @@ export function CoinLedger({ coins }: { coins: Coin[] }) {
             <tr key={coin.pool} className="hover:bg-snow [&>td]:px-4 [&>td]:py-3">
               <td className="text-left">
                 <Link
-                  href={raidPath(coin.pool)}
+                  href={paths.raid(coin.pool)}
                   className="flex items-center gap-3 font-semibold hover:text-red"
                 >
                   <CoinLogo picture={coin.picture} size={36} />

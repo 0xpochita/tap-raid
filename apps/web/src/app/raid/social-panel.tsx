@@ -3,8 +3,9 @@ import Link from "next/link";
 import { formatAmount, formatShare } from "@/application/format-money";
 import type { RaidControls, RaidSnapshot } from "@/application/raid-board";
 import type { Unit } from "@/domain/money";
-import { countOf, raiderPath } from "../market/format";
+import { countOf, pathsOn } from "../market/format";
 import { popUp } from "../motion";
+import { useNetwork } from "../network";
 import { SnowCap } from "../snow/snow-cap";
 import { Avatar } from "./avatar";
 import { formatTokens } from "./draw-board";
@@ -52,6 +53,7 @@ type OwnActionsProps = {
 };
 
 function OwnActions({ wallet, unit, onFund }: Pick<OwnActionsProps, "wallet" | "unit" | "onFund">) {
+  const network = useNetwork();
   const money = [
     ["SOL to play", formatAmount(wallet.cash, unit)],
     ["Coins", formatTokens(wallet.tokens)],
@@ -72,7 +74,7 @@ function OwnActions({ wallet, unit, onFund }: Pick<OwnActionsProps, "wallet" | "
         className="relative h-12 rounded-full bg-red text-sm font-semibold text-panel"
       >
         <SnowCap size="wide" />
-        Get test SOL
+        {network === "devnet" ? "Get test SOL" : "Show my wallet"}
       </button>
     </>
   );
@@ -81,6 +83,7 @@ function OwnActions({ wallet, unit, onFund }: Pick<OwnActionsProps, "wallet" | "
 type RaiderProfileProps = OwnActionsProps;
 
 function RaiderProfile({ profile, wallet, session, unit, onFund }: RaiderProfileProps) {
+  const network = useNetwork();
   const { trader, isFollowing, rowHits, recent, titles } = profile;
   const busiest = Math.max(1, ...rowHits);
   const stats = [
@@ -135,7 +138,7 @@ function RaiderProfile({ profile, wallet, session, unit, onFund }: RaiderProfile
               {isFollowing ? "Unfollow" : "Follow in this raid"}
             </button>
             <Link
-              href={raiderPath(profile.address)}
+              href={pathsOn(network).raider(profile.address)}
               className="grid h-12 flex-1 place-items-center rounded-full border border-line text-sm font-semibold hover:border-red"
             >
               Full record

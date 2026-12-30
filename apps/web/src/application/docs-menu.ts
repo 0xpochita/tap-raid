@@ -6,6 +6,7 @@ export const docMenu = [
     pages: [
       { slug: HOME_DOC, title: "What is Tap Raid?" },
       { slug: "get-ready", title: "Get ready to play" },
+      { slug: "networks", title: "Mainnet and the demo" },
       { slug: "first-raid", title: "Your first raid" },
       { slug: "coming-from-a-launchpad", title: "Coming from a launchpad" },
     ],

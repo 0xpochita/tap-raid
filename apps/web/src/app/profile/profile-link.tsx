@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { playerAvatar } from "@/application/raid-board";
+import { pathsOn } from "../market/format";
+import { useNetwork } from "../network";
 import { Avatar } from "../raid/avatar";
 import { palette } from "../raid/palette";
 import { useAvatar } from "./use-avatar";
@@ -10,7 +12,7 @@ export function ProfileLink({ isCurrent }: { isCurrent: boolean }) {
   const avatar = useAvatar();
   return (
     <Link
-      href="/profile"
+      href={pathsOn(useNetwork()).profile}
       data-tour="profile"
       aria-label="Profile"
       aria-current={isCurrent ? "page" : undefined}

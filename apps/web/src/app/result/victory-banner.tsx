@@ -36,7 +36,7 @@ export function VictoryBanner({ coin, victory }: { coin: Coin; victory: Victory 
           </h1>
           <p className="mt-3 max-w-lg text-pretty sm:text-lg">
             The crowd raised everything this launch needed. Every hit below is a real trade on
-            Solana devnet.
+            Solana.
           </p>
         </div>
         <Image

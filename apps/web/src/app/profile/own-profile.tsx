@@ -8,10 +8,11 @@ import type { Career } from "@/application/career";
 import { formatMoney } from "@/application/format-money";
 import { PLAYER_AVATARS, playerAvatar, shortenAddress } from "@/application/raid-board";
 import { avatarStore } from "@/infrastructure/avatar-store";
-import { liveRaids, readCareer } from "@/infrastructure/http-live-raids";
 import { LoginDialog } from "../login/login-dialog";
 import { useAccount } from "../login/use-account";
+import { pathsOn } from "../market/format";
 import { RaidAction } from "../market/raid-action";
+import { useNetwork, useRaids } from "../network";
 import { CurrencyMark } from "../purse/currency-mark";
 import { Avatar } from "../raid/avatar";
 import { palette } from "../raid/palette";
@@ -55,34 +56,36 @@ const card =
   "flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line bg-panel p-5";
 
 function Funds({ address }: { address: string }) {
+  const raids = useRaids();
+  const isDemo = useNetwork() === "devnet";
   const [balance, setBalance] = useState<number | null>(null);
   const [message, setMessage] = useState("Every tap spends SOL and buys the coin you raid.");
   const [isAsking, setIsAsking] = useState(false);
 
   useEffect(() => {
     let isCurrent = true;
-    liveRaids.balance().then(
+    raids.balance().then(
       (found) => {
         if (isCurrent) setBalance(found);
       },
-      (error: unknown) => console.warn("The devnet balance is not readable", error),
+      (error: unknown) => console.warn("The balance is not readable", error),
     );
     return () => {
       isCurrent = false;
     };
-  }, [address, isAsking]);
+  }, [raids, address, isAsking]);
 
   const ask = async () => {
     setIsAsking(true);
     try {
-      const outcome = await liveRaids.fund();
+      const outcome = await raids.fund();
       if (outcome.status === "done") setMessage("Test SOL arrived.");
       else {
         const hasEnough = outcome.reason === "nothing";
-        setMessage(hasEnough ? "You still have enough to play." : "Devnet is busy. Try again soon.");
+        setMessage(hasEnough ? "You still have enough to play." : "Solana is busy. Try again soon.");
       }
     } catch {
-      setMessage("Devnet is busy. Try again soon.");
+      setMessage("Solana is busy. Try again soon.");
     } finally {
       setIsAsking(false);
     }
@@ -99,14 +102,16 @@ function Funds({ address }: { address: string }) {
           <p role="status" className="text-muted">{message}</p>
         </div>
       </div>
-      <button
-        onClick={ask}
-        disabled={isAsking}
-        className="relative h-12 rounded-full bg-red px-6 font-semibold text-panel disabled:bg-muted"
-      >
-        <SnowCap size="button" />
-        {isAsking ? "Asking..." : "Get test SOL"}
-      </button>
+      {isDemo && (
+        <button
+          onClick={ask}
+          disabled={isAsking}
+          className="relative h-12 rounded-full bg-red px-6 font-semibold text-panel disabled:bg-muted"
+        >
+          <SnowCap size="button" />
+          {isAsking ? "Asking..." : "Get test SOL"}
+        </button>
+      )}
     </section>
   );
 }
@@ -117,7 +122,7 @@ function LoginFirst() {
     <section className={card}>
       <div>
         <h2 className="text-2xl font-normal tracking-tight">Login to see your record</h2>
-        <p className="text-muted">It is read from Solana devnet, so it follows your wallet.</p>
+        <p className="text-muted">It is read from Solana, so it follows your wallet.</p>
       </div>
       <button
         onClick={() => setIsOpen(true)}
@@ -134,12 +139,14 @@ function LoginFirst() {
 }
 
 function OwnRecord({ account, avatar }: { account: Account; avatar: number }) {
+  const raids = useRaids();
+  const network = useNetwork();
   const { address } = account;
   const [found, setFound] = useState<Ranked | "loading" | null>("loading");
 
   useEffect(() => {
     let isCurrent = true;
-    readCareer(address).then(
+    raids.career(address).then(
       (record) => {
         if (isCurrent) setFound(record);
       },
@@ -151,12 +158,12 @@ function OwnRecord({ account, avatar }: { account: Account; avatar: number }) {
     return () => {
       isCurrent = false;
     };
-  }, [address]);
+  }, [raids, address]);
 
   if (found === "loading") {
     return (
       <>
-        <Loading label="Reading your record from Solana devnet">
+        <Loading label="Reading your record from Solana">
           <BannerSkeleton />
         </Loading>
         <Funds address={address} />
@@ -184,14 +191,14 @@ function OwnRecord({ account, avatar }: { account: Account; avatar: number }) {
             <h2 className="text-2xl font-normal tracking-tight">No hits yet</h2>
             <p className="text-muted">Tap a box in a live raid and it shows up here.</p>
           </div>
-          <Link href="/" className="group">
+          <Link href={pathsOn(network).home} className="group">
             <RaidAction />
           </Link>
         </section>
       )}
       <AvatarPicker chosen={avatar} />
       {found && <RowChart rowHits={found.career.rowHits} />}
-      {found && <RaidRecords raids={found.career.raids} />}
+      {found && <RaidRecords network={network} raids={found.career.raids} />}
     </>
   );
 }

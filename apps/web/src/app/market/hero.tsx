@@ -3,9 +3,11 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { formatMoney } from "@/application/format-money";
 import type { Coin } from "@/domain/coin";
+import type { NetworkName } from "@/domain/network";
 import { SnowCap } from "../snow/snow-cap";
 import { Snowfall } from "../snow/snowfall";
 import { HomeTour } from "../tour/home-tour";
+import { pathsOn } from "./format";
 import { MeteoraCredit } from "./pool-badge";
 
 type StatProps = { picture: string; value: string; label: string };
@@ -41,10 +43,10 @@ export function HeroStats({ coins }: { coins: Coin[] }) {
 const mainButton =
   "relative rounded-full bg-panel px-7 py-3.5 text-lg font-semibold text-red hover:bg-snow";
 
-function PlayButtons() {
+function PlayButtons({ network }: { network: NetworkName }) {
   return (
     <>
-      <Link href="/launch" data-tour="launch" className={mainButton}>
+      <Link href={pathsOn(network).launch} data-tour="launch" className={mainButton}>
         <SnowCap size="wide" />
         Launch coin
       </Link>
@@ -70,7 +72,9 @@ function ReadButtons() {
   );
 }
 
-export function Hero({ isOpen, children }: { isOpen: boolean; children: ReactNode }) {
+type HeroProps = { network: NetworkName; isOpen: boolean; children: ReactNode };
+
+export function Hero({ network, isOpen, children }: HeroProps) {
   return (
     <section className="relative">
       <div className="relative overflow-hidden rounded-3xl bg-red text-panel xl:min-h-80">
@@ -106,7 +110,7 @@ export function Hero({ isOpen, children }: { isOpen: boolean; children: ReactNod
           </p>
           {children}
           <div className="flex flex-wrap items-center gap-3">
-            {isOpen ? <PlayButtons /> : <ReadButtons />}
+            {isOpen ? <PlayButtons network={network} /> : <ReadButtons />}
           </div>
           <span className="inline-flex rounded-full bg-panel px-3.5 py-1.5">
             <MeteoraCredit />

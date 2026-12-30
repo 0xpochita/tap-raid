@@ -1,16 +1,39 @@
+import type { NetworkName } from "@/domain/network";
+
 export type TourStep = { target: string; fallback?: string; title: string; text: string };
 
-export const homeTour: TourStep[] = [
+const words = {
+  mainnet: {
+    login: "Connect your own Solana wallet. It asks you to approve every tap, because this is real SOL.",
+    pools: "Every coin here is a real Meteora pool on Solana mainnet. Join one and help beat its boss.",
+    record: "Your hits and raids live here. They follow your wallet.",
+    amount: "This is how much real SOL each tap spends. Start small. You can type your own amount too.",
+    strike: "It buys the coin at the price right now and throws a snowball at Krampus. Your wallet asks you first.",
+    trap: "Your wallet asks you at that moment, so keep this page open.",
+    exit: "Your wallet asks you at that moment.",
+  },
+  devnet: {
+    login: "Quick play makes a test wallet in one tap. Or connect your own Solana wallet.",
+    pools: "Every coin here is a real Meteora pool on devnet. Join one and help beat its boss.",
+    record: "Your hits, raids and test SOL live here. It follows your wallet.",
+    amount: "This is how much test SOL each tap spends. You can type your own too.",
+    strike: "It buys the coin at the price right now and throws a snowball at Krampus. New here? This button logs you in and gets you free test SOL first.",
+    trap: "Keep this page open.",
+    exit: "",
+  },
+};
+
+export const homeTourOn = (network: NetworkName): TourStep[] => [
   {
     target: "login",
     title: "Start with a wallet",
-    text: "Quick play makes a test wallet in one tap. Or connect your own Solana wallet.",
+    text: words[network].login,
   },
   {
     target: "leading-raid",
     fallback: "coins",
     title: "Pick a raid",
-    text: "Every coin here is a real Meteora pool on devnet. Join one and help beat its boss.",
+    text: words[network].pools,
   },
   {
     target: "launch",
@@ -20,11 +43,11 @@ export const homeTour: TourStep[] = [
   {
     target: "profile",
     title: "See your record",
-    text: "Your hits, raids and test SOL live here. It follows your wallet.",
+    text: words[network].record,
   },
 ];
 
-export const raidTour: TourStep[] = [
+export const raidTourOn = (network: NetworkName): TourStep[] => [
   {
     target: "board",
     title: "Every box is a price and a time",
@@ -33,17 +56,17 @@ export const raidTour: TourStep[] = [
   {
     target: "amount",
     title: "Choose your amount",
-    text: "This is how much test SOL each tap spends. You can type your own too.",
+    text: words[network].amount,
   },
   {
     target: "strike",
     title: "Strike to buy now",
-    text: "It buys the coin at the price right now and throws a snowball at Krampus. New here? This button logs you in and gets you free test SOL first.",
+    text: words[network].strike,
   },
   {
     target: "board",
     title: "Set a trap for later",
-    text: "Tap a box ahead of Santa: higher, level or lower. If he touches it, you buy. He only drops when someone sells. If not, nothing is spent. Tap it again to cancel. Keep this page open.",
+    text: `Tap a box ahead of Santa: higher, level or lower. If he touches it, you buy. He only drops when someone sells. If not, nothing is spent. Tap it again to cancel. ${words[network].trap}`,
   },
   {
     target: "boss",
@@ -53,6 +76,6 @@ export const raidTour: TourStep[] = [
   {
     target: "sell",
     title: "Sell whenever you like",
-    text: "The button shows your profit or loss right now, fees included. Or set an auto sell: pick a row, and all your coins go when Santa gets there.",
+    text: `The button shows your profit or loss right now, fees included. Or set an auto sell: pick a row, and all your coins go when Santa gets there. ${words[network].exit}`.trim(),
   },
 ];

@@ -8,9 +8,13 @@ type ReplayBoardProps = {
   replay: RaidReplay;
   speed: number;
   onProgress: (time: number, isOver: boolean) => void;
+  label?: string;
+  className?: string;
 };
 
-export function ReplayBoard({ replay, speed, onProgress }: ReplayBoardProps) {
+export function ReplayBoard({
+  replay, speed, onProgress, label = "Replay of the raid board", className = "h-105 sm:h-120",
+}: ReplayBoardProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const viewRef = useRef<View>(createView(replay.raid.position));
 
@@ -30,8 +34,8 @@ export function ReplayBoard({ replay, speed, onProgress }: ReplayBoardProps) {
     <canvas
       ref={canvasRef}
       role="img"
-      aria-label="Replay of the raid board"
-      className="block h-105 w-full font-sans sm:h-120"
+      aria-label={label}
+      className={`block w-full font-sans ${className}`}
     />
   );
 }

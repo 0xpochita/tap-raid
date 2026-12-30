@@ -13,14 +13,15 @@ import type { LiveRaidState } from "@/application/live-raid";
 import { PLAYER } from "@/application/raid-board";
 import type { RaidControls } from "@/application/raid-board";
 import { ROWS } from "@/domain/curve";
-import { formatClock } from "../market/format";
+import { formatClock, pathsOn } from "../market/format";
 import { CoinLogo } from "../market/coin-logo";
 import { NetworkBadge } from "../market/network-badge";
 import { PoolBadge } from "../market/pool-badge";
 import { PopUp } from "../motion";
+import { useNetwork } from "../network";
 import { CurrencyMark } from "../purse/currency-mark";
 import { SnowCap } from "../snow/snow-cap";
-import { raidTour } from "../tour/steps";
+import { raidTourOn } from "../tour/steps";
 import { Tour } from "../tour/tour";
 import { useTour } from "../tour/use-tour";
 import { Board } from "./board";
@@ -46,6 +47,7 @@ type RaidScreenProps = {
 export function RaidScreen({
   session, sound, coin, onFund, result, invitation,
 }: RaidScreenProps) {
+  const network = useNetwork();
   const [isMuted, setIsMuted] = useState(false);
   const snapshot = useSyncExternalStore(
     session.subscribe,
@@ -84,7 +86,7 @@ export function RaidScreen({
 
       <header className="pointer-events-none absolute inset-x-2 top-3 z-10 flex flex-wrap items-start gap-1.5 sm:gap-2 sm:inset-x-5 sm:top-5">
         <Link
-          href="/"
+          href={pathsOn(network).home}
           aria-label={`Leave the ${coin.name} raid`}
           className="pointer-events-auto flex h-11 items-center gap-1.5 rounded-full border border-line bg-panel pr-3 pl-2 text-sm font-semibold hover:border-red"
         >
@@ -291,7 +293,7 @@ export function RaidScreen({
       />
       <AnimatePresence>
         {tour.isOpen && mood !== "defeated" && (
-          <Tour key="tour" steps={raidTour} onClose={tour.close} />
+          <Tour key="tour" steps={raidTourOn(network)} onClose={tour.close} />
         )}
       </AnimatePresence>
     </main>

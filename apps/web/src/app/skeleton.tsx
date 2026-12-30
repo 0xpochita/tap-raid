@@ -88,7 +88,7 @@ const CoinCardSkeleton = () => (
 );
 
 export const CoinsSkeleton = () => (
-  <Loading label="Reading raids from Solana devnet" className="flex flex-col gap-5">
+  <Loading label="Reading raids from Solana" className="flex flex-col gap-5">
     <div className="relative flex flex-wrap items-center gap-5 rounded-2xl border border-line bg-panel p-5 pt-10">
       <SnowCap />
       <Bone className="size-21 rounded-xl" />
@@ -130,7 +130,7 @@ export const CoinsSkeleton = () => (
 
 export const RaidersSkeleton = () => (
   <Loading
-    label="Reading raiders from Solana devnet"
+    label="Reading raiders from Solana"
     className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
   >
     {times(RAIDERS).map((raider) => (
@@ -195,7 +195,7 @@ export const RecordSkeleton = () => (
 );
 
 export const RaiderSkeleton = () => (
-  <Loading label="Reading this raider from Solana devnet" className="flex flex-col gap-8">
+  <Loading label="Reading this raider from Solana" className="flex flex-col gap-8">
     <BannerSkeleton />
     <RecordSkeleton />
   </Loading>
@@ -203,7 +203,7 @@ export const RaiderSkeleton = () => (
 
 export const RaidSkeleton = () => (
   <Loading
-    label="Reading the raid from Solana devnet"
+    label="Reading the raid from Solana"
     className="relative h-dvh overflow-hidden"
   >
     <svg aria-hidden className="absolute inset-0 size-full stroke-line/70" fill="none">

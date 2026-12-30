@@ -17,13 +17,15 @@ import {
 } from "@/domain/launch";
 import { picturePath, pictures } from "@/domain/pictures";
 import type { Picture } from "@/domain/pictures";
-import { LiveRaidError, liveRaids } from "@/infrastructure/http-live-raids";
+import { LoginError } from "@/application/account";
+import { LiveRaidError } from "@/infrastructure/http-live-raids";
 import { LoginDialog } from "../login/login-dialog";
 import { useAccount } from "../login/use-account";
 import { CoinLogo } from "../market/coin-logo";
 import { BossHealth } from "../market/coin-stats";
-import { raidPath } from "../market/format";
+import { pathsOn } from "../market/format";
 import { PoolBadge } from "../market/pool-badge";
+import { useNetwork, useRaids } from "../network";
 import { SnowCap } from "../snow/snow-cap";
 
 const settings = [
@@ -41,20 +43,28 @@ const field =
 const opening = planOpeningBuy(miniCurve);
 const openingCost = formatMoney(opening.spent, "SOL");
 
-function explainRefusal(reason: Refusal, hasOpeningBuy: boolean) {
-  if (reason !== "no-cash") return "Devnet did not take the launch. Try again.";
+function explainRefusal(reason: Refusal, hasOpeningBuy: boolean, money: string) {
+  if (reason === "cancelled") return "You did not approve the launch. Nothing was spent.";
+  if (reason === "unconfirmed") {
+    return "No confirmation yet. Look at your wallet before you launch again.";
+  }
+  if (reason !== "no-cash") return "Solana did not take the launch. Try again.";
   const cost = formatMoney(launchCost(miniCurve, hasOpeningBuy), "SOL");
-  const advice = hasOpeningBuy ? "Turn off the opening buy or add test SOL." : "Add test SOL first.";
+  const advice = hasOpeningBuy ? `Turn off the opening buy or add ${money}.` : `Add ${money} first.`;
   return `This launch needs about ${cost}. ${advice}`;
 }
 
 export function LaunchForm() {
   const router = useRouter();
+  const network = useNetwork();
+  const raids = useRaids();
+  const isDemo = network === "devnet";
+  const money = isDemo ? "test SOL" : "SOL";
   const { account } = useAccount();
   const [name, setName] = useState("");
   const [symbol, setSymbol] = useState("");
   const [picture, setPicture] = useState<Picture>(pictures[0]);
-  const [hasOpeningBuy, setHasOpeningBuy] = useState(true);
+  const [hasOpeningBuy, setHasOpeningBuy] = useState(isDemo);
   const [problem, setProblem] = useState<string | null>(null);
   const [isLaunching, setIsLaunching] = useState(false);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
@@ -63,19 +73,21 @@ export function LaunchForm() {
     setIsLaunching(true);
     try {
       const coin = { name: name.trim(), symbol, picture, hasOpeningBuy };
-      let { outcome, pool } = await liveRaids.launch(coin);
-      if (outcome.status === "refused" && outcome.reason === "no-cash") {
-        const gift = await liveRaids.fund();
-        if (gift.status === "done") ({ outcome, pool } = await liveRaids.launch(coin));
+      let { outcome, pool } = await raids.launch(coin);
+      if (isDemo && outcome.status === "refused" && outcome.reason === "no-cash") {
+        const gift = await raids.fund();
+        if (gift.status === "done") ({ outcome, pool } = await raids.launch(coin));
       }
       if (outcome.status === "done") {
-        router.push(raidPath(pool));
+        router.push(pathsOn(network).raid(pool));
         return;
       }
-      setProblem(explainRefusal(outcome.reason, hasOpeningBuy));
+      setProblem(explainRefusal(outcome.reason, hasOpeningBuy, money));
     } catch (error) {
       setProblem(
-        error instanceof LiveRaidError ? error.message : "The launch was cancelled. Nothing was spent.",
+        error instanceof LiveRaidError || error instanceof LoginError
+          ? error.message
+          : "No answer. Look at your wallet before you launch again.",
       );
     }
     setIsLaunching(false);
@@ -173,10 +185,11 @@ export function LaunchForm() {
           className="relative h-13 rounded-full bg-red font-semibold text-panel disabled:bg-muted"
         >
           <SnowCap size="wide" />
-          {isLaunching ? "Launching on devnet..." : account ? "Launch and start the raid" : "Login to launch"}
+          {isLaunching ? isDemo ? "Launching on devnet..." : "Approve it in your wallet..." : account ? "Launch and start the raid" : "Login to launch"}
         </button>
         <p className="text-sm text-muted">
-          Costs about {formatMoney(launchCost(miniCurve, hasOpeningBuy), "SOL")} in test money. The name stays on-chain for good, so only use names you
+          Costs about {formatMoney(launchCost(miniCurve, hasOpeningBuy), "SOL")} in{" "}
+          {isDemo ? "test money" : "real money"}. The name stays on-chain for good, so only use names you
           have the right to use. The clock starts right away.
         </p>
       </form>
