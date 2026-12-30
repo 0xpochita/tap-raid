@@ -1,6 +1,6 @@
-const clusters = { devnet: "?cluster=devnet", mainnet: "" } as const;
+import type { NetworkName } from "../domain/network.ts";
 
-export type NetworkName = keyof typeof clusters;
+const clusters: Record<NetworkName, string> = { devnet: "?cluster=devnet", mainnet: "" };
 
 export const exploreOn = (network: NetworkName, kind: "tx" | "account", address: string) =>
   `https://solscan.io/${kind}/${address}${clusters[network]}`;

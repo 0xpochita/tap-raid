@@ -1,5 +1,5 @@
 const WINDOW = 10_500;
-const PUBLIC_HOST = "api.devnet.solana.com";
+const PUBLIC_HOSTS = ["api.devnet.solana.com", "api.mainnet-beta.solana.com"];
 const PUBLIC_TOTAL = 30;
 const TOO_MANY = 429;
 const RETRIES = 4;
@@ -11,7 +11,7 @@ const publicLimits: Record<string, number> = {
   getTransaction: 9,
 };
 
-export const isPublicRpc = (rpc: string) => new URL(rpc).hostname === PUBLIC_HOST;
+export const isPublicRpc = (rpc: string) => PUBLIC_HOSTS.includes(new URL(rpc).hostname);
 
 const pause = (milliseconds: number) =>
   new Promise((resolve) => setTimeout(resolve, milliseconds));

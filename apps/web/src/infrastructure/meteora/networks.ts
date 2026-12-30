@@ -1,5 +1,5 @@
 import type { Connection } from "@solana/web3.js";
-import type { NetworkName } from "../explorer.ts";
+import type { NetworkName } from "../../domain/network.ts";
 
 const genesisHashes: Record<NetworkName, string> = {
   devnet: "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG",

@@ -27,7 +27,8 @@ export type LaunchOrder = {
 export type TapOrder = { row: number; column: number; amount: number; isStrike: boolean };
 
 export type Refusal =
-  | "moved" | "late" | "price" | "no-cash" | "over" | "nothing" | "failed" | "busy";
+  | "moved" | "late" | "price" | "no-cash" | "over" | "nothing" | "failed" | "busy"
+  | "cancelled" | "unconfirmed";
 
 export type Outcome =
   | { status: "done"; signature: string }
@@ -46,7 +47,7 @@ export type LiveRaidGateway = {
 };
 
 export type UnsignedOrder =
-  | { status: "ready"; transaction: string; seal: string }
+  | { status: "ready"; transaction: string; seal: string | null }
   | { status: "refused"; reason: Refusal };
 
 export type SignedOrder = { transaction: string; seal: string; signature: string };

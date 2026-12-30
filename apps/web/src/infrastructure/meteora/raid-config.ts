@@ -1,3 +1,4 @@
+import type { PoolConfig } from "@meteora-ag/dynamic-bonding-curve-sdk";
 import {
   ActivationType,
   BaseFeeMode,
@@ -8,7 +9,7 @@ import {
   TokenType,
   buildCurveWithLiquidityWeights,
 } from "@meteora-ag/dynamic-bonding-curve-sdk";
-import { COLUMN_SECONDS, FEE_COLUMNS, ROW_WEIGHTS } from "../../domain/curve.ts";
+import { COLUMN_SECONDS, FEE_COLUMNS, ROW_WEIGHTS, miniBoss } from "../../domain/curve.ts";
 import type { BossSize } from "../../domain/curve.ts";
 import type { Unit } from "../../domain/money.ts";
 
@@ -66,3 +67,32 @@ export const raidConfig = ({ startValue, endValue, stakes }: BossSize) =>
     migrationMarketCap: endValue,
     liquidityWeights: ROW_WEIGHTS,
   });
+
+const curveOf = ({ sqrtStartPrice, curve }: Pick<PoolConfig, "sqrtStartPrice" | "curve">) =>
+  [sqrtStartPrice, ...curve.flatMap(({ sqrtPrice, liquidity }) => [sqrtPrice, liquidity])]
+    .map(String)
+    .filter((number) => number !== "0")
+    .join();
+
+export function compareWithRules(config: PoolConfig) {
+  const expected = raidConfig(miniBoss);
+  const { baseFee } = config.poolFees;
+  const wanted = expected.poolFees.baseFee;
+  const lockedShare =
+    config.partnerPermanentLockedLiquidityPercentage +
+    config.creatorPermanentLockedLiquidityPercentage;
+  return {
+    hasCurve: curveOf(config) === curveOf(expected),
+    hasFee:
+      baseFee.cliffFeeNumerator.eq(wanted.cliffFeeNumerator) &&
+      baseFee.firstFactor === wanted.firstFactor &&
+      baseFee.secondFactor.eq(wanted.secondFactor) &&
+      baseFee.thirdFactor.eq(wanted.thirdFactor) &&
+      baseFee.baseFeeMode === wanted.baseFeeMode,
+    hasTarget: config.migrationQuoteThreshold.eq(expected.migrationQuoteThreshold),
+    hasLock: lockedShare === 100,
+  };
+}
+
+export const followsRules = (config: PoolConfig) =>
+  Object.values(compareWithRules(config)).every(Boolean);

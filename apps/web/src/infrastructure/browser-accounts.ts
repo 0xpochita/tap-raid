@@ -1,13 +1,16 @@
 import { LoginError, loggedOut } from "@/application/account";
 import type { Account, AccountGateway, AccountState } from "@/application/account";
+import { encodeBase58 } from "./base58";
 import { createBrowserStore } from "./browser-store";
 import { signBytes, walletAddress } from "./browser-wallet";
 import { fromBase64, toBase64 } from "./bytes";
 import { messageOf, readSignature } from "./unsigned-transaction";
 import {
+  canSend,
   connectWallet,
   disconnectWallet,
   iconOf,
+  sendWith,
   signWith,
   watchWallets,
 } from "./wallet-standard";
@@ -18,6 +21,8 @@ const QUICK = "Quick play";
 const lastLogin = createBrowserStore<string | null>("tap-raid-login", null, (saved) =>
   typeof saved === "string" ? saved : null,
 );
+
+const acceptedRisk = createBrowserStore("tap-raid-knows-risk", false, (saved) => saved === true);
 
 const listeners = new Set<() => void>();
 let state: AccountState = loggedOut;
@@ -66,9 +71,16 @@ export const accounts: AccountGateway = {
   },
   read: () => state,
   start: () => {
+    change({ knowsRisk: acceptedRisk.read() });
     const stop = watchWallets((found) => {
       wallets = found;
-      change({ options: found.map((wallet) => ({ name: wallet.name, icon: iconOf(wallet) })) });
+      change({
+        options: found.map((wallet) => ({
+          name: wallet.name,
+          icon: iconOf(wallet),
+          canSend: canSend(wallet),
+        })),
+      });
       resume();
     });
     resume();
@@ -79,6 +91,10 @@ export const accounts: AccountGateway = {
     const wallet = wallets.find((option) => option.name === name);
     if (!wallet) throw new LoginError(`${name} is not in this browser`);
     await connect(wallet, false);
+  },
+  acceptRisk: () => {
+    acceptedRisk.write(true);
+    change({ knowsRisk: true });
   },
   logout: async () => {
     const wallet = connected?.wallet;
@@ -95,5 +111,11 @@ export const accounts: AccountGateway = {
     const signature = readSignature(signed, bytes);
     if (!signature) throw new LoginError(`${wallet.name} changed the transaction`);
     return toBase64(signature);
+  },  signAndSend: async (transaction) => {
+    if (!connected) throw new LoginError("Connect your own wallet first");
+    const { wallet, account } = connected;
+    const signature = await sendWith(wallet, account, fromBase64(transaction));
+    if (!signature) throw new LoginError(`${wallet.name} cannot send transactions`);
+    return encodeBase58(signature);
   },
 };

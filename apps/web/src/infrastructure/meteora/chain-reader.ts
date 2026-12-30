@@ -143,7 +143,7 @@ export class ChainReader {
     const transaction = await this.#readTransaction(signature);
     if (!transaction) return;
     for (const { pool, ...swap } of this.#swapsIn(transaction, signature)) {
-      this.#historyOf(pool).add([swap]);
+      this.#histories.get(pool)?.add([swap]);
     }
   }
 

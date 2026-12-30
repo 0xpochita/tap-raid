@@ -73,6 +73,6 @@ export class Confirmations {
     const isLate = Date.now() - waiting.since > PATIENCE;
     if (!outcome && !isLate) return;
     this.#waiting.delete(signature);
-    waiting.resolve(outcome ?? { status: "refused", reason: "failed" });
+    waiting.resolve(outcome ?? { status: "refused", reason: "unconfirmed" });
   }
 }

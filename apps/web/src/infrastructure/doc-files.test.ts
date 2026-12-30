@@ -9,7 +9,7 @@ import { readDoc, readDocSections, readMarkdown } from "./doc-files.ts";
 
 const CHARTS = ["chart:fee", "chart:rows"];
 const VIDEO_SITE = "https://youtu.be/";
-const OTHER_PAGES = ["/", "/raiders", "/launch", "/profile"];
+const OTHER_PAGES = ["/mainnet/launch", "/devnet/launch", "/devnet/profile", "/mainnet/raiders"];
 const SECONDS_PER_COLUMN = 5;
 
 const docs = docPages.map((page) => {

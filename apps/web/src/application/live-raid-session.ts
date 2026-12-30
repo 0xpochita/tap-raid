@@ -31,8 +31,10 @@ export const refusals: Record<Refusal, string> = {
   "no-cash": "Not enough SOL for that tap",
   over: "Krampus is already down",
   nothing: "Nothing to sell yet",
-  failed: "Devnet did not take that. Nothing spent",
-  busy: "Devnet is busy. Try again soon",
+  failed: "Solana did not take that. Nothing spent",
+  busy: "Solana is busy. Try again soon",
+  cancelled: "You did not approve it. Nothing spent",
+  unconfirmed: "No confirmation yet. Check your balance before you try again",
 };
 
 export class LiveRaidSession implements RaidControls {
@@ -135,7 +137,7 @@ export class LiveRaidSession implements RaidControls {
         } catch {
           failures += 1;
           if (failures === FAILURES_BEFORE_NOTICE) {
-            this.#announce("Devnet is slow to answer. Still trying");
+            this.#announce("Solana is slow to answer. Still trying");
           }
         }
         await new Promise((resolve) => setTimeout(resolve, READ_EVERY));
@@ -374,7 +376,7 @@ export class LiveRaidSession implements RaidControls {
       }
     } catch {
       this.#exit = null;
-      this.#announce("No answer from devnet. Your auto sell is off, check your coins");
+      this.#announce("No answer from Solana. Your auto sell is off, check your coins");
     } finally {
       this.#isLeaving = false;
     }
@@ -406,11 +408,11 @@ export class LiveRaidSession implements RaidControls {
         this.#announce(refusals[outcome.reason]);
         return;
       }
-      this.#announce("Hit! Confirmed on devnet", outcome.signature);
+      this.#announce("Hit! Confirmed on Solana", outcome.signature);
       this.#catchUp();
     } catch {
       this.#miss(tap);
-      this.#announce("No answer from devnet. Check your balance before you tap again");
+      this.#announce("No answer from Solana. Check your balance before you tap again");
       await this.refreshBalance().catch(() => this.#announce(refusals.busy));
     }
   }
@@ -441,7 +443,7 @@ export class LiveRaidSession implements RaidControls {
       this.#announce("Sold everything. The boss heals", outcome.signature);
       this.#catchUp();
     } catch {
-      this.#announce("No answer from devnet. Check your balance before you sell again");
+      this.#announce("No answer from Solana. Check your balance before you sell again");
     }
   }
 

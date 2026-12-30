@@ -5,7 +5,10 @@ const READY = "wallet-standard:app-ready";
 const CONNECT = "standard:connect";
 const DISCONNECT = "standard:disconnect";
 const SIGN = "solana:signTransaction";
-const CHAIN = "solana:devnet";
+const SEND = "solana:signAndSendTransaction";
+const DEVNET = "solana:devnet";
+const MAINNET = "solana:mainnet";
+const USER_REJECTED = 4001;
 
 type StandardAccount = { address: string; chains: readonly string[] };
 
@@ -24,6 +27,14 @@ type StandardWallet = {
         transaction: Uint8Array;
         chain: string;
       }): Promise<readonly { signedTransaction: Uint8Array }[]>;
+    };
+    [SEND]?: {
+      signAndSendTransaction(input: {
+        account: StandardAccount;
+        transaction: Uint8Array;
+        chain: string;
+        options?: { preflightCommitment?: "confirmed" };
+      }): Promise<readonly { signature: Uint8Array }[]>;
     };
   };
 };
@@ -70,9 +81,31 @@ export async function signWith(
   const [signed] = await wallet.features[SIGN].signTransaction({
     account,
     transaction,
-    chain: CHAIN,
+    chain: DEVNET,
   });
   return signed.signedTransaction;
 }
+
+export const canSend = ({ features }: StandardWallet) => features[SEND] !== undefined;
+
+export async function sendWith(
+  wallet: StandardWallet,
+  account: StandardAccount,
+  transaction: Uint8Array,
+) {
+  const sender = wallet.features[SEND];
+  if (!sender) return null;
+  const [sent] = await sender.signAndSendTransaction({
+    account,
+    transaction,
+    chain: MAINNET,
+    options: { preflightCommitment: "confirmed" },
+  });
+  return sent.signature;
+}
+
+export const isRejection = (error: unknown) =>
+  isObject(error) &&
+  (error.code === USER_REJECTED || /reject|denied|cancel/i.test(String(error.message)));
 
 export type { StandardAccount, StandardWallet };

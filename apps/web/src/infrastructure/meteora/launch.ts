@@ -21,7 +21,7 @@ export type Launch = { transaction: Transaction; signers: Keypair[] };
 
 export async function buildConfig(
   connection: Connection,
-  payer: PublicKey,
+  { payer, feeWallet }: { payer: PublicKey; feeWallet: PublicKey },
   quoteMint: PublicKey,
   curve: ConfigParameters,
 ) {
@@ -29,8 +29,8 @@ export async function buildConfig(
   const config = Keypair.generate();
   const transaction = await client.partner.createConfig2({
     config: config.publicKey,
-    feeClaimer: payer,
-    leftoverReceiver: payer,
+    feeClaimer: feeWallet,
+    leftoverReceiver: feeWallet,
     payer,
     quoteMint,
     ...curve,
