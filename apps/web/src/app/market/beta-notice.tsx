@@ -9,6 +9,26 @@ import { SnowCap } from "../snow/snow-cap";
 import { useTour } from "../tour/use-tour";
 import { pathsOn } from "./format";
 
+const SHIPMAS = "https://meteco.xyz/shipmas";
+
+const ShipmasCredit = () => (
+  <a
+    href={SHIPMAS}
+    target="_blank"
+    rel="noreferrer"
+    className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl bg-ink px-4 py-3 text-sm text-panel hover:underline"
+  >
+    <span>Built for Shipmas</span>
+    <Image
+      src="/meteora-ecosystem.webp"
+      alt="Meteora Ecosystem"
+      width={148}
+      height={24}
+      unoptimized
+    />
+  </a>
+);
+
 const warnings = [
   "Every tap spends real SOL, and you can lose all of it.",
   "The game is not audited. Something may break or answer slowly.",
@@ -49,6 +69,7 @@ export function BetaNotice() {
               Play the free demo instead
             </Link>
           </div>
+          <ShipmasCredit />
         </Dialog>
       )}
     </AnimatePresence>

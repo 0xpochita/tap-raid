@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import elfRaid from "./landing/elf-raid.json";
+import { PhosphorIcon } from "./landing/phosphor-icons";
 import { RaidBackdrop } from "./landing/raid-backdrop";
 import { SnowHill } from "./landing/snow-hill";
 import { pathsOn } from "./market/format";
@@ -13,7 +14,8 @@ export const metadata: Metadata = {
   description: "A token launch you play together, on a real Meteora bonding curve.",
 };
 
-const link = "rounded-full px-3 py-2 font-semibold hover:text-red";
+const link =
+  "flex items-center gap-1.5 rounded-full px-2.5 py-2 font-semibold hover:text-red sm:gap-2 sm:px-3";
 
 function LandingHeader() {
   return (
@@ -34,9 +36,11 @@ function LandingHeader() {
         className="flex items-center rounded-full border border-line bg-panel px-1.5 py-1 text-sm whitespace-nowrap sm:text-base"
       >
         <Link href="/how-it-works" className={link}>
+          <PhosphorIcon name="question" />
           How it works
         </Link>
         <Link href="/docs" className={link}>
+          <PhosphorIcon name="book" />
           Docs
         </Link>
       </nav>
