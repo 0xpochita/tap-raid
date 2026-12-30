@@ -9,7 +9,8 @@
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "verify": "node --no-warnings --experimental-strip-types scripts/verify.ts",
-    "devnet": "node --no-warnings --experimental-strip-types scripts/devnet.ts",
+    "devnet": "node --no-warnings --experimental-strip-types scripts/raids.ts devnet",
+    "mainnet": "node --no-warnings --experimental-strip-types scripts/raids.ts mainnet",
     "test": "node --experimental-strip-types --test \"src/**/*.test.ts\""
   },
   "dependencies": {

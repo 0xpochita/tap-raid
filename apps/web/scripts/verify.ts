@@ -8,12 +8,11 @@ import type { PoolConfig } from "@meteora-ag/dynamic-bonding-curve-sdk";
 import { Connection, PublicKey, VersionedTransaction } from "@solana/web3.js";
 import type { Transaction } from "@solana/web3.js";
 import BN from "bn.js";
-import { miniBoss } from "../src/domain/curve.ts";
 import { ChainReader } from "../src/infrastructure/meteora/chain-reader.ts";
 import type { PoolState } from "../src/infrastructure/meteora/chain-reader.ts";
 import { buildSwap } from "../src/infrastructure/meteora/dbc-swap.ts";
 import { assertNetwork } from "../src/infrastructure/meteora/networks.ts";
-import { raidConfig } from "../src/infrastructure/meteora/raid-config.ts";
+import { compareWithRules } from "../src/infrastructure/meteora/raid-config.ts";
 import { RpcBudget } from "../src/infrastructure/meteora/rpc-budget.ts";
 
 const RPC = process.env.DEVNET_RPC_URL ?? "https://api.devnet.solana.com";
@@ -35,35 +34,16 @@ function report(claim: string, isTrue: boolean, detail: string) {
   console.log(`${isTrue ? "ok  " : "FAIL"}  ${claim}: ${detail}`);
 }
 
-const curveOf = ({ sqrtStartPrice, curve }: Pick<PoolConfig, "sqrtStartPrice" | "curve">) =>
-  [sqrtStartPrice, ...curve.flatMap(({ sqrtPrice, liquidity }) => [sqrtPrice, liquidity])]
-    .map(String)
-    .filter((number) => number !== "0")
-    .join();
-
 function checkConfig(config: PoolConfig) {
-  const expected = raidConfig(miniBoss);
-  const { baseFee } = config.poolFees;
-  const wanted = expected.poolFees.baseFee;
-  report("The curve on chain is the curve in the code", curveOf(config) === curveOf(expected), "16 segments");
-  report(
-    "The fee melts from 20% to 1% in 36 steps",
-    baseFee.cliffFeeNumerator.eq(wanted.cliffFeeNumerator) &&
-      baseFee.firstFactor === wanted.firstFactor &&
-      baseFee.secondFactor.eq(wanted.secondFactor) &&
-      baseFee.thirdFactor.eq(wanted.thirdFactor) &&
-      baseFee.baseFeeMode === wanted.baseFeeMode,
-    "fee scheduler, 5 seconds a step",
-  );
+  const { hasCurve, hasFee, hasTarget, hasLock } = compareWithRules(config);
+  report("The curve on chain is the curve in the code", hasCurve, "16 segments");
+  report("The fee melts from 20% to 1% in 36 steps", hasFee, "fee scheduler, 5 seconds a step");
   report(
     "The boss falls at 0.2532 SOL",
-    config.migrationQuoteThreshold.eq(expected.migrationQuoteThreshold),
+    hasTarget,
     `${config.migrationQuoteThreshold} lamports`,
   );
-  const locked =
-    config.partnerPermanentLockedLiquidityPercentage +
-    config.creatorPermanentLockedLiquidityPercentage;
-  report("All liquidity will be locked", locked === 100, `${locked}%`);
+  report("All liquidity will be locked", hasLock, hasLock ? "100%" : "not all of it");
 }
 
 async function checkWonRaid(pool: PoolState, config: PoolConfig) {

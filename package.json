@@ -12,6 +12,7 @@
     "dev:api": "cargo run -p api",
     "verify": "pnpm --silent --filter web verify",
     "devnet": "pnpm --silent --filter web devnet",
+    "mainnet": "pnpm --silent --filter web mainnet",
     "build": "pnpm run \"/^build:/\"",
     "build:web": "pnpm --filter web build",
     "build:api": "cargo build --release --locked -p api",
