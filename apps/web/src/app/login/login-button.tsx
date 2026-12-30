@@ -3,7 +3,7 @@
 import { AnimatePresence } from "motion/react";
 import { useState } from "react";
 import { shortenAddress } from "@/application/raid-board";
-import { LoginDialog } from "./login-dialog";
+import { LoginDialog } from "./lazy-login-dialog";
 import { useAccount } from "./use-account";
 
 export function LoginButton() {

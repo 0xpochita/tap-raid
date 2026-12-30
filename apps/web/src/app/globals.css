@@ -123,3 +123,51 @@ body {
     background: var(--color-red);
   }
 }
+
+@keyframes snow-fall {
+  to {
+    translate: 0 var(--snow-tile);
+  }
+}
+
+@keyframes snow-sway {
+  from {
+    transform: translateX(-12px);
+  }
+  to {
+    transform: translateX(12px);
+  }
+}
+
+@layer components {
+  .snow-layer {
+    position: absolute;
+    inset: calc(var(--snow-tile) * -1) -12px 0;
+    background-size: var(--snow-tile);
+    animation:
+      snow-fall var(--snow-time) linear infinite,
+      snow-sway var(--snow-gust) ease-in-out infinite alternate;
+    will-change: transform, translate;
+  }
+
+  .snow-far {
+    --snow-tile: 440px;
+    --snow-time: 20s;
+    --snow-gust: 7s;
+    background-image: url(/snow/far.webp);
+  }
+
+  .snow-middle {
+    --snow-tile: 520px;
+    --snow-time: 14.5s;
+    --snow-gust: 5.5s;
+    background-image: url(/snow/middle.webp);
+  }
+
+  .snow-near {
+    --snow-tile: 640px;
+    --snow-time: 10.5s;
+    --snow-gust: 4.5s;
+    background-image: url(/snow/near.webp);
+  }
+}

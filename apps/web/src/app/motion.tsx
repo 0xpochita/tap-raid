@@ -1,7 +1,10 @@
 "use client";
 
-import { AnimatePresence, MotionConfig, motion } from "motion/react";
+import { AnimatePresence, LazyMotion, MotionConfig } from "motion/react";
+import * as m from "motion/react-m";
 import type { ReactNode } from "react";
+
+const loadFeatures = () => import("./motion-features").then((module) => module.default);
 
 const SPRING = { type: "spring", duration: 0.35, bounce: 0.18 } as const;
 const LEAVE = { duration: 0.16, ease: "easeIn" } as const;
@@ -19,7 +22,9 @@ export const fade = {
 };
 
 export const MotionSettings = ({ children }: { children: ReactNode }) => (
-  <MotionConfig reducedMotion="user">{children}</MotionConfig>
+  <LazyMotion features={loadFeatures} strict>
+    <MotionConfig reducedMotion="user">{children}</MotionConfig>
+  </LazyMotion>
 );
 
 type PopUpProps = { isShown: boolean; id?: string; children: ReactNode };
@@ -27,9 +32,9 @@ type PopUpProps = { isShown: boolean; id?: string; children: ReactNode };
 export const PopUp = ({ isShown, id = "pop-up", children }: PopUpProps) => (
   <AnimatePresence mode="popLayout" initial={false}>
     {isShown && (
-      <motion.div key={id} {...popUp}>
+      <m.div key={id} {...popUp}>
         {children}
-      </motion.div>
+      </m.div>
     )}
   </AnimatePresence>
 );

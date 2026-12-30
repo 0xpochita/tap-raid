@@ -1,4 +1,5 @@
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence } from "motion/react";
+import * as m from "motion/react-m";
 import { useEffect, useRef, useState } from "react";
 import { formatAmount, formatMoney } from "@/application/format-money";
 import type { RaidControls } from "@/application/raid-board";
@@ -102,7 +103,7 @@ export function TapSizePicker({ size, session }: TapSizePickerProps) {
     <div ref={ref} data-tour="amount" className="pointer-events-auto relative">
       <AnimatePresence>
         {isOpen && (
-          <motion.div
+          <m.div
             {...popUp}
             role="group"
             aria-label="Amount per tap"
@@ -126,7 +127,7 @@ export function TapSizePicker({ size, session }: TapSizePickerProps) {
               </button>
             ))}
             <CustomAmount size={size} stakes={stakes} onChoose={choose} />
-          </motion.div>
+          </m.div>
         )}
       </AnimatePresence>
       <button

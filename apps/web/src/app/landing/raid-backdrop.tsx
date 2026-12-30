@@ -33,6 +33,7 @@ export function RaidBackdrop({ raid }: { raid: LiveRaidState }) {
       onProgress={startAgain}
       label={`Replay of the $${raid.symbol} raid. Santa follows the price while raiders buy`}
       className="h-full"
+      isCalm
     />
   );
 }

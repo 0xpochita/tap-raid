@@ -5,11 +5,25 @@ import { cellAt, drawBoard, followPrice } from "./draw-board";
 import type { View } from "./draw-board";
 
 const LONGEST_FRAME = 0.1;
+const SHARPEST = 2;
+const CALM_FRAME = 1000 / 30 - 4;
+const ACTION_SECONDS = 4;
+
+function isBusy(view: View, { raid }: BoardScene) {
+  const isRecent = (at: number) => raid.elapsed - at < ACTION_SECONDS && at <= raid.elapsed;
+  return (
+    view.pointer !== null ||
+    raid.isDefeated ||
+    isRecent(raid.lastSaleAt) ||
+    raid.taps.some((tap) => isRecent(tap.placedAt) || isRecent(tap.touchedAt) || isRecent(tap.settledAt))
+  );
+}
 
 export function useBoardCanvas(
   canvasRef: RefObject<HTMLCanvasElement | null>,
   viewRef: RefObject<View>,
   advance: (seconds: number, isStill: boolean) => BoardScene,
+  isAlwaysCalm = false,
 ) {
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -22,25 +36,35 @@ export function useBoardCanvas(
       view.width = canvas.clientWidth;
       view.height = canvas.clientHeight;
     });
-    const fitCanvas = () => {
-      const [width, height] = [view.width, view.height].map((side) =>
-        Math.floor(side * devicePixelRatio),
-      );
+    let isVisible = true;
+    const watch = new IntersectionObserver(([entry]) => {
+      isVisible = entry.isIntersecting;
+    });
+    const fitCanvas = (density: number) => {
+      const [width, height] = [view.width, view.height].map((side) => Math.floor(side * density));
       if (canvas.width !== width) canvas.width = width;
       if (canvas.height !== height) canvas.height = height;
     };
     resize.observe(canvas);
+    watch.observe(canvas);
 
     let last = performance.now();
+    let isCalm = false;
     let frame = requestAnimationFrame(function render(now) {
+      if (isCalm && !view.pointer && now - last < CALM_FRAME) {
+        frame = requestAnimationFrame(render);
+        return;
+      }
       const seconds = Math.min(LONGEST_FRAME, (now - last) / 1000);
       last = now;
       view.isStill = motion.matches;
       const session = advance(seconds, view.isStill);
-      if (view.width > 0) {
-        fitCanvas();
+      isCalm = isAlwaysCalm || !isBusy(view, session);
+      if (view.width > 0 && isVisible) {
+        const density = Math.min(SHARPEST, devicePixelRatio);
+        fitCanvas(density);
         followPrice(view, session.raid.position, seconds);
-        pen.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+        pen.setTransform(density, 0, 0, density, 0, 0);
         if (view.pointer) {
           const { x, y } = view.pointer;
           view.target = cellAt(view, session.raid.elapsed, x, y);
@@ -52,6 +76,7 @@ export function useBoardCanvas(
     return () => {
       cancelAnimationFrame(frame);
       resize.disconnect();
+      watch.disconnect();
     };
-  }, [canvasRef, viewRef, advance]);
+  }, [canvasRef, viewRef, advance, isAlwaysCalm]);
 }

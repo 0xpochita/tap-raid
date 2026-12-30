@@ -1,4 +1,5 @@
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence } from "motion/react";
+import * as m from "motion/react-m";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { fade, popUp } from "../motion";
@@ -91,9 +92,9 @@ export function Tour({ steps, onClose }: TourProps) {
       }}
       className="fixed inset-0 m-0 size-full max-h-none max-w-none overflow-hidden bg-transparent p-0 text-ink backdrop:bg-transparent"
     >
-      <motion.div {...fade} className="absolute inset-0">
+      <m.div {...fade} className="absolute inset-0">
         {box ? (
-          <motion.div
+          <m.div
             aria-hidden
             initial={false}
             animate={box}
@@ -103,11 +104,11 @@ export function Tour({ steps, onClose }: TourProps) {
         ) : (
           <div aria-hidden className="absolute inset-0 bg-ink/60" />
         )}
-      </motion.div>
+      </m.div>
       {cardHeight === 0 && <div ref={cardRef} className="invisible absolute h-52 w-80" />}
       <AnimatePresence mode="wait">
         {cardHeight > 0 && (
-          <motion.div
+          <m.div
             key={index}
             ref={cardRef}
             {...popUp}
@@ -147,7 +148,7 @@ export function Tour({ steps, onClose }: TourProps) {
                 {isLast ? "Let's go" : "Next"}
               </button>
             </div>
-          </motion.div>
+          </m.div>
         )}
       </AnimatePresence>
     </dialog>

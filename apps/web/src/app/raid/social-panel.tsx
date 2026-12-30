@@ -1,4 +1,5 @@
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence } from "motion/react";
+import * as m from "motion/react-m";
 import Link from "next/link";
 import { formatAmount, formatShare } from "@/application/format-money";
 import type { RaidControls, RaidSnapshot } from "@/application/raid-board";
@@ -208,7 +209,7 @@ function OpenPanel({ social, wallet, session, unit, onFund }: SocialPanelProps) 
   const { raiders, profile } = social;
 
   return (
-    <motion.aside
+    <m.aside
       {...popUp}
       aria-label={profile?.isPlayer ? "Your profile" : profile ? `${profile.name} profile` : raiders?.title}
       onKeyDown={(event) => {
@@ -244,6 +245,6 @@ function OpenPanel({ social, wallet, session, unit, onFund }: SocialPanelProps) 
           raiders && <RaiderList raiders={raiders} session={session} />
         )}
       </div>
-    </motion.aside>
+    </m.aside>
   );
 }

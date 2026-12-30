@@ -1,4 +1,4 @@
-import { motion } from "motion/react";
+import * as m from "motion/react-m";
 import Image from "next/image";
 import { formatGain, formatMoney, formatShare } from "@/application/format-money";
 import type { RaidSnapshot } from "@/application/raid-board";
@@ -26,13 +26,13 @@ export function LiveResult({ symbol, seconds, raiders, wallet }: LiveResultProps
     ["Hits / misses", `${wallet.hits} / ${wallet.misses}`],
   ];
   return (
-    <motion.section
+    <m.section
       {...fade}
       role="dialog"
       aria-label="Raid result"
       className="absolute inset-0 grid place-items-center overflow-y-auto bg-snow/90 p-4 pt-20"
     >
-      <motion.div
+      <m.div
         {...popUp}
         className="flex w-full max-w-md flex-col items-center gap-4 rounded-3xl border border-line bg-panel p-5 text-center"
       >
@@ -58,7 +58,7 @@ export function LiveResult({ symbol, seconds, raiders, wallet }: LiveResultProps
           <SnowCap size="wide" />
           See the replay and your coins
         </button>
-      </motion.div>
-    </motion.section>
+      </m.div>
+    </m.section>
   );
 }

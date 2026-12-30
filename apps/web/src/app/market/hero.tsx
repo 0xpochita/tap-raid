@@ -31,7 +31,7 @@ export function HeroStats({ coins }: { coins: Coin[] }) {
     <dl className="flex flex-wrap gap-2">
       <Stat picture="/coins/gift.webp" value={String(coins.length)} label={coins.length === 1 ? "coin" : "coins"} />
       <Stat
-        picture="/mascots/krampus-defeated.webp"
+        picture="/mascots/krampus-defeated-small.webp"
         value={String(finished)}
         label={finished === 1 ? "boss down" : "bosses down"}
       />
@@ -88,15 +88,19 @@ export function Hero({ network, isOpen, children }: HeroProps) {
             unoptimized
             className="relative -z-20 w-full xl:h-full xl:w-auto"
           />
-          <Image
-            src="/mascots/tug-of-war.webp"
-            alt="Santa and Krampus pulling on a sack of presents"
-            width={1120}
-            height={563}
-            priority
-            unoptimized
-            className="absolute right-[2%] bottom-[5%] -z-20 w-[76%]"
-          />
+          <picture>
+            <source media="(max-width: 639px)" srcSet="/mascots/tug-of-war-small.webp" />
+            <Image
+              src="/mascots/tug-of-war.webp"
+              alt="Santa and Krampus pulling on a sack of presents"
+              width={1120}
+              height={563}
+              loading="eager"
+              fetchPriority="high"
+              unoptimized
+              className="absolute right-[2%] bottom-[5%] -z-20 w-[76%]"
+            />
+          </picture>
           <div className="absolute inset-y-0 right-0 left-0 xl:left-[46%]">
             <Snowfall position="absolute" />
           </div>

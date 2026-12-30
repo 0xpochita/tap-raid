@@ -96,6 +96,16 @@ Replace it with a database adapter when raids must persist.
 - Solid colour marks only what matters now: the player's own taps, the main button and the
   current price.
 
+## Speed
+
+- Falling snow is three tiled pictures in `public/snow`, moved by CSS alone (`src/app/snow/snowfall.tsx`). Never draw
+  it in JavaScript or on a canvas: that kept every page busy all the time.
+- The board draws at 60 frames a second while something happens and at 30 when it is calm, at twice the pixels at
+  most, and not at all when it is out of view. Outlined labels are stamped from `text-stamp.ts`, not drawn each frame.
+- Animate with `m` from `motion/react-m`; its features load after the page. Load dialogs with `next/dynamic`.
+- Pictures are cached for a week. Give a changed picture a new file name. Do not preload a picture that small screens
+  hide, and give large ones a smaller file for phones.
+
 ## Networks
 
 - The game runs at `/mainnet` with real SOL and at `/devnet` as a free demo. Every page shows real data of its

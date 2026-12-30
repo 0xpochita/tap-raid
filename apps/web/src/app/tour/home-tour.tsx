@@ -1,10 +1,12 @@
 "use client";
 
 import { AnimatePresence } from "motion/react";
+import dynamic from "next/dynamic";
 import { useNetwork } from "../network";
 import { homeTourOn } from "./steps";
-import { Tour } from "./tour";
 import { useTour } from "./use-tour";
+
+const Tour = dynamic(() => import("./tour").then((module) => module.Tour));
 
 export function HomeTour() {
   const network = useNetwork();

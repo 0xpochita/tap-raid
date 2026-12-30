@@ -20,7 +20,7 @@ import { picturePath, pictures } from "@/domain/pictures";
 import type { Picture } from "@/domain/pictures";
 import { LoginError } from "@/application/account";
 import { LiveRaidError } from "@/infrastructure/http-live-raids";
-import { LoginDialog } from "../login/login-dialog";
+import { LoginDialog } from "../login/lazy-login-dialog";
 import { useAccount } from "../login/use-account";
 import { CoinLogo } from "../market/coin-logo";
 import { BossHealth } from "../market/coin-stats";

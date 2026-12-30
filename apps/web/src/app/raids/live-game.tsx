@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import type { Account } from "@/application/account";
 import type { LiveRaidState } from "@/application/live-raid";
 import { LiveRaidSession } from "@/application/live-raid-session";
-import { LoginDialog } from "../login/login-dialog";
+import { LoginDialog } from "../login/lazy-login-dialog";
 import { useAccount } from "../login/use-account";
 import { useNetwork, useRaids } from "../network";
 import { useAvatar } from "../profile/use-avatar";

@@ -1,4 +1,4 @@
-import { motion } from "motion/react";
+import * as m from "motion/react-m";
 import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 import { fade, popUp } from "./motion";
@@ -23,14 +23,14 @@ export function Dialog({ title, onClose, children }: DialogProps) {
       aria-label={title}
       className="fixed inset-0 m-0 size-full max-h-none max-w-none overflow-y-auto bg-transparent p-0 text-ink backdrop:bg-transparent"
     >
-      <motion.div {...fade} aria-hidden className="fixed inset-0 bg-ink/40" />
+      <m.div {...fade} aria-hidden className="fixed inset-0 bg-ink/40" />
       <div
         onClick={(event) => {
           if (event.target === event.currentTarget) onClose();
         }}
         className="relative grid min-h-full place-items-center p-2 max-sm:items-end"
       >
-        <motion.div
+        <m.div
           {...popUp}
           className="w-full max-w-104 rounded-3xl border border-line bg-panel p-5"
         >
@@ -47,7 +47,7 @@ export function Dialog({ title, onClose, children }: DialogProps) {
             </button>
           </div>
           {children}
-        </motion.div>
+        </m.div>
       </div>
     </dialog>
   );

@@ -8,7 +8,7 @@ import type { Career } from "@/application/career";
 import { formatMoney } from "@/application/format-money";
 import { PLAYER_AVATARS, playerAvatar, shortenAddress } from "@/application/raid-board";
 import { avatarStore } from "@/infrastructure/avatar-store";
-import { LoginDialog } from "../login/login-dialog";
+import { LoginDialog } from "../login/lazy-login-dialog";
 import { useAccount } from "../login/use-account";
 import { pathsOn } from "../market/format";
 import { RaidAction } from "../market/raid-action";

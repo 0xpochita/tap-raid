@@ -82,7 +82,7 @@ export default function LandingPage() {
           alt="Santa and Krampus pulling on a sack of presents"
           width={1120}
           height={563}
-          priority
+          loading="lazy"
           unoptimized
           className="absolute right-4 bottom-6 w-[42%] max-w-2xl max-lg:hidden xl:right-10 xl:w-[37%]"
         />

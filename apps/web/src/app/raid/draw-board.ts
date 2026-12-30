@@ -17,7 +17,6 @@ import {
   secondsOpen,
 } from "@/domain/curve";
 import type { Tap } from "@/domain/raid";
-import { drawSnowfall } from "../snow/draw-snowfall";
 import { drawAvatar, pictureAt } from "./avatars";
 import { drawExitLine, drawRivalSales, drawRowBand } from "./draw-arena";
 import type { ArenaScene } from "./draw-arena";
@@ -25,6 +24,7 @@ import { drawBoss, drawBossShadow, drawSnowballs } from "./draw-boss";
 import type { BossScene } from "./draw-boss";
 import { BURST_SECONDS, drawGiftTag, drawPresentBurst, hopAt, squashAt } from "./draw-present";
 import { palette } from "./palette";
+import { stampText } from "./text-stamp";
 
 type Pen = CanvasRenderingContext2D;
 
@@ -175,6 +175,7 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
   const isCardBelow = view.controlsHeight > 0 && width < ROOMY;
   const controlsBottom = isCardBelow ? CARD_HEIGHT : Math.max(0, view.controlsHeight - EDGE);
   const family = getComputedStyle(pen.canvas).fontFamily;
+  const density = pen.canvas.width / width;
   const radius = isWide ? 11 : 9;
 
   const write = (
@@ -183,14 +184,12 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
     y: number,
     { size = 14, weight = 500, color = palette.ink, align = "left" as CanvasTextAlign, outline = "" } = {},
   ) => {
+    if (outline) {
+      stampText(pen, text, x, y, { size, weight, color, align, outline, family }, density);
+      return;
+    }
     pen.font = `${weight} ${size}px ${family}`;
     pen.textAlign = align;
-    if (outline) {
-      pen.strokeStyle = outline;
-      pen.lineWidth = 4;
-      pen.lineJoin = "round";
-      pen.strokeText(text, x, y);
-    }
     pen.fillStyle = color;
     pen.fillText(text, x, y);
   };
@@ -237,12 +236,13 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
       drawLine(palette.line, isPast ? QUIET_LINE : 0.75, [x, top, x, base]);
       drawLine(palette.line, QUIET_LINE, [x, 0, x, top]);
       pen.globalAlpha = isPast ? 0.5 : 1;
+      pen.fillStyle = isPast ? palette.line : palette.red;
+      pen.beginPath();
       for (let line = Math.max(1, lowestRow); line <= highestRow + 1; line++) {
-        pen.fillStyle = isPast ? palette.line : palette.red;
-        pen.beginPath();
+        pen.moveTo(x + 2, bottom(line));
         pen.arc(x, bottom(line), 2, 0, CIRCLE);
-        pen.fill();
       }
+      pen.fill();
       pen.globalAlpha = 1;
     }
   };
@@ -668,9 +668,7 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
     (tap) => tap.column * ROWS + tap.row,
   );
 
-  pen.fillStyle = palette.snow;
-  pen.fillRect(0, 0, width, height);
-  if (!view.isStill) drawSnowfall(pen, width, height, raid.elapsed);
+  pen.clearRect(0, 0, width, height);
   pen.save();
   const shake = 1 - (raid.elapsed - raid.lastArmourBreakAt) / SHAKE_SECONDS;
   if (shake > 0 && !view.isStill && !raid.isDefeated) {

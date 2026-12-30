@@ -7,12 +7,18 @@ const securityHeaders = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
 ];
 
+const PICTURES = "/:file(.*\\.(?:webp|svg|png|mp4))";
+const A_WEEK_THEN_REFRESH = "public, max-age=604800, stale-while-revalidate=2592000";
+
 const movedToDevnet = ["/launch", "/profile", "/raiders", "/raiders/:address", "/raids/:pool"];
 
 const nextConfig: NextConfig = {
   devIndicators: false,
   poweredByHeader: false,
-  headers: async () => [{ source: "/:path*", headers: securityHeaders }],
+  headers: async () => [
+    { source: "/:path*", headers: securityHeaders },
+    { source: PICTURES, headers: [{ key: "Cache-Control", value: A_WEEK_THEN_REFRESH }] },
+  ],
   redirects: async () =>
     movedToDevnet.map((source) => ({
       source,
@@ -21,6 +27,7 @@ const nextConfig: NextConfig = {
     })),
   cacheComponents: true,
   partialPrefetching: true,
+  experimental: { inlineCss: true },
   reactCompiler: true,
   serverExternalPackages: [
     "@meteora-ag/cp-amm-sdk",
