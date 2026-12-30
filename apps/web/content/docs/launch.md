@@ -2,7 +2,7 @@
 
 Name it, pick a face, and Krampus comes for it at once.
 
-![The launch form](/docs/launch-form.webp "1760x990")
+![The launch form](/docs/launch-form.webp "1760x1134")
 
 ## Fill in the form
 
@@ -11,7 +11,8 @@ Name it, pick a face, and Krampus comes for it at once.
 3. **Ticker:** 2 to 8 letters or numbers. It must not be on the current list yet, and not be the ticker of a well-known coin such as USDC.
 4. **Picture:** choose one of 12.
 5. Decide about the [opening buy](/docs/opening-buy).
-6. Press **Launch and start the raid** and approve it if you use your own wallet.
+6. Check the tag at the top of the form. It says **Mainnet** or **Devnet**, and so does the button.
+7. Press **Launch on Mainnet** or **Launch on Devnet** and approve it if you use your own wallet.
 
 The raid opens by itself, and its clock is already running.
 

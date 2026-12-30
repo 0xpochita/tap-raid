@@ -15,6 +15,7 @@ import {
   launchCost,
   planOpeningBuy,
 } from "@/domain/launch";
+import { networkLabels } from "@/domain/network";
 import { picturePath, pictures } from "@/domain/pictures";
 import type { Picture } from "@/domain/pictures";
 import { LoginError } from "@/application/account";
@@ -27,6 +28,7 @@ import { pathsOn } from "../market/format";
 import { PoolBadge } from "../market/pool-badge";
 import { useNetwork, useRaids } from "../network";
 import { SnowCap } from "../snow/snow-cap";
+import { NetworkTag } from "./network-tag";
 
 const settings = [
   ["Starting value", "0.09 SOL"],
@@ -69,6 +71,11 @@ export function LaunchForm() {
   const [isLaunching, setIsLaunching] = useState(false);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
 
+  const place = `on ${networkLabels[network]}`;
+  const progress = isDemo ? `Launching ${place}...` : "Approve it in your wallet...";
+  const invitation = account ? `Launch ${place}` : `Login to launch ${place}`;
+  const buttonText = isLaunching ? progress : invitation;
+
   const launch = async () => {
     setIsLaunching(true);
     try {
@@ -108,6 +115,7 @@ export function LaunchForm() {
         className="relative flex flex-col gap-5 rounded-3xl border border-line bg-panel p-5 pt-10 sm:p-7 sm:pt-11"
       >
         <SnowCap />
+        <NetworkTag network={network} />
         <div className="grid gap-4 sm:grid-cols-[1fr_11rem]">
           <label className="flex flex-col gap-1.5 text-sm font-semibold">
             Coin name
@@ -185,7 +193,7 @@ export function LaunchForm() {
           className="relative h-13 rounded-full bg-red font-semibold text-panel disabled:bg-muted"
         >
           <SnowCap size="wide" />
-          {isLaunching ? isDemo ? "Launching on devnet..." : "Approve it in your wallet..." : account ? "Launch and start the raid" : "Login to launch"}
+          {buttonText}
         </button>
         <p className="text-sm text-muted">
           Costs about {formatMoney(launchCost(miniCurve, hasOpeningBuy), "SOL")} in{" "}
