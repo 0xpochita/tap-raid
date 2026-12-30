@@ -11,6 +11,8 @@ import type { RaidSound } from "./raid-sound";
 import { useBoardCanvas } from "./use-board-canvas";
 
 const CONTROLS_HEIGHT = 80;
+const WHEEL_REACH = 600;
+const ZOOM_KEYS: Record<string, number> = { "-": 1, "+": -1, "=": -1 };
 
 const moves: Record<string, [number, number]> = {
   ArrowUp: [1, 0],
@@ -19,9 +21,14 @@ const moves: Record<string, [number, number]> = {
   ArrowLeft: [0, -1],
 };
 
-type BoardProps = { session: RaidControls; sound: RaidSound };
+type BoardProps = {
+  session: RaidControls;
+  sound: RaidSound;
+  zoomOut: number;
+  onZoom: (change: number) => void;
+};
 
-export function Board({ session, sound }: BoardProps) {
+export function Board({ session, sound, zoomOut, onZoom }: BoardProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const viewRef = useRef<View>(createView(session.raid.position, CONTROLS_HEIGHT));
 
@@ -35,6 +42,19 @@ export function Board({ session, sound }: BoardProps) {
   );
   useBoardCanvas(canvasRef, viewRef, advance);
   useEffect(() => () => sound.close(), [sound]);
+  useEffect(() => {
+    viewRef.current.zoomOut = zoomOut;
+  }, [zoomOut]);
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const handleWheel = (event: WheelEvent) => {
+      event.preventDefault();
+      onZoom(event.deltaY / WHEEL_REACH);
+    };
+    canvas.addEventListener("wheel", handleWheel, { passive: false });
+    return () => canvas.removeEventListener("wheel", handleWheel);
+  }, [onZoom]);
 
   const pointerIn = (event: PointerEvent<HTMLCanvasElement>) => {
     const { left, top } = event.currentTarget.getBoundingClientRect();
@@ -51,6 +71,7 @@ export function Board({ session, sound }: BoardProps) {
       event.preventDefault();
       session.tap(target.row, target.column);
     }
+    if (event.key in ZOOM_KEYS && !event.metaKey && !event.ctrlKey) onZoom(ZOOM_KEYS[event.key]);
     const move = moves[event.key];
     if (!move) return;
     event.preventDefault();
@@ -68,7 +89,7 @@ export function Board({ session, sound }: BoardProps) {
         ref={canvasRef}
         tabIndex={0}
         role="application"
-        aria-label="Raid board. Rows are price, columns are time. Use arrow keys to pick a box and Enter to tap it. Tap your own box again to cancel it."
+        aria-label="Raid board. Rows are price, columns are time. Use arrow keys to pick a box and Enter to tap it. Tap your own box again to cancel it. Press minus to see all rows and plus to come closer."
         className="absolute inset-0 size-full cursor-pointer touch-none font-sans outline-offset-[-3px] focus-visible:outline-2 focus-visible:outline-ink"
         onPointerDown={(event) => {
           const { x, y } = pointerIn(event);

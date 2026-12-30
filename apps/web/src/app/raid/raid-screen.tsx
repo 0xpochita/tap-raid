@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { AnimatePresence } from "motion/react";
-import { useState, useSyncExternalStore } from "react";
+import { useCallback, useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import {
   formatAmount,
@@ -18,6 +18,7 @@ import { CoinLogo } from "../market/coin-logo";
 import { NetworkBadge } from "../market/network-badge";
 import { PoolBadge } from "../market/pool-badge";
 import { PopUp } from "../motion";
+import { PhosphorIcon } from "../phosphor-icons";
 import { useNetwork } from "../network";
 import { CurrencyMark } from "../purse/currency-mark";
 import { SnowCap } from "../snow/snow-cap";
@@ -49,6 +50,11 @@ export function RaidScreen({
 }: RaidScreenProps) {
   const network = useNetwork();
   const [isMuted, setIsMuted] = useState(false);
+  const [zoomOut, setZoomOut] = useState(0);
+  const changeZoom = useCallback(
+    (change: number) => setZoomOut((current) => Math.min(1, Math.max(0, current + change))),
+    [],
+  );
   const snapshot = useSyncExternalStore(
     session.subscribe,
     session.getSnapshot,
@@ -81,7 +87,12 @@ export function RaidScreen({
         if (isPress && !event.repeat && isTappable(event.target)) sound.click();
       }}
     >
-      <Board session={session} sound={sound} />
+      <Board
+        session={session}
+        sound={sound}
+        zoomOut={snapshot.isAiming ? 1 : zoomOut}
+        onZoom={changeZoom}
+      />
       <SocialPanel social={social} wallet={wallet} session={session} unit={unit} onFund={onFund} />
 
       <header className="pointer-events-none absolute inset-x-2 top-3 z-10 flex flex-wrap items-start gap-1.5 sm:gap-2 sm:inset-x-5 sm:top-5">
@@ -137,6 +148,14 @@ export function RaidScreen({
         </section>
         <div className="ml-auto flex items-center gap-2">
           <NetworkBadge />
+          <button
+            onClick={() => setZoomOut(zoomOut > 0 ? 0 : 1)}
+            aria-label={zoomOut > 0 ? "Come closer" : "Show all rows"}
+            aria-pressed={zoomOut > 0}
+            className="pointer-events-auto grid size-11 place-items-center rounded-full border border-line bg-panel hover:border-red aria-pressed:border-red aria-pressed:text-red"
+          >
+            <PhosphorIcon name={zoomOut > 0 ? "zoomIn" : "zoomOut"} />
+          </button>
           <button
             onClick={tour.open}
             aria-label="Show the guide"

@@ -18,6 +18,10 @@ The darker bands are [ice armour](/docs/price-rows).
 
 Each column is 5 seconds. You can tap every box that is at least two columns ahead of Santa. The columns right next to him stay empty, so there is room between him and the first box. To buy right now, use [Strike](/docs/strike).
 
+## See all rows
+
+The board stays close to the price. Press the magnifier at the top right to see all 16 rows, and press it again to come closer. On a computer the mouse wheel and the **-** and **+** keys do the same.
+
 ## Boxes
 
 A box shows a multiple such as `4.7x`. It tells you what your SOL becomes if you buy in that box and the boss falls. [What 5.2x means](/docs/multiples) explains it in full.

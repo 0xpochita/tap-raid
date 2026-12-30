@@ -13,6 +13,7 @@ function isBusy(view: View, { raid }: BoardScene) {
   const isRecent = (at: number) => raid.elapsed - at < ACTION_SECONDS && at <= raid.elapsed;
   return (
     view.pointer !== null ||
+    Math.abs(view.zoomOut - view.shownZoomOut) > 0.01 ||
     raid.isDefeated ||
     isRecent(raid.lastSaleAt) ||
     raid.taps.some((tap) => isRecent(tap.placedAt) || isRecent(tap.touchedAt) || isRecent(tap.settledAt))

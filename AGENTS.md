@@ -150,6 +150,8 @@ Replace it with a database adapter when raids must persist.
 - Show skill, never wealth: rank by profit in percent, and show no balances or amounts for other
   people. Coins still held count at what a sale returns now, or at the finish price after a win.
 - A rival's sale appears next to Santa with their face and how many rows he drops, never the amount.
+- The board can show all 16 rows: with the magnifier, the wheel, or minus and plus. Picking an auto sell row always
+  shows all of them. The starting price then rests just above the controls, so no room is wasted below it.
 - An auto sell covers a whole row, sells everything and waits until Santa gets there. It runs in the
   open page like a trap, and a new one replaces the old one.
 - Raiders are wallets. Show a shortened address, never a guessed identity.

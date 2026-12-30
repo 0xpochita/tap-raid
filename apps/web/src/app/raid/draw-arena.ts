@@ -14,6 +14,8 @@ export type ArenaScene = {
   cellHeight: number;
   isStill: boolean;
   bottom: (row: number) => number;
+  labelTop: number;
+  labelEnd: number;
 };
 
 const RIVAL_SECONDS = 3.5;
@@ -42,7 +44,7 @@ export function drawRowBand({ pen, bottom, boardRight, cellHeight }: ArenaScene,
 }
 
 export function drawExitLine(scene: ArenaScene) {
-  const { pen, session, family, nowX, boardRight, bottom } = scene;
+  const { pen, session, family, nowX, boardRight, bottom, labelTop, labelEnd } = scene;
   const { exit } = session;
   const outcome = exit && session.saleAt(exit.row);
   if (!exit || !outcome) return;
@@ -63,10 +65,11 @@ export function drawExitLine(scene: ArenaScene) {
   pen.font = `500 13px ${family}`;
   const width = pen.measureText(text).width + 28;
   const x = Math.max(8, boardRight - width - 10);
-  drawPill(pen, x, y - PILL_HEIGHT / 2, width, palette.red);
+  const middle = Math.min(labelEnd, Math.max(labelTop + PILL_GAP + PILL_HEIGHT / 2, y));
+  drawPill(pen, x, middle - PILL_HEIGHT / 2, width, palette.red);
   pen.textAlign = "left";
   pen.fillStyle = outcome.gain < 0 ? palette.ink : palette.red;
-  pen.fillText(text, x + 14, y + 4.5);
+  pen.fillText(text, x + 14, middle + 4.5);
   pen.restore();
 }
 

@@ -40,6 +40,9 @@ export type View = {
   pointer: { x: number; y: number } | null;
   target: Cell | null;
   controlsHeight: number;
+  zoomOut: number;
+  shownZoomOut: number;
+  isPlaced: boolean;
 };
 
 export const createView = (camera: number, controlsHeight = 0): View => ({
@@ -50,6 +53,9 @@ export const createView = (camera: number, controlsHeight = 0): View => ({
   pointer: null,
   target: null,
   controlsHeight,
+  zoomOut: 0,
+  shownZoomOut: 0,
+  isPlaced: false,
 });
 
 const WIDE = 640;
@@ -82,24 +88,46 @@ const KEEP_HIT_SECONDS = 0.35;
 const VANISH_SECONDS = 0.25;
 const AXIS_TITLE_LINE = 13;
 const AXIS_TITLE_GAP = 26;
+const HEADER_ROOM = 118;
+const CARD_ROOM = 152;
+const FOOTER_ROOM = 190;
+const FOOTER_ROOM_NARROW = 236;
+const SMALLEST_CELL = 20;
+const COMPACT_CELL = 54;
+const NARROWEST = 0.72;
+const ZOOM_SPEED = 7;
 const CIRCLE = Math.PI * 2;
 
 const clamp = (value: number, low: number, high: number) =>
   Math.min(high, Math.max(low, value));
 
-function measure({ width, height }: View) {
+const footerRoom = (width: number) => (width >= WIDE ? FOOTER_ROOM : FOOTER_ROOM_NARROW);
+
+function measure({ width, height, shownZoomOut }: View) {
   const isWide = width >= WIDE;
+  const usual = isWide ? clamp(height / 9, 64, 84) : 62;
+  const headerRoom = width < ROOMY ? CARD_ROOM : HEADER_ROOM;
+  const fitting = (height - headerRoom - footerRoom(width)) / ROWS;
+  const smallest = clamp(fitting, SMALLEST_CELL, usual);
   return {
     isWide,
-    cellWidth: isWide ? 88 : (width - AXIS_WIDTH) / 5,
-    cellHeight: isWide ? clamp(height / 9, 64, 84) : 62,
+    cellWidth:
+      (isWide ? 88 : (width - AXIS_WIDTH) / 5) * (1 - shownZoomOut * (1 - NARROWEST)),
+    cellHeight: usual + (smallest - usual) * shownZoomOut,
     nowX: width * (isWide ? 0.38 : 0.16),
   };
 }
 
 export function followPrice(view: View, position: number, seconds: number) {
-  const speed = view.isStill ? 1 : 1 - Math.exp(-3 * seconds);
-  view.camera += (position - view.camera) * speed;
+  const isInstant = view.isStill || !view.isPlaced;
+  const ease = (speed: number) => (isInstant ? 1 : 1 - Math.exp(-speed * seconds));
+  view.shownZoomOut += (view.zoomOut - view.shownZoomOut) * ease(ZOOM_SPEED);
+  const { cellHeight } = measure(view);
+  const lowest =
+    view.controlsHeight > 0 ? (view.height / 2 - footerRoom(view.width)) / cellHeight : -Infinity;
+  const isZooming = Math.abs(view.zoomOut - view.shownZoomOut) > 0.01;
+  view.camera += (Math.max(position, lowest) - view.camera) * ease(isZooming ? ZOOM_SPEED : 3);
+  view.isPlaced = true;
 }
 
 export function cellAt(view: View, elapsed: number, x: number, y: number) {
@@ -176,7 +204,8 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
   const controlsBottom = isCardBelow ? CARD_HEIGHT : Math.max(0, view.controlsHeight - EDGE);
   const family = getComputedStyle(pen.canvas).fontFamily;
   const density = pen.canvas.width / width;
-  const radius = isWide ? 11 : 9;
+  const isCompact = cellHeight < COMPACT_CELL;
+  const radius = isCompact ? 8 : isWide ? 11 : 9;
 
   const write = (
     text: string,
@@ -302,8 +331,11 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
     return { text: formatShare(outcome.share), isWeak: outcome.gain < 0 };
   };
 
+  const valueSize = Math.round(clamp(cellHeight * 0.4, 11, isWide ? 18 : 16));
+
   const drawValue = (row: number, column: number, own: Tap[]) => {
     const isSolid = own.length > 0;
+    if (isSolid && isCompact) return;
     const paid = sumOf(own, (tap) => tap.spent);
     const multiple =
       paid > 0
@@ -316,12 +348,15 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
     pen.globalAlpha = isSolid ? 1 : clamp(1 - Math.abs(row - raid.row) * 0.05, 0.8, 1);
     if (!isSolid) {
       pen.globalAlpha *= clamp(secondsOpen(column, raid.elapsed) / CLOSING_SECONDS, 0, 1);
-      write(`MC ${marketCapAt(raid.curve.rowTopValue(row))}`, left(column) + 9, bottom(row + 1) + 18, {
-        size: isWide ? 11 : 10, color: palette.muted, outline: palette.panel,
-      });
+      if (!isCompact) {
+        write(`MC ${marketCapAt(raid.curve.rowTopValue(row))}`, left(column) + 9, bottom(row + 1) + 18, {
+          size: isWide ? 11 : 10, color: palette.muted, outline: palette.panel,
+        });
+      }
     }
-    write(text, left(column) + cellWidth - 9, bottom(row) - 11, {
-      size: isWide ? 18 : 16,
+    const lift = isCompact ? (cellHeight - valueSize * 0.72) / 2 : 11;
+    write(text, left(column) + cellWidth - 9, bottom(row) - lift, {
+      size: valueSize,
       color: isSolid ? palette.panel : quiet,
       align: "right",
       outline: isSolid ? palette.red : palette.panel,
@@ -452,14 +487,14 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
     if (!isOpen) drawSnowCap(x + inset, y + inset, cellWidth - inset * 2);
     const staked = sumOf(own, (tap) => (tap.status === "hit" ? tap.spent : tap.amount));
     const stake = formatAmount(staked, raid.curve.stakes.unit);
-    const stakeSize = isWide ? 19 : 16;
+    const stakeSize = isCompact ? valueSize : isWide ? 19 : 16;
     pen.font = `500 ${stakeSize}px ${family}`;
     const stakeEnd = 11 + pen.measureText(stake).width;
     const avatarX = cellWidth - radius - 11;
     const canCancel = own.some(
       (tap) => tap.status === "waiting" && tap.column > raid.column && tap.touchedAt === Infinity,
     );
-    if (stakeEnd < avatarX - radius * HAT_REACH) {
+    if (!isCompact && stakeEnd < avatarX - radius * HAT_REACH) {
       drawAvatar(pen, session.avatarOf(PLAYER), {
         x: x + avatarX,
         y: y + radius + 16,
@@ -468,14 +503,14 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
         hasHat: true,
       });
     }
-    if (others > 0 && isWide) {
+    if (others > 0 && isWide && !isCompact) {
       write(`+${others}`, x + 11, y + cellHeight - 11, {
         size: 11, weight: 500, color: palette.panel,
       });
     }
     labels.push(() => {
       if (canCancel && isTarget({ row, column })) drawCancelMark(x + cellWidth - 5, y + 5);
-      write(stake, x + 11, y + 32, {
+      write(stake, x + (isCompact ? 8 : 11), y + (isCompact ? (cellHeight + stakeSize * 0.72) / 2 : 32), {
         size: stakeSize, weight: 500, color: palette.panel, outline: palette.red,
       });
     });
@@ -655,6 +690,8 @@ export function drawBoard(pen: Pen, view: View, session: BoardScene) {
   const sales = new Map<number, ReturnType<typeof session.saleAt>>();
   const arena: ArenaScene = {
     pen, session, family, nowX, boardRight, cellHeight, isStill: view.isStill, bottom,
+    labelTop: isCardBelow ? CARD_ROOM : controlsBottom,
+    labelEnd: view.controlsHeight > 0 ? height - footerRoom(width) : height,
   };
   const openedAt = raid.taps.reduce(
     (latest, tap) =>

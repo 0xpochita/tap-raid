@@ -5,7 +5,7 @@ Pick a row, and all your coins are sold when Santa gets there.
 ## Set it
 
 1. Press **Set an auto sell** above Strike. You need coins first.
-2. Every row now shows the result in percent if you sold there.
+2. The board moves back until all 16 rows fit, and every row shows the result in percent if you sold there.
 3. Tap the row you want.
 
 ![Choosing a row. Each row shows your result if you sold there](/docs/aim.webp "1600x900")
