@@ -1,0 +1,286 @@
+{
+ "pool": "4ehs3Hv7w7NJgQRt9LLTD8c5hZiUz86AiPpmEd3HfpkQ",
+ "name": "Jolly Elf",
+ "symbol": "ELF",
+ "picture": "/coins/elf.webp",
+ "startedAt": 1798391683,
+ "raised": 0.253150326,
+ "target": 0.253150326,
+ "isOver": true,
+ "now": 1798599880,
+ "finishedAt": 1798391916,
+ "normalPool": "4WgypGpSZ4fsyTDZRGdK5x8n2efKLpAWy8GqMHxspogs",
+ "dollarsPerSol": 59.413212268948115,
+ "swaps": [
+  {
+   "signature": "5tAXphks5u9nYgTA1Cro7hd3yZTrKHFpKf4g9EUgMYmC9XnoywYWe879P5PPSwDESygHuRh1DWpvCFoBiRgvjRq2",
+   "trader": "8n8hHFgatT2h2AcEMUSaDPrDGM14QetPQyK8ocRSxMDx",
+   "isBuy": true,
+   "spent": 0.0158,
+   "tokens": 113104485.797431,
+   "raised": 0.01264,
+   "at": 1798391683
+  },
+  {
+   "signature": "2UZZ5JnrL3mFdCQw1fEYkAByb1DhysaProi1gtMfiA7ozrr6rp7CJgpS7myWdQXPagUr3WubSoHTGSFrazsqk1wE",
+   "trader": "8n8hHFgatT2h2AcEMUSaDPrDGM14QetPQyK8ocRSxMDx",
+   "isBuy": true,
+   "spent": 0.002,
+   "tokens": 11906810.724152,
+   "raised": 0.014301292,
+   "at": 1798391696
+  },
+  {
+   "signature": "45ZSwGNBMX2BKm8WaTWxQ4KXtXtnku8WTgCVCksM2kzdpGTpgb44q7Q7WwSzX8ixjeMCB9XMLHwnVRvvHgjCJ83y",
+   "trader": "8n8hHFgatT2h2AcEMUSaDPrDGM14QetPQyK8ocRSxMDx",
+   "isBuy": true,
+   "spent": 0.002,
+   "tokens": 12430099.340854,
+   "raised": 0.016058433,
+   "at": 1798391714
+  },
+  {
+   "signature": "2yeVSTVaHmiwuqBNmAyAUsnmroMjZYxv9NgbmMxfdWJKga8aaDk6mUw7jFV3gXc1zJXsXg4nKdqcXTiHGE7EhsBr",
+   "trader": "2vbDeZ1jPtD7ogJTH8Z5HVYyHGrGD656FUZdCwyfvLip",
+   "isBuy": true,
+   "spent": 0.01,
+   "tokens": 59739795.484457,
+   "raised": 0.02484414,
+   "at": 1798391717
+  },
+  {
+   "signature": "1HqyeheTgvtzGh36bkjX9FJVqFWxsuZ85vg9Eb7xs1X8QgUiQ2LdtYMxSjqtrBvKTJzeqoA3P6stc8YBXC4CrNX",
+   "trader": "Hv92Fr32R8Z83dKfhbB17EFkzCf3JS7mS2VrUe5LJqU9",
+   "isBuy": true,
+   "spent": 0.01,
+   "tokens": 56394397.046766,
+   "raised": 0.033726747,
+   "at": 1798391719
+  },
+  {
+   "signature": "5knHX5HzubZcR9iAaxsG94yHmsygc5j62y8JuR5D5UM2BMBa5Cp4Q3vv57RjkbGiAigJ6hKfwcFk2Fdr81zgpsU2",
+   "trader": "29Leftqtz32955sD2RmCs79zA6Zi3zp4oidkjhquR31J",
+   "isBuy": true,
+   "spent": 0.01,
+   "tokens": 46962767.458285,
+   "raised": 0.042609354,
+   "at": 1798391721
+  },
+  {
+   "signature": "21T523F58wrWcdXLMTdim4GUcFcktrNFoVx8rzSfXfNF23yrDFjyXE12GqZUh7xvyRf2zqZaZwzGh9jP21C2tdoY",
+   "trader": "GjMskRct7cUTyE5T8FhXoYuXcXc1ToRHYGozHLK3buyy",
+   "isBuy": true,
+   "spent": 0.000164712,
+   "tokens": 693675.437314,
+   "raised": 0.042757129,
+   "at": 1798391725
+  },
+  {
+   "signature": "5LzD3YHEGiRdeU1NBvZuxK2m9Q3cjSN9Eeghfh7icEBCehCb5bdK2LwUNSUW4Tsa7MFHu3kh7P9Vo4QGmukiM3dE",
+   "trader": "2vbDeZ1jPtD7ogJTH8Z5HVYyHGrGD656FUZdCwyfvLip",
+   "isBuy": false,
+   "spent": 0.009875734,
+   "tokens": 59739795.484457,
+   "raised": 0.031749571,
+   "at": 1798391727
+  },
+  {
+   "signature": "D8eLk7ePXYp6i5Wy6BFAdtgvLkUGpCvMmMX2E8nT8otMyYaCrQcXSYkEfhRcm9ZnQeoELJh1M3iyXwHkpgKiT23",
+   "trader": "29Leftqtz32955sD2RmCs79zA6Zi3zp4oidkjhquR31J",
+   "isBuy": true,
+   "spent": 0.000233113,
+   "tokens": 1340877.953963,
+   "raised": 0.031964007,
+   "at": 1798391741
+  },
+  {
+   "signature": "2PbU7M6oCbcK4eacvFW5Avx6DRkdtYFcQ8gmEYDgsns5Ljhnef1vzEM6JEQCJHnbRPGiGpb9de7jivjBFUXEWo49",
+   "trader": "GjMskRct7cUTyE5T8FhXoYuXcXc1ToRHYGozHLK3buyy",
+   "isBuy": true,
+   "spent": 0.005616298,
+   "tokens": 30248159.671932,
+   "raised": 0.037166241,
+   "at": 1798391745
+  },
+  {
+   "signature": "zbUHKyzg6hftDD7ywpQYHc4am2iApxCBfW4asfKjQGL1VRjMV2NnLJqEnjAg9KD1dPFiEx4XRWHd98ujAXXteqS",
+   "trader": "AKcUYmroDJyE9MnwB2mab48jF5HKt6BxvUgXdhgNe2Sr",
+   "isBuy": true,
+   "spent": 0.02,
+   "tokens": 82358744.826181,
+   "raised": 0.055809399,
+   "at": 1798391748
+  },
+  {
+   "signature": "4BFqzSaLrhfVXVQzGjfJ7at1R5pCs2pf52XLm1YRAV3nnfVoUSzivpmvHzHEFqzGjwsCHJ274i9WcuytL78RRgXc",
+   "trader": "8n8hHFgatT2h2AcEMUSaDPrDGM14QetPQyK8ocRSxMDx",
+   "isBuy": false,
+   "spent": 0.025880604,
+   "tokens": 137441395.862437,
+   "raised": 0.028045215,
+   "at": 1798391751
+  },
+  {
+   "signature": "3KCbZFGLuwL1CdUidGRvQqDuszYTQpBfUwQvjD43dGaD1iZE6Rywes8ZF5AuSg6snaxzuCcCGaEMoo3LxsQTErhJ",
+   "trader": "HoS1hA2Z8VkLWmPrLkUVFRZixtfzFTEf8LGsRBQHmahh",
+   "isBuy": true,
+   "spent": 0.00417954,
+   "tokens": 24833373.092329,
+   "raised": 0.031963833,
+   "at": 1798391754
+  },
+  {
+   "signature": "4BMgh2hBHQSJZPuDaHSM8nSndLm29jF4Y7EaUYA5F6W7UuJE6vCzNjsDG3zpZpGYMngywKpvkTVm6YWyrysJgW1B",
+   "trader": "8n8hHFgatT2h2AcEMUSaDPrDGM14QetPQyK8ocRSxMDx",
+   "isBuy": true,
+   "spent": 0.002,
+   "tokens": 11468612.514289,
+   "raised": 0.03384894,
+   "at": 1798391760
+  },
+  {
+   "signature": "5peBkgtZdaY3HdrKUeYTkzHRmcRnEybLGUotNnnxTqxjCkmLdALhDRzKoTJNJkqeQuyJanMSLcCydnbPP43kcxmn",
+   "trader": "8n8hHFgatT2h2AcEMUSaDPrDGM14QetPQyK8ocRSxMDx",
+   "isBuy": true,
+   "spent": 0.002,
+   "tokens": 10880339.819749,
+   "raised": 0.035734047,
+   "at": 1798391762
+  },
+  {
+   "signature": "3pBjBatyNN7T7eJ7DBsSX5B8sZFDS7BBgbJNrgLemNwU6zoiSBwAyVAXa8cDQKaCmzVonTPyePtBXUvp5Yfdeu6J",
+   "trader": "2vbDeZ1jPtD7ogJTH8Z5HVYyHGrGD656FUZdCwyfvLip",
+   "isBuy": true,
+   "spent": 0.001512338,
+   "tokens": 7901369.889505,
+   "raised": 0.037166439,
+   "at": 1798391764
+  },
+  {
+   "signature": "2srZZ4VGS1EK9oHUTrXeas1cG8uL8G8AiytGiGkkagdWvhgEXbh7DNLyyKqrUygMR3evcqtKAiysX4ubp3iHZY18",
+   "trader": "HoS1hA2Z8VkLWmPrLkUVFRZixtfzFTEf8LGsRBQHmahh",
+   "isBuy": true,
+   "spent": 0.005902394,
+   "tokens": 28148223.578312,
+   "raised": 0.042756819,
+   "at": 1798391767
+  },
+  {
+   "signature": "3Gf4zw1d8YsyUTGtQxNF6HsruCCnMg2YJMbqVUmcCzunfNGr8u9udVSezoTSHJjnyG3ERuo3P6esgPoPcR3teQcg",
+   "trader": "2vbDeZ1jPtD7ogJTH8Z5HVYyHGrGD656FUZdCwyfvLip",
+   "isBuy": true,
+   "spent": 0.03,
+   "tokens": 112034446.44301,
+   "raised": 0.071297503,
+   "at": 1798391772
+  },
+  {
+   "signature": "bMqZhzkZcfD5YsYqRUbxhjebxFSePnowfehoWY8ATac3S5BXyVdQjes6ZKUYD8B7vx6foSmerHs411gv6XdvQkB",
+   "trader": "494EqP1U6Uvf5uSifibAWxw888fUd1gZm8dhidKrooyB",
+   "isBuy": true,
+   "spent": 0.003445297,
+   "tokens": 11666909.304165,
+   "raised": 0.074588581,
+   "at": 1798391775
+  },
+  {
+   "signature": "2SF7WL3W7Y2gPZG7C77AR2sczo7JuoceRhjJm2xsdVrJ6jfcGMYgVdxGpKtuxWabr3pnReoHCUbRV7hLekMA5hLj",
+   "trader": "494EqP1U6Uvf5uSifibAWxw888fUd1gZm8dhidKrooyB",
+   "isBuy": true,
+   "spent": 0.007262412,
+   "tokens": 22762014.064786,
+   "raised": 0.081551853,
+   "at": 1798391778
+  },
+  {
+   "signature": "49Gad9qnyk5dyffRRFGyx2PUVCXeGL5RYaitakYrbfB8DbheKqkkEcn2uKGcTWDapb7QM6Dx5D9SDuRXwnK58Sy2",
+   "trader": "ANyY8VPkMabU9reoU4znhB7JYiZ1yjCFPe32R1mJDrh7",
+   "isBuy": true,
+   "spent": 0.01,
+   "tokens": 27393464.430975,
+   "raised": 0.09145167,
+   "at": 1798391889
+  },
+  {
+   "signature": "4ByoTWU69q2XSxgeqJKh7T4y1otWhBULypahzEBmT1VcB92agw1Mx3Gy2stS4wk3xXYZH1Lpct1sZN4P85DzgAmZ",
+   "trader": "ANyY8VPkMabU9reoU4znhB7JYiZ1yjCFPe32R1mJDrh7",
+   "isBuy": true,
+   "spent": 0.01,
+   "tokens": 23133136.836039,
+   "raised": 0.101351487,
+   "at": 1798391892
+  },
+  {
+   "signature": "3UEMjxJQ1VaBM3ZKWRQokKcfeP9LJMSpmGQu4AiaMzby2Q75y9vpfGXnnSXL2aDz3vPHqTazjdmDtv723RPTM8eo",
+   "trader": "Hv92Fr32R8Z83dKfhbB17EFkzCf3JS7mS2VrUe5LJqU9",
+   "isBuy": true,
+   "spent": 0.03,
+   "tokens": 62518137.890075,
+   "raised": 0.13105094,
+   "at": 1798391895
+  },
+  {
+   "signature": "4ZQDkgLerSiD8Dz9dfhAstv9aUiMV5PrAyiV8nEw9DZHDcgsHugTSB3UP5kcJSGVuvAb37TPxCSWiwQvUcssz4Tu",
+   "trader": "29Leftqtz32955sD2RmCs79zA6Zi3zp4oidkjhquR31J",
+   "isBuy": true,
+   "spent": 0.000382563,
+   "tokens": 748891.626519,
+   "raised": 0.13142967,
+   "at": 1798391897
+  },
+  {
+   "signature": "5bWraBrYErnAjQbS3wmuJzrcPXjzqikGAHPUzLCWdqJpsYxgVwpmenw8ktGE3mrgrXjgF7rBFvM2v8Udpk86oCBU",
+   "trader": "GjMskRct7cUTyE5T8FhXoYuXcXc1ToRHYGozHLK3buyy",
+   "isBuy": true,
+   "spent": 0.009344923,
+   "tokens": 17010265.544443,
+   "raised": 0.140680973,
+   "at": 1798391900
+  },
+  {
+   "signature": "33WPEhq3eVzTUHHr2NLzBfFMTKQr1LQ5nBUQ9rR8bNrJULGcxq9WxvMhBeffVPuELnCjj377ewNfG1V6r6ufcqKX",
+   "trader": "HoS1hA2Z8VkLWmPrLkUVFRZixtfzFTEf8LGsRBQHmahh",
+   "isBuy": true,
+   "spent": 0.03,
+   "tokens": 42118132.310544,
+   "raised": 0.170380426,
+   "at": 1798391904
+  },
+  {
+   "signature": "Eks2p4e4XmohM4unvkkww8NMVjrJkaLnem228f5XpfgwxbY6xTeEa3V4VZru5mvop46y9HPLGAiXV3vCU64GNPq",
+   "trader": "494EqP1U6Uvf5uSifibAWxw888fUd1gZm8dhidKrooyB",
+   "isBuy": true,
+   "spent": 0.03,
+   "tokens": 36673169.322696,
+   "raised": 0.200079879,
+   "at": 1798391908
+  },
+  {
+   "signature": "3v4kzAbx75xX3oGkNayCGHdnzSksFwSTZVRck4z1Xrg324eTUXFjMPZfWU8B4iCyFAoQf3xajE8o6bhwcAupFqNg",
+   "trader": "29Leftqtz32955sD2RmCs79zA6Zi3zp4oidkjhquR31J",
+   "isBuy": true,
+   "spent": 0.03,
+   "tokens": 34996869.948459,
+   "raised": 0.229779332,
+   "at": 1798391911
+  },
+  {
+   "signature": "4LDaVGEvGr5EBWabgshCV94TnnQj9UqQ2hurVQoiVWksgqHSDvZ1kD1fF3r8e8bnVDL3zP2ZFbGGWtDTsEeHS8kC",
+   "trader": "AKcUYmroDJyE9MnwB2mab48jF5HKt6BxvUgXdhgNe2Sr",
+   "isBuy": true,
+   "spent": 0.018,
+   "tokens": 20240663.98946,
+   "raised": 0.247599004,
+   "at": 1798391913
+  },
+  {
+   "signature": "JdHHEWrhTZz4caKrWKwztAY3JKF1s5KKmCEbSvBC1RAXVgsRbJGw9W5E2mhHKoMokzEsbHjyAkXz5NV4sNAfngx",
+   "trader": "GjMskRct7cUTyE5T8FhXoYuXcXc1ToRHYGozHLK3buyy",
+   "isBuy": true,
+   "spent": 0.005607509,
+   "tokens": 6194137.820361,
+   "raised": 0.253150335,
+   "at": 1798391916
+  }
+ ]
+}
