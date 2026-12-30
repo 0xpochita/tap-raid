@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import elfRaid from "./landing/elf-raid.json";
-import { PhosphorIcon } from "./landing/phosphor-icons";
+import { PhosphorIcon } from "./phosphor-icons";
 import { RaidBackdrop } from "./landing/raid-backdrop";
 import { SnowHill } from "./landing/snow-hill";
 import { pathsOn } from "./market/format";
